@@ -11,7 +11,7 @@ Todo va en `replica/` y en `simulator/`. La réplica es propia (0010): se constr
 
 ## 0. Antes de empezar
 
-- **Rama:** `mc/tk-NN-<slug>`. Si estás en `main` o en una `feature/entrega-*`, pará y proponela; no la crees sin que te lo pidan.
+- **Rama:** `mc/tk-NN-<slug>`. Si estás en `main`, en una `feature/entrega-*` o en `final-project-mc`, pará y proponela; no la crees sin que te lo pidan.
 - **Change:** `openspec/changes/<nombre>/`, con un scenario por criterio heredado (DP-08). Si no existe, primero `/opsx:propose`. Sin el OK del humano sobre el change no se sigue.
 - **Lo ajeno:** `git status --short`, y anotá lo que ya estaba sin commitear. No es de esta tarea y los subagentes no lo tocan.
 - **Comandos:** los de `AGENTS.md`, sección "Comandos". Si todavía no hay (antes de TK-01), el plan los propone y quedan en el informe para completar esa sección. No inventes otros.

@@ -56,8 +56,9 @@ Un número de cuatro cifras remite a un ADR; los demás IDs son los de cada docu
 
 ## Ramas
 
-- Una por ticket: `mc/tk-NN-<slug>`, con PR hacia `feature/entrega-2-mc`.
-- Nunca se commitea en `main` ni directo en una `feature/entrega-*`.
+- Una por ticket: `mc/tk-NN-<slug>`, con PR hacia `final-project-mc`, la rama de la entrega final (desde el 2026-11-30).
+- Un prompt de setup o de diseño sin ticket usa `mc/<slug>`, con PR hacia la misma rama.
+- Nunca se commitea en `main` ni directo en una `feature/entrega-*` o en `final-project-mc`.
 
 ## Definition of Done
 

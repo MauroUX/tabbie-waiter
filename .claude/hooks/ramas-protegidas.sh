@@ -2,7 +2,8 @@
 # PreToolUse (Bash y PowerShell) · ramas-protegidas
 #
 # Bloquea (exit 2) un `git push` que:
-#   1. va a `main` o a una `feature/entrega-*`: explícito (`origin main`,
+#   1. va a `main`, a una `feature/entrega-*` o a una `final-project-*`:
+#      explícito (`origin main`,
 #      `HEAD:main`, `refs/heads/main`, `:main`) o implícito (un `git push` sin
 #      rama, parado en una de ellas o con su upstream en una de ellas);
 #   2. fuerza (`--force`, `--force-with-lease`, `-f`, un refspec con `+`);
@@ -41,7 +42,7 @@ hallar() { hallazgos+="$1$TAB$2"$'\n'; }
 
 protegida() {
   case "${1#refs/heads/}" in
-    main|feature/entrega-*) return 0 ;;
+    main|feature/entrega-*|final-project-*) return 0 ;;
   esac
   return 1
 }
@@ -152,7 +153,7 @@ nombre_regla() {
   while IFS="$TAB" read -r r d; do
     echo "  - regla $r ($(nombre_regla "$r")) · destino: $d"
   done <<< "$hallazgos"
-  echo "main y feature/entrega-* solo cambian por PR, y el merge lo hace el humano. Pusheá tu rama de ticket (git push -u origin mc/tk-NN-<slug>), sin forzar, y abrí el PR."
+  echo "main, feature/entrega-* y final-project-* solo cambian por PR, y el merge lo hace el humano. Pusheá tu rama de ticket (git push -u origin mc/tk-NN-<slug>), sin forzar, y abrí el PR."
   echo "No desactives ni saltees este hook, ni reescribas el comando para esquivarlo."
 } >&2
 

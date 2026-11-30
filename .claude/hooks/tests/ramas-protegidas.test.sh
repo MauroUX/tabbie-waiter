@@ -2,6 +2,7 @@
 # Tests de .claude/hooks/ramas-protegidas.sh.
 #
 # Arma un repo temporal con un remoto bare, las ramas main, feature/entrega-2-mc
+# y final-project-mc
 # (con upstream) y mc/tk-01-replica, y le pasa al hook el JSON que manda Claude
 # Code. El hook no ejecuta el push: solo decide si lo deja pasar.
 # Un caso de bloqueo pasa si el hook sale con 2, nombra la regla y el destino,
@@ -31,6 +32,8 @@ git -C "$R" remote add origin "$BASE/remoto.git"
 git -C "$R" push -q -u origin main 2>/dev/null
 git -C "$R" checkout -q -b feature/entrega-2-mc
 git -C "$R" push -q -u origin feature/entrega-2-mc 2>/dev/null
+git -C "$R" checkout -q -b final-project-mc
+git -C "$R" push -q -u origin final-project-mc 2>/dev/null
 git -C "$R" checkout -q -b mc/tk-02-sigue-a-main
 git -C "$R" branch -q --set-upstream-to=origin/main
 git -C "$R" checkout -q -b mc/tk-01-replica
@@ -105,6 +108,13 @@ bloquea B10 1 feature/entrega-2-mc Bash "cd . && git push origin refs/heads/feat
 
 en_rama mc/tk-02-sigue-a-main
 bloquea B11 1 main Bash "git push"
+
+en_rama mc/tk-01-replica
+bloquea B12 1 final-project-mc Bash "git push origin final-project-mc"
+bloquea B13 1 final-project-mc PowerShell "git push origin HEAD:final-project-mc"
+
+en_rama final-project-mc
+bloquea B14 1 final-project-mc Bash "git push"
 
 # --- Pasa ------------------------------------------------------------------------
 

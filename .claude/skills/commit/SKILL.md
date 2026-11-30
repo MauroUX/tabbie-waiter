@@ -8,7 +8,7 @@ description: Commitea el trabajo de la petición en curso con un mensaje en espa
 ## 1. La rama
 
 - Ejecutá `git branch --show-current`.
-- Si es `main`, una `feature/entrega-*` o un HEAD suelto, no commitees. Decíselo al humano y proponé la rama del ticket, `mc/tk-NN-<slug>`. No la crees ni cambies de rama si no te lo pide.
+- Si es `main`, una `feature/entrega-*`, `final-project-mc` o un HEAD suelto, no commitees. Decíselo al humano y proponé la rama del ticket, `mc/tk-NN-<slug>`. No la crees ni cambies de rama si no te lo pide.
 
 ## 2. Qué entra
 
