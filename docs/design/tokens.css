@@ -1,0 +1,140 @@
+/*
+ * Tokens del sistema de diseño de Tabbie Waiter App.
+ *
+ * Fuente única: docs/design/sistema-de-diseno.md. Cada variable de este archivo
+ * está ahí con su rol y, si es un color de texto o de fondo, con su contraste.
+ * Una maqueta no usa un color ni una medida que no esté acá.
+ *
+ * Unidades: 1 px de CSS = 1 dp (medidas) = 1 sp (texto). Las maquetas se dibujan
+ * sobre el lienzo de 960 × 600 dp (sistema-de-diseno.md, sección 1).
+ * Solo tema claro (sistema-de-diseno.md, sección 1).
+ */
+
+:root {
+  /* ---------- Color: escala de rojos (P-2, sin los pasos sin rol) ---------- */
+  --rojo-50: #FFF0F1;
+  --rojo-100: #FFDBDE;
+  --rojo-500: #FF3345;
+  --rojo-600: #DE1428;
+  --rojo-700: #C6101F;
+  --rojo-800: #A00D19;
+  --rojo-900: #730D15;
+
+  /* ---------- Color: neutros, éxito y demora ---------- */
+  --negro-nocturno: #1D1F23;
+  --gris-600: #5C5F66;
+  --gris-500: #74777F;
+  --gris-200: #E4E4E7;
+  --gris-100: #F4F4F5;
+  --blanco: #FFFFFF;
+  --verde-700: #1F7A3D;
+  --verde-50: #E6F4EA;
+  --amarillo-200: #FFE08A;
+
+  /* ---------- Color: roles ---------- */
+  /* Texto e iconos */
+  --color-texto: var(--negro-nocturno);
+  --color-texto-secundario: var(--gris-600);
+  --color-texto-sobre-color: var(--blanco);
+  --color-texto-pendiente: var(--rojo-700);
+  --color-texto-exito: var(--verde-700);
+  --color-texto-error: var(--rojo-700);
+  --color-texto-sobre-rojo-claro: var(--rojo-800);
+
+  /* Superficies */
+  --color-fondo: var(--gris-100);
+  --color-superficie: var(--blanco);
+  --color-superficie-agrupada: var(--gris-100);
+  --color-superficie-inversa: var(--negro-nocturno);
+  --color-seleccion: var(--gris-200);
+  --color-velo: rgba(29, 31, 35, 0.5);
+
+  /* Bordes */
+  --color-borde-control: var(--gris-500);
+  --color-borde-foco: var(--negro-nocturno);
+  --color-divisor: var(--gris-200);
+
+  /* Marca */
+  --color-marca: var(--rojo-500);
+
+  /* Acciones */
+  --color-primario: var(--rojo-600);
+  --color-primario-presionado: var(--rojo-700);
+  --color-destructivo: var(--rojo-700);
+  --color-destructivo-presionado-fondo: var(--rojo-50);
+  --color-destructivo-lleno: var(--rojo-800);
+  --color-destructivo-lleno-presionado: var(--rojo-900);
+  --color-secundario-presionado: var(--gris-100);
+  --color-deshabilitado-fondo: var(--gris-200);
+  --color-deshabilitado-texto: var(--gris-600);
+
+  /* Avisos */
+  --color-error-fondo: var(--rojo-50);
+  --color-exito-fondo: var(--verde-50);
+  --color-insignia: var(--rojo-600);
+
+  /* Demora (P-1, adaptado en la sección 4.1 de la guía) */
+  --color-demora-0-cabecera: var(--gris-100);
+  --color-demora-1-cabecera: var(--amarillo-200);
+  --color-demora-2-cabecera: var(--rojo-100);
+  --color-demora-2-pildora: var(--rojo-700);
+  --color-demora-3-cabecera: var(--rojo-700);
+  --color-demora-3-cabecera-alterna: var(--rojo-800);
+  --color-demora-3-texto-pildora: var(--rojo-800);
+
+  /* ---------- Tipografía ---------- */
+  --fuente: "Roboto", system-ui, sans-serif;
+  --cifras-tabulares: "tnum" 1;
+
+  --texto-monto-grande: 700 28px/36px var(--fuente);
+  --texto-titulo: 600 22px/28px var(--fuente);
+  --texto-mesa: 700 22px/28px var(--fuente);
+  --texto-monto: 700 20px/28px var(--fuente);
+  --texto-cuerpo: 400 16px/24px var(--fuente);
+  --texto-cuerpo-fuerte: 600 16px/24px var(--fuente);
+  --texto-boton: 500 16px/24px var(--fuente);
+  --texto-cronometro: 700 16px/20px var(--fuente);
+  --texto-chico: 400 14px/20px var(--fuente);
+  --texto-chico-fuerte: 600 14px/20px var(--fuente);
+  --texto-insignia: 700 12px/16px var(--fuente);
+
+  /* ---------- Espaciado ---------- */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-6: 24px;
+  --espacio-8: 32px;
+
+  /* ---------- Radios ---------- */
+  --radio-control: 8px;
+  --radio-tarjeta: 12px;
+  --radio-dialogo: 16px;
+  --radio-pildora: 999px;
+
+  /* ---------- Elevación ---------- */
+  --elevacion-tarjeta: 0 1px 2px rgba(29, 31, 35, 0.08), 0 1px 3px rgba(29, 31, 35, 0.12);
+  --elevacion-flotante: 0 4px 8px rgba(29, 31, 35, 0.12), 0 8px 24px rgba(29, 31, 35, 0.16);
+
+  /* ---------- Tamaños ---------- */
+  --lienzo-ancho: 960px;
+  --lienzo-alto: 600px;
+  --area-tactil: 48px;
+  --alto-control: 48px;
+  --alto-campo: 56px;
+  --icono: 24px;
+  --icono-estado: 48px;
+  --ancho-barra-lateral: 80px;
+  --ancho-minimo-tarjeta: 264px;
+  --ancho-dialogo: 480px;
+  --ancho-formulario: 400px;
+  --ancho-maximo-aviso: 560px;
+  --alto-barra-progreso: 8px;
+  --grosor-indicador: 3px;
+  --grosor-borde: 1px;
+  --grosor-borde-foco: 2px;
+
+  /* ---------- Movimiento ---------- */
+  --parpadeo-periodo: 1000ms;
+  --transicion: 200ms ease-out;
+}
