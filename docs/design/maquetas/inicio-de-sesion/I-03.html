@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>I-03 · Inicio de sesión · En curso</title>
+<!-- Maqueta I-03 de la sección 7.1 de docs/design/sistema-de-diseno.md: «Entrando…» y los campos deshabilitados (HU-01.c1, carga de la DoD). -->
+<link rel="stylesheet" href="../recursos/maquetas.css">
+</head>
+<body class="lienzo">
+  <main class="login">
+    <div class="login-marca">
+      <img class="logo" src="../recursos/logo.png" alt="">
+      <p class="t-titulo">Tabbie Mozo</p>
+    </div>
+    <section class="login-tarjeta" aria-label="Inicio de sesión">
+      <div class="encabezado">
+        <h1>Inicia sesión</h1>
+        <p>Usa tu cuenta de mozo.</p>
+      </div>
+        <div class="campo deshabilitado">
+          <label class="campo-rotulo">Email</label>
+          <div class="campo-caja"><span class="valor">lucia@example.com</span></div>
+        </div>
+        <div class="campo con-boton deshabilitado">
+          <label class="campo-rotulo">Contraseña</label>
+          <div class="campo-caja"><span class="valor"><span class="contrasena">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span></span><span class="btn-icono deshabilitado" role="button" aria-label="Mostrar contraseña"><span class="ico ico-visibility"></span></span></div>
+        </div>
+        <span class="btn btn-primario btn-ancho en-curso" role="button" aria-disabled="true"><span class="indicador"></span>Entrando…</span>
+    </section>
+  </main>
+</body>
+</html>

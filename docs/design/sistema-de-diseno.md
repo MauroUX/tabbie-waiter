@@ -1,6 +1,6 @@
 # Sistema de diseño · Tabbie Waiter App
 
-> La única fuente de las reglas visuales de la app: color, tipografía, medidas, controles, piezas propias, montos, textos y la lista de pantallas y estados que dibujan los wireframes de `docs/design/` (DP-10).
+> La única fuente de las reglas visuales de la app: color, tipografía, medidas, controles, piezas propias, montos, textos y la lista de pantallas y estados que dibujan las maquetas de `docs/design/` (DP-10).
 >
 > - **Tokens:** los valores están en [`tokens.css`](tokens.css), con los mismos nombres. Una maqueta no usa un color ni una medida que no esté ahí.
 > - **Base:** la [auditoría del panel actual](auditoria-panel-actual.md), que se cita por ID (H-NN, G-NN, R-NN, D-N, P-N) y no se repite.
@@ -28,6 +28,15 @@ Las tomó la IA con la opción recomendada, o con la que menos contradice los ti
 | DS-12 | Los colores que marcan un estado (amarillo, verde y los rojos de la demora) **no se usan en etiquetas ni en adornos**. Las etiquetas de medio de pago son neutras. | En las capturas, el amarillo de "POS" y el verde de "Efectivo" (06) se confunden con la demora y con el éxito (H-01, H-10). |
 | DS-13 | El pedido de ayuda es una **píldora oscura "Pide ayuda"**. Con HU-10 se le suma al lado el botón "Atendido", y tocar la píldora hace lo mismo. | La píldora es llamativa sin usar el rojo ni el amarillo de la demora. Cumple HU-10.c2 ("toca el ícono") y RF-16 (la acción "Atendido"). |
 | DS-14 | El tercer umbral **alterna entre Rojo 700 y Rojo 800 una vez por segundo**, en lugar de prenderse y apagarse. | Cumple el "rojo parpadeante" de HU-02.c5. Los dos rojos tienen casi la misma luminancia, así que no es un destello (WCAG 2.3.1), y el texto blanco se lee igual en los dos. |
+
+**Agregadas al dibujar las maquetas (`1·P5`, 2026-12-08):** la guía no fijaba estos datos, y las maquetas los necesitan para ser exactas. No agregan colores: solo dos medidas, `--casilla` y `--radio-casilla`.
+
+| ID | Decisión | Por qué |
+|---|---|---|
+| DS-15 | La **fila de cobro va en dos líneas**: arriba el comensal y el monto; abajo "Pagado" y el medio de pago (sección 5.6). | En una línea no entra en la columna de 275 dp: las dos etiquetas y el monto ocupan unos 244 de los 251 dp útiles, y el nombre no tiene lugar ni cortándolo. |
+| DS-16 | La **casilla** de "Cancelar pedidos" es un cuadro de 20 dp con radio de 4 dp: sin marcar, con borde Gris 500 de 2 dp; marcada, Rojo 600 con la tilde blanca; deshabilitada, Gris 200 sin borde (sección 5.1). | La guía la nombraba sin dibujo. Usa pares que ya pasan: borde Gris 500 (4,48:1) y blanco sobre Rojo 600 (4,96:1). |
+| DS-17 | **Iconos sin nombre:** "Órdenes" usa `receipt_long`, "Pagos" `payments`, "Impresora" `print` y "Cerrar sesión" `logout`. El icono de un estado vacío es el de su sección en la barra (sección 4.11). | La barra y los vacíos pedían un icono sin decir cuál. Repetir el de la barra liga el vacío con su pantalla. |
+| DS-18 | **Inicio de sesión:** el logo es solo el dibujo, en Rojo 500 y sin el disco blanco; "Tabbie Mozo" va en `--texto-titulo`, y el subtítulo en `--texto-cuerpo` Gris 600. Las dos columnas se separan 32 dp, y el aviso de error va dentro de la tarjeta, entre el subtítulo y los campos (sección 7.1). | La sección 7.1 daba las piezas sin su estilo. El dibujo del logo es `referencias/10-logo.png` sin el fondo, que en la app ya es la superficie. |
 
 ## 1. Lienzo, unidades y grilla
 
@@ -239,6 +248,7 @@ Una escala de 4 dp.
 | `--radio-tarjeta` | 12 | Tarjetas de mesa y de solicitud |
 | `--radio-dialogo` | 16 | Diálogos y la tarjeta del inicio de sesión |
 | `--radio-pildora` | 999 | La píldora del cronómetro, la de ayuda y la insignia |
+| `--radio-casilla` | 4 | La casilla de "Cancelar pedidos" (DS-16) |
 
 ### 3.4 Elevación
 
@@ -259,6 +269,7 @@ Nada más tiene sombra: los bloques dentro de una tarjeta se separan con el fond
 | `--alto-campo` | 56 | Campos de texto |
 | `--icono` | 24 | Iconos de los controles y de las filas |
 | `--icono-estado` | 48 | Iconos de los estados de carga, error y vacío |
+| `--casilla` | 20 | El cuadro de la casilla de "Cancelar pedidos", dentro de su área táctil de 48 dp (DS-16) |
 | `--ancho-barra-lateral` | 80 | La barra lateral |
 | `--ancho-minimo-tarjeta` | 264 | La columna mínima de la grilla |
 | `--ancho-dialogo` | 480 | El ancho máximo de un diálogo |
@@ -334,11 +345,11 @@ RNF-9 es la única lista de acciones que piden confirmación.
 
 - **Superficie:** blanca, de 80 dp de ancho y alto completo, con un divisor Gris 200 a la derecha (DS-4).
 - **Arriba:** el logo, de 40 dp ([`referencias/10-logo.png`](referencias/10-logo.png)), en Rojo 500.
-- **Ítems:** un icono de 24 dp sobre un rótulo en `--texto-chico-fuerte`. Cada ítem mide 80 × 64 dp. En orden:
-  1. "Órdenes";
-  2. "Pagos";
-  3. "Impresora", que llega con HU-11.
-- **Al pie, separado:** "Cerrar sesión", que llega con HU-09.
+- **Ítems:** un icono de 24 dp sobre un rótulo en `--texto-chico-fuerte`. Cada ítem mide 80 × 64 dp. En orden (iconos de DS-17):
+  1. "Órdenes", con `receipt_long`;
+  2. "Pagos", con `payments`;
+  3. "Impresora", con `print`, que llega con HU-11.
+- **Al pie, separado:** "Cerrar sesión", con `logout`, que llega con HU-09. Su rótulo no entra en 80 dp y va en dos líneas: el ítem mide 80 × 84 dp.
 - **Activo:** una píldora Gris 200 de 56 × 32 dp detrás del icono, el icono y el rótulo en Negro Nocturno con el rótulo en negrita, y una marca Rojo 500 de 3 dp en el borde izquierdo del ítem.
 - **Inactivo:** icono y rótulo en Gris 600.
 - **Insignia:**
@@ -394,7 +405,7 @@ Cada pantalla los tiene además del estado con datos ([android/CLAUDE.md](../../
 - **Error:** solo cuando todavía no hay datos.
   - **Contenido:** un icono de error Rojo 700 de 48 dp, un título en `--texto-cuerpo-fuerte`, una línea en `--texto-chico` Gris 600 que dice cómo sigue, y el botón secundario "Volver a cargar".
   - **Con datos ya en pantalla,** una consulta que falla no cambia la pantalla: el corte lo avisa el aviso sin conexión.
-- **Vacío:** un icono de 48 dp Gris 600, un título en `--texto-cuerpo-fuerte` y una línea en `--texto-chico` Gris 600. No es un error: no lleva rojo ni botón.
+- **Vacío:** un icono de 48 dp Gris 600, el de la sección en la barra lateral (DS-17), un título en `--texto-cuerpo-fuerte` y una línea en `--texto-chico` Gris 600. No es un error: no lleva rojo ni botón.
 - **Vacío dentro de una tarjeta:** una línea en `--texto-chico` Gris 600, sin icono ("Sin pedidos", "Sin solicitudes de cobro").
 
 ## 5. Piezas propias
@@ -423,7 +434,7 @@ Es blanca, con radio 12 y elevación de tarjeta, y ocupa una columna de la grill
 - No muestra quién lo pidió: ningún criterio lo pide (H-11).
 
 **Fila de pedido en el diálogo "Cancelar pedidos" (HU-12, G-08):**
-- Una casilla de 48 dp a la izquierda de la fila.
+- Una casilla de 48 dp a la izquierda de la fila: el cuadro de `--casilla` con radio `--radio-casilla`. Sin marcar, borde Gris 500 de 2 dp; marcada, fondo Rojo 600 con la tilde blanca de 16 dp; deshabilitada, fondo Gris 200 sin borde (DS-16).
 - Un pedido con algo cobrado tiene la casilla deshabilitada, la etiqueta "Cobrado" y, debajo, "Ya tiene algo cobrado: no se puede cancelar." en `--texto-chico`.
 - Arriba de la lista va la casilla "Seleccionar todos", que marca solo los que se pueden cancelar (HU-12.h2).
 
@@ -510,12 +521,9 @@ En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
 
 ### 5.6 Fila de cobro (G-06, HU-13)
 
-- **Forma:** una fila de 48 dp sin tarjeta, con un divisor Gris 200 entre filas.
-- **De izquierda a derecha:**
-  - la etiqueta "Pagado";
-  - el comensal en `--texto-cuerpo`, o "Pago manual" en un cobro sin comensal (RF-23);
-  - la etiqueta del medio de pago;
-  - el monto, alineado a la derecha en `--texto-cuerpo-fuerte`.
+- **Forma:** una fila sin tarjeta, de 48 dp de alto como mínimo y 8 dp de relleno arriba y abajo, con un divisor Gris 200 entre filas. Va en dos líneas (DS-15).
+- **Línea 1:** el comensal en `--texto-cuerpo`, o "Pago manual" en un cobro sin comensal (RF-23), y el monto alineado a la derecha en `--texto-cuerpo-fuerte`.
+- **Línea 2:** la etiqueta "Pagado" y, a su derecha, la etiqueta del medio de pago.
 - **Monto:** el que se registró, con la propina incluida. "Pago manual" por $ 110,00 en HU-05.h4.
 
 ## 6. Montos y textos
@@ -665,18 +673,23 @@ En el diálogo con saldo, el bloque dice "Quedan sin cobrar" y el monto debajo. 
 Es la lista de imágenes de `1·P5` y `1·P6`. Cada fila es una imagen sobre el lienzo de 960 × 600 dp.
 - **Nombre:** el archivo que enlaza el ticket es el estado principal de su pantalla: `inicio-de-sesion.png` es I-02, `ordenes.png` es O-04 y `pagos.png` es P-04. Los demás van en una carpeta con el nombre de la pantalla y su ID, como `ordenes/O-09.png`.
 - **Datos de ejemplo:** sintéticos, con las mesas y los montos de los criterios cuando los dan.
+- **Maquetas:** cada imagen sale de un HTML de `maquetas/`, con el ID en el nombre (`maquetas/inicio-de-sesion/I-03.html`), y la hoja de componentes de `maquetas/componentes.html`. Usan solo `tokens.css` y `maquetas/recursos/` (la Roboto de Android, OFL 1.1, y el dibujo del logo), y se abren sin red.
+  - `python docs/design/maquetas/exportar.py` exporta los PNG con Chrome sin interfaz, a escala 4/3: 1280 × 800 px.
+  - `python docs/design/maquetas/revisar-colores.py` falla si una maqueta usa un color fuera de `tokens.css` o un recurso de la red.
+  - `python docs/design/maquetas/derivar-logo.py` vuelve a sacar el dibujo del logo de `referencias/10-logo.png`.
+- **Sin barras del sistema:** las maquetas muestran los 960 × 600 dp de la app, sin la barra de estado ni la de navegación. Todo el inicio de sesión entra en los 528 dp útiles (sección 1.1).
 
 ### 7.1 Inicio de sesión (TK-11, HU-01)
 
 | ID | Estado | Qué se ve | Criterio |
 |---|---|---|---|
-| I-01 | Inicial | Dos columnas: a la izquierda el logo de 96 dp con "Tabbie Mozo"; a la derecha la tarjeta de 400 dp con "Inicia sesión", los campos vacíos y "Entrar" deshabilitado. Es también lo que se ve al reabrir la app después de un rechazo. | HU-01.c1, HU-01.h5, RNF-10 |
+| I-01 | Inicial | Dos columnas: a la izquierda el logo de 96 dp con "Tabbie Mozo"; a la derecha la tarjeta de 400 dp con "Inicia sesión", los campos vacíos y "Entrar" deshabilitado (estilos de DS-18). Es también lo que se ve al reabrir la app después de un rechazo. | HU-01.c1, HU-01.h5, RNF-10 |
 | I-02 | Completo | Email y contraseña escritos, y "Entrar" disponible | HU-01.c1 |
 | I-03 | En curso | "Entrando…" y los campos deshabilitados | HU-01.c1 (carga, DoD) |
 | I-04 | Datos incorrectos | Aviso de error arriba de los campos, con los campos sin borrar | HU-01.h1 |
 | I-05 | Sin conexión | Aviso de error de sin conexión, en el formulario | HU-01.h2 |
 | I-06 | No es mozo | Aviso de error de RF-2, con los campos vacíos | HU-01.c2 |
-| I-07 | Teclado abierto | El teclado en pantalla tapa la mitad de abajo, y el campo con foco y "Entrar" siguen visibles con desplazamiento vertical | RNF-10 |
+| I-07 | Teclado abierto | El teclado en pantalla tapa la mitad de abajo, y el campo con foco y "Entrar" siguen visibles con desplazamiento vertical. El teclado es del sistema: la maqueta lo dibuja como un esquema neutro, en Gris 200 con teclas blancas. | RNF-10 |
 | I-08 | La renovación falló (ampliación) | Aviso de información "Tu sesión terminó…" | HU-01.c4 |
 
 ### 7.2 "Órdenes" (TK-09, TK-10, TK-12, HU-02, HU-04)
