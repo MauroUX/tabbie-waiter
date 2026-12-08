@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>I-07 · Inicio de sesión · Teclado abierto</title>
+<!-- Maqueta I-07 de la sección 7.1 de docs/design/sistema-de-diseno.md: El teclado tapa la mitad de abajo; el campo con foco y «Entrar» siguen visibles con desplazamiento vertical (RNF-10). -->
+<link rel="stylesheet" href="../recursos/maquetas.css">
+</head>
+<body class="lienzo">
+  <main class="login con-teclado">
+    <div class="login-marca">
+      <img class="logo" src="../recursos/logo.png" alt="">
+      <p class="t-titulo">Tabbie Mozo</p>
+    </div>
+    <section class="login-tarjeta" aria-label="Inicio de sesión">
+      <div class="encabezado">
+        <h1>Inicia sesión</h1>
+        <p>Usa tu cuenta de mozo.</p>
+      </div>
+        <div class="campo">
+          <label class="campo-rotulo">Email</label>
+          <div class="campo-caja"><span class="valor">lucia@example.com</span></div>
+        </div>
+        <div class="campo con-boton foco">
+          <label class="campo-rotulo">Contraseña</label>
+          <div class="campo-caja"><span class="valor"><span class="contrasena">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span><span class="cursor"></span></span><span class="btn-icono" role="button" aria-label="Mostrar contraseña"><span class="ico ico-visibility"></span></span></div>
+        </div>
+        <span class="btn btn-primario btn-ancho" role="button">Entrar</span>
+    </section>
+  </main>
+  <div class="teclado" aria-hidden="true">
+    <div class="fila"><span class="tecla">q</span><span class="tecla">w</span><span class="tecla">e</span><span class="tecla">r</span><span class="tecla">t</span><span class="tecla">y</span><span class="tecla">u</span><span class="tecla">i</span><span class="tecla">o</span><span class="tecla">p</span></div>
+    <div class="fila"><span class="tecla">a</span><span class="tecla">s</span><span class="tecla">d</span><span class="tecla">f</span><span class="tecla">g</span><span class="tecla">h</span><span class="tecla">j</span><span class="tecla">k</span><span class="tecla">l</span><span class="tecla">ñ</span></div>
+    <div class="fila"><span class="tecla ancha">Mayús</span><span class="tecla">z</span><span class="tecla">x</span><span class="tecla">c</span><span class="tecla">v</span><span class="tecla">b</span><span class="tecla">n</span><span class="tecla">m</span><span class="tecla ancha">Borrar</span></div>
+    <div class="fila"><span class="tecla ancha">?123</span><span class="tecla">,</span><span class="tecla espacio"></span><span class="tecla">.</span><span class="tecla ancha">Ir</span></div>
+  </div>
+</body>
+</html>

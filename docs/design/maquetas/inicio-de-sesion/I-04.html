@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>I-04 · Inicio de sesión · Datos incorrectos</title>
+<!-- Maqueta I-04 de la sección 7.1 de docs/design/sistema-de-diseno.md: Aviso de error arriba de los campos, con los campos sin borrar (HU-01.h1). -->
+<link rel="stylesheet" href="../recursos/maquetas.css">
+</head>
+<body class="lienzo">
+  <main class="login">
+    <div class="login-marca">
+      <img class="logo" src="../recursos/logo.png" alt="">
+      <p class="t-titulo">Tabbie Mozo</p>
+    </div>
+    <section class="login-tarjeta" aria-label="Inicio de sesión">
+      <div class="encabezado">
+        <h1>Inicia sesión</h1>
+        <p>Usa tu cuenta de mozo.</p>
+      </div>
+        <div class="aviso aviso-error" role="alert">
+          <span class="ico ico-error"></span><span class="texto">El email o la contraseña no son correctos.</span>
+        </div>
+        <div class="campo">
+          <label class="campo-rotulo">Email</label>
+          <div class="campo-caja"><span class="valor">lucia@example.com</span></div>
+        </div>
+        <div class="campo con-boton">
+          <label class="campo-rotulo">Contraseña</label>
+          <div class="campo-caja"><span class="valor"><span class="contrasena">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span></span><span class="btn-icono" role="button" aria-label="Mostrar contraseña"><span class="ico ico-visibility"></span></span></div>
+        </div>
+        <span class="btn btn-primario btn-ancho" role="button">Entrar</span>
+    </section>
+  </main>
+</body>
+</html>

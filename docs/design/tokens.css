@@ -111,6 +111,7 @@
   --radio-tarjeta: 12px;
   --radio-dialogo: 16px;
   --radio-pildora: 999px;
+  --radio-casilla: 4px;
 
   /* ---------- Elevación ---------- */
   --elevacion-tarjeta: 0 1px 2px rgba(29, 31, 35, 0.08), 0 1px 3px rgba(29, 31, 35, 0.12);
@@ -124,6 +125,7 @@
   --alto-campo: 56px;
   --icono: 24px;
   --icono-estado: 48px;
+  --casilla: 20px;
   --ancho-barra-lateral: 80px;
   --ancho-minimo-tarjeta: 264px;
   --ancho-dialogo: 480px;

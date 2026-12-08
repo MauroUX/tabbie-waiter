@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>I-06 · Inicio de sesión · No es mozo</title>
+<!-- Maqueta I-06 de la sección 7.1 de docs/design/sistema-de-diseno.md: Aviso de error de RF-2, con los campos vacíos (HU-01.c2). -->
+<link rel="stylesheet" href="../recursos/maquetas.css">
+</head>
+<body class="lienzo">
+  <main class="login">
+    <div class="login-marca">
+      <img class="logo" src="../recursos/logo.png" alt="">
+      <p class="t-titulo">Tabbie Mozo</p>
+    </div>
+    <section class="login-tarjeta" aria-label="Inicio de sesión">
+      <div class="encabezado">
+        <h1>Inicia sesión</h1>
+        <p>Usa tu cuenta de mozo.</p>
+      </div>
+        <div class="aviso aviso-error" role="alert">
+          <span class="ico ico-error"></span><span class="texto">Esta cuenta no tiene acceso. La app es solo para mozos.</span>
+        </div>
+        <div class="campo">
+          <label class="campo-rotulo">Email</label>
+          <div class="campo-caja"><span class="valor"></span></div>
+        </div>
+        <div class="campo con-boton">
+          <label class="campo-rotulo">Contraseña</label>
+          <div class="campo-caja"><span class="valor"><span class="contrasena"></span></span><span class="btn-icono" role="button" aria-label="Mostrar contraseña"><span class="ico ico-visibility"></span></span></div>
+        </div>
+        <span class="btn btn-primario btn-ancho deshabilitado" role="button" aria-disabled="true">Entrar</span>
+    </section>
+  </main>
+</body>
+</html>
