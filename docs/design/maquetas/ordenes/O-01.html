@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>O-01 · Órdenes · Carga</title>
+<!-- Maqueta O-01 de la sección 7.2 de docs/design/sistema-de-diseno.md: La barra lateral con «Órdenes» activa, las pestañas y el indicador de carga. (DoD de Frontend, HU-01.h3). La escribe generar.py: no se edita a mano. -->
+<link rel="stylesheet" href="../recursos/maquetas.css">
+</head>
+<body class="lienzo">
+<div class="app">
+<nav class="barra"><img class="logo logo-40" src="../recursos/logo.png" alt=""><span class="item activo"><span class="pildora-icono"><span class="ico ico-receipt-long"></span></span>Órdenes</span><span class="item"><span class="pildora-icono"><span class="ico ico-payments"></span></span>Pagos</span></nav>
+<main class="contenido">
+<div class="franja-superior"><div class="pestanas" role="tablist"><span class="pestana activa" role="tab"><span class="rotulo">Pendientes</span></span><span class="pestana" role="tab"><span class="rotulo">Ingresadas</span></span></div></div>
+<div class="estado" role="status"><span class="indicador indicador-estado"></span><span class="linea">Cargando mesas…</span></div>
+</main>
+</div>
+</body>
+</html>

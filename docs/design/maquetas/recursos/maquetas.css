@@ -368,13 +368,10 @@ body.lienzo {
 .aviso-pie {
   display: flex;
   align-items: center;
-  max-width: var(--ancho-maximo-aviso);
   min-height: var(--alto-control);
   padding: var(--espacio-3) var(--espacio-4);
-  border-radius: var(--radio-control);
   background: var(--color-superficie-inversa);
   color: var(--color-texto-sobre-color);
-  box-shadow: var(--elevacion-flotante);
   font: var(--texto-cuerpo);
 }
 
@@ -415,9 +412,10 @@ body.lienzo {
 .nivel-3.alterna { background: var(--color-demora-3-cabecera-alterna); }
 
 .cuerpo { display: flex; flex-direction: column; gap: var(--espacio-4); padding: var(--espacio-3); }
-.montos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-3); }
-.montos .rotulo { font: var(--texto-chico-fuerte); color: var(--color-texto-secundario); }
-.montos .valor { font: var(--texto-cuerpo-fuerte); font-feature-settings: var(--cifras-tabulares); }
+/* DS-24: los montos en una línea, como el pie de "Pagos". */
+.montos { font: var(--texto-chico); }
+.montos b { font: var(--texto-chico-fuerte); font-feature-settings: var(--cifras-tabulares); }
+.sin-consumo { font: var(--texto-chico); color: var(--color-texto-secundario); }
 .zona { display: flex; flex-direction: column; gap: var(--espacio-2); }
 .zona-titulo { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font: var(--texto-chico-fuerte); }
 .zona-titulo .btn { margin: calc(var(--espacio-3) * -1) calc(var(--espacio-3) * -1) calc(var(--espacio-3) * -1) 0; }
@@ -431,7 +429,8 @@ body.lienzo {
 }
 .grupo .categoria { font: var(--texto-chico-fuerte); }
 .pedido .linea { font: var(--texto-cuerpo); }
-.opciones { margin: 0; padding-left: var(--espacio-4); font: var(--texto-chico); color: var(--color-texto-secundario); }
+/* DS-24: las opciones de un pedido, en una línea debajo, separadas por " · ". */
+.opciones { display: block; font: var(--texto-chico); color: var(--color-texto-secundario); }
 .pie { display: flex; flex-direction: column; gap: var(--espacio-2); }
 .ayuda { display: flex; align-items: center; gap: var(--espacio-2); }
 
@@ -530,10 +529,12 @@ body.lienzo {
   display: grid;
   grid-template-columns: 1fr var(--ancho-formulario);
   column-gap: var(--espacio-8);
-  align-items: center;
-  padding: 0 calc(var(--espacio-8) * 2);
+  align-items: start;
+  /* DS-28: la tarjeta queda anclada a 48 dp del borde de arriba: un aviso la alarga hacia abajo, sin moverla,
+     y la más alta (I-06) termina antes de los 528 dp útiles (sección 1.1). */
+  padding: calc(var(--espacio-6) * 2) calc(var(--espacio-8) * 2) 0;
 }
-.login-marca { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-3); }
+.login-marca { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-3); align-self: center; margin-top: calc(var(--espacio-6) * -2); }
 .login-marca .t-titulo { margin: 0; }
 .login-tarjeta {
   display: flex;
@@ -547,10 +548,12 @@ body.lienzo {
 .login-tarjeta .encabezado h1 { margin: 0; font: var(--texto-titulo); }
 .login-tarjeta .encabezado p { margin: var(--espacio-1) 0 0; font: var(--texto-cuerpo); color: var(--color-texto-secundario); }
 .login-tarjeta .btn { margin-top: var(--espacio-2); }
+/* DS-28: el porqué de "Entrar" deshabilitado, debajo del botón (sección 4.1). */
+.login-tarjeta .porque { margin-top: calc(var(--espacio-2) * -1); font: var(--texto-chico); color: var(--color-texto-secundario); }
 
 /* I-07: el teclado del sistema, como esquema neutro (no es una pieza de la app). */
 .login.con-teclado { inset: auto 0 calc(300px + var(--espacio-4)) 0; align-items: end; }
-.login.con-teclado .login-marca { align-self: center; }
+.login.con-teclado .login-marca { align-self: center; margin-top: 0; }
 .teclado {
   position: absolute;
   left: 0;
@@ -578,6 +581,73 @@ body.lienzo {
 }
 .teclado .tecla.ancha { width: 120px; }
 .teclado .tecla.espacio { width: 400px; }
+
+/* ---------- 7.2 y 7.3 Pantallas de la operación ---------- */
+/* La barra a la izquierda, de alto completo; el contenido a la derecha (sección 1.2). */
+.app { position: absolute; inset: 0; display: flex; }
+.app > .barra { flex: none; height: 100%; }
+.contenido { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.contenido > .sin-conexion { flex: none; }
+.contenido > .estado { flex: 1; }
+/* DS-19: la franja blanca de arriba, de lado a lado con el divisor debajo: las pestañas a la izquierda
+   y la franja de atención a la derecha (DS-25). */
+.franja-superior {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  background: var(--color-superficie);
+  box-shadow: inset 0 calc(var(--grosor-borde) * -1) 0 var(--color-divisor);
+}
+.franja-superior .pestanas { align-self: stretch; background: none; }
+/* DS-25: la franja de atención, una píldora por mesa con demora grave o pedido de ayuda. */
+.atencion { display: flex; align-items: center; gap: var(--espacio-2); margin-left: auto; padding: 0 var(--espacio-4); }
+.atencion .nada { font: var(--texto-chico); color: var(--color-texto-secundario); }
+.chip-atencion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  height: 32px;
+  padding: 0 var(--espacio-3);
+  border-radius: var(--radio-pildora);
+  font: var(--texto-chico-fuerte);
+  white-space: nowrap;
+}
+.chip-atencion .ico { width: 20px; height: 20px; }
+.chip-atencion.demora-2 { background: var(--color-demora-2-cabecera); color: var(--color-texto); }
+.chip-atencion.demora-3 { background: var(--color-demora-3-cabecera); color: var(--color-texto-sobre-color); }
+.chip-atencion.ayuda { background: var(--color-superficie-inversa); color: var(--color-texto-sobre-color); }
+.chip-atencion.mas { background: var(--color-superficie-agrupada); color: var(--color-texto); }
+/* La grilla de mesas: 3 columnas de unos 275 dp, solo con desplazamiento vertical (DS-2). */
+.desplazable { position: relative; flex: 1; overflow: hidden; }
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(var(--ancho-minimo-tarjeta), 1fr));
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  align-items: start;
+}
+/* DS-22: el velo de un diálogo cubre toda la pantalla, barra incluida. */
+.capa-dialogo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.capa-dialogo::before { content: ""; position: absolute; inset: 0; background: var(--color-velo); }
+/* DS-29: el aviso al pie es una franja al pie del contenido: la grilla se achica por arriba y nada queda tapado. */
+.contenido > .aviso-pie { flex: none; }
+
+/* ---------- 6.3 Diálogos de cierre ---------- */
+.mensaje-cierre { display: flex; align-items: center; gap: var(--espacio-2); font: var(--texto-cuerpo); }
+.mensaje-cierre .ico { color: var(--color-texto-exito); }
+.par-nota { align-self: flex-end; font: var(--texto-chico); color: var(--color-texto-secundario); }
+.bloque-saldo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3);
+  border-radius: var(--radio-control);
+  background: var(--color-error-fondo);
+}
+.bloque-saldo > .ico { color: var(--color-texto-error); margin-top: var(--espacio-1); }
+.bloque-saldo .rotulo { font: var(--texto-chico-fuerte); color: var(--color-texto-sobre-rojo-claro); }
+.bloque-saldo .monto { font: var(--texto-monto-grande); color: var(--color-texto-pendiente); font-feature-settings: var(--cifras-tabulares); }
 
 /* ---------- Hoja de componentes ---------- */
 body.hoja { width: var(--lienzo-ancho); padding: var(--espacio-6); }
@@ -607,6 +677,6 @@ body.hoja { width: var(--lienzo-ancho); padding: var(--espacio-6); }
 .panel-tarjeta { padding: var(--espacio-3); }
 .panel-plano { background: var(--color-superficie); border-radius: var(--radio-control); }
 .velo.panel-velo { padding: var(--espacio-8) 0; border-radius: var(--radio-tarjeta); overflow: hidden; }
-.caja-estado { display: flex; align-items: center; justify-content: center; height: 260px; border-radius: var(--radio-tarjeta); border: var(--grosor-borde) solid var(--color-divisor); }
+.caja-estado { display: flex; align-items: center; justify-content: center; height: 260px; padding: var(--espacio-4); border-radius: var(--radio-tarjeta); border: var(--grosor-borde) solid var(--color-divisor); }
 .con-barra { display: flex; gap: var(--espacio-8); align-items: flex-start; }
 .barra-alta { height: 480px; }

@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-08](../historias/HU-08-cerrar-mesa.md) · Cerrar una mesa (RF-27, RF-28, RF-29) |
-| **Wireframe** | [`docs/design/pagos.png`](../../design/pagos.png) (DP-10; todavía no existe), el botón y el diálogo de cierre |
+| **Wireframe** | [`docs/design/pagos.png`](../../design/pagos.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md), el botón y el diálogo de cierre |
 
 ## Objetivo
 

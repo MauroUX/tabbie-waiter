@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-01](../historias/HU-01-iniciar-sesion.md) · Iniciar sesión y mantenerla todo el turno (RF-1, RF-2), sin la renovación |
-| **Wireframe** | [`docs/design/inicio-de-sesion.png`](../../design/inicio-de-sesion.png) (DP-10; todavía no existe) |
+| **Wireframe** | [`docs/design/inicio-de-sesion.png`](../../design/inicio-de-sesion.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
 
 ## Objetivo
 

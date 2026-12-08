@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>I-01 · Inicio de sesión · Inicial</title>
-<!-- Maqueta I-01 de la sección 7.1 de docs/design/sistema-de-diseno.md: Campos vacíos y «Entrar» deshabilitado. También es lo que se ve al reabrir la app después de un rechazo (HU-01.c1, HU-01.h5, RNF-10). -->
+<!-- Maqueta I-01 de la sección 7.1 de docs/design/sistema-de-diseno.md: Campos vacíos y «Entrar» deshabilitado, con el porqué debajo (DS-28). También es lo que se ve al reabrir la app después de un rechazo (HU-01.c1, HU-01.h5, RNF-10). -->
 <link rel="stylesheet" href="../recursos/maquetas.css">
 </head>
 <body class="lienzo">
@@ -25,7 +25,8 @@
           <label class="campo-rotulo">Contraseña</label>
           <div class="campo-caja"><span class="valor"><span class="contrasena"></span></span><span class="btn-icono" role="button" aria-label="Mostrar contraseña"><span class="ico ico-visibility"></span></span></div>
         </div>
-        <span class="btn btn-primario btn-ancho deshabilitado" role="button" aria-disabled="true">Entrar</span>
+        <span class="btn btn-primario btn-ancho deshabilitado" role="button" aria-disabled="true" aria-describedby="porque">Entrar</span>
+        <span class="porque" id="porque">Escribe tu email y tu contraseña para entrar.</span>
     </section>
   </main>
 </body>
