@@ -5,7 +5,7 @@
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-04](../historias/HU-04-cocina-y-cancelacion.md) · Mandar pedidos a cocina (RF-13) |
 | **Readme.md** | Ticket de frontend de la sección 6 |
-| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10; todavía no existe) |
+| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
 
 ## Objetivo
 

@@ -115,6 +115,24 @@
     <div class="muestra"><div class="pestanas"><span class="pestana activa"><span class="rotulo">Pendientes</span><span class="insignia">2</span></span><span class="pestana"><span class="rotulo">Ingresadas</span></span></div><span class="nombre"><b>Pestaña con insignia</b> · Ampliación</span></div>
     <div class="muestra"><div class="pestanas"><span class="pestana parpadeo"><span class="rotulo">Pendientes</span><span class="insignia">2</span></span><span class="pestana activa"><span class="rotulo">Ingresadas</span></span></div><span class="nombre"><b>Pestaña con parpadeo de aviso</b> · Fase oscura, ampliación</span></div>
   </div>
+  <h3>Franja de arriba y franja de atención (DS-19, DS-25)</h3>
+  <div class="muestras" style="flex-direction: column; align-items: stretch">
+    <div class="muestra estirada">
+      <div class="franja-superior"><div class="pestanas" role="tablist"><span class="pestana activa"><span class="rotulo">Pendientes</span></span><span class="pestana"><span class="rotulo">Ingresadas</span></span></div><div class="atencion" role="group" aria-label="Mesas que necesitan atención"><span class="chip-atencion demora-2" role="button" aria-label="Mesa 2, segundo umbral superado"><span class="ico ico-warning"></span>Mesa 2</span><span class="chip-atencion ayuda" role="button" aria-label="Mesa 4, pide ayuda"><span class="ico ico-support-agent"></span>Mesa 4</span><span class="chip-atencion demora-3" role="button" aria-label="Mesa 7, tercer umbral superado, pide ayuda"><span class="ico ico-error"></span>Mesa 7<span class="ico ico-support-agent"></span></span></div></div>
+      <span class="nombre"><b>"Órdenes"</b> · Las pestañas y, a la derecha, una píldora por mesa en el segundo o el tercer nivel o que pide ayuda. Tocarla lleva a la tarjeta de la mesa.</span>
+    </div>
+    <div class="muestra estirada">
+      <div class="franja-superior"><div class="atencion" role="group" aria-label="Mesas que necesitan atención"><span class="nada">Ninguna mesa con demora ni pedido de ayuda</span></div></div>
+      <span class="nombre"><b>"Pagos"</b> · Sin mesas para avisar</span>
+    </div>
+  </div>
+  <div class="muestras" style="margin-top: var(--espacio-4)">
+    <div class="muestra"><span class="chip-atencion demora-2"><span class="ico ico-warning"></span>Mesa 2</span><span class="nombre"><b>Píldora de atención</b> · Nivel 2</span></div>
+    <div class="muestra"><span class="chip-atencion demora-3"><span class="ico ico-error"></span>Mesa 7</span><span class="nombre"><b>Píldora de atención</b> · Nivel 3, fase Rojo 700</span></div>
+    <div class="muestra"><span class="chip-atencion demora-3" style="background: var(--color-demora-3-cabecera-alterna)"><span class="ico ico-error"></span>Mesa 7</span><span class="nombre"><b>Píldora de atención</b> · Nivel 3, fase Rojo 800, en fase con las tarjetas (DS-21)</span></div>
+    <div class="muestra"><span class="chip-atencion ayuda"><span class="ico ico-support-agent"></span>Mesa 4</span><span class="nombre"><b>Píldora de atención</b> · Pide ayuda</span></div>
+    <div class="muestra"><span class="chip-atencion mas" aria-label="3 mesas más">+3</span><span class="nombre"><b>Píldora de atención</b> · Las que no entran</span></div>
+  </div>
 </section>
 
 <!-- ======================= 4.6 Barra lateral ======================= -->
@@ -167,11 +185,12 @@
     <div class="muestra estirada">
       <div class="velo panel-velo">
         <div class="dialogo" role="dialog">
-          <h3 class="t-titulo">¿Confirmar el pago?</h3>
+          <h3 class="t-titulo">¿Confirmar el pago de la mesa 4?</h3>
           <div class="pares">
             <div class="par"><span class="rotulo">Comensal</span><span class="valor">Ana</span></div>
             <div class="par"><span class="rotulo">Monto</span><span class="valor">$&nbsp;1.000,00</span></div>
             <div class="par"><span class="rotulo">Propina</span><span class="valor">$&nbsp;100,00</span></div>
+            <div class="par"><span class="rotulo">Total con propina</span><span class="valor">$&nbsp;1.100,00</span></div>
             <div class="par"><span class="rotulo">Tipo de pago</span><span class="valor">POS</span></div>
           </div>
           <div class="acciones"><span class="btn btn-secundario">Volver</span><span class="btn btn-primario">Confirmar pago</span></div>
@@ -182,11 +201,12 @@
     <div class="muestra estirada">
       <div class="velo panel-velo">
         <div class="dialogo" role="dialog">
-          <h3 class="t-titulo">¿Confirmar el pago?</h3>
+          <h3 class="t-titulo">¿Confirmar el pago de la mesa 4?</h3>
           <div class="pares">
             <div class="par"><span class="rotulo">Comensal</span><span class="valor">Ana</span></div>
             <div class="par"><span class="rotulo">Monto</span><span class="valor">$&nbsp;1.000,00</span></div>
             <div class="par"><span class="rotulo">Propina</span><span class="valor">$&nbsp;100,00</span></div>
+            <div class="par"><span class="rotulo">Total con propina</span><span class="valor">$&nbsp;1.100,00</span></div>
             <div class="par"><span class="rotulo">Tipo de pago</span><span class="valor">POS</span></div>
           </div>
           <div class="acciones"><span class="btn btn-secundario deshabilitado">Volver</span><span class="btn btn-primario"><span class="indicador"></span>Confirmando…</span></div>
@@ -212,7 +232,7 @@
           <div class="zona">
             <div class="fila-casilla"><span class="casilla-area"><span class="casilla"></span></span><span class="texto"><span class="t-cuerpo">Seleccionar todos</span></span></div>
             <div class="fila-casilla"><span class="casilla-area"><span class="casilla marcada"><span class="ico ico-check"></span></span></span><span class="texto"><span class="t-cuerpo tab">2 × Bastones de muzzarella</span></span></div>
-            <div class="fila-casilla"><span class="casilla-area"><span class="casilla"></span></span><span class="texto"><span class="t-cuerpo tab">1 × Milanesa napolitana</span><ul class="opciones"><li>Con papas fritas</li></ul></span></div>
+            <div class="fila-casilla"><span class="casilla-area"><span class="casilla"></span></span><span class="texto"><span class="t-cuerpo tab">1 × Milanesa napolitana</span><span class="opciones">Con papas fritas</span></span></div>
             <div class="fila-casilla deshabilitada"><span class="casilla-area"><span class="casilla deshabilitada"></span></span><span class="texto"><span class="t-cuerpo tab">1 × Ravioles de ricota</span><span><span class="etiqueta">Cobrado</span></span><span class="t-chico c-secundario">Ya tiene algo cobrado: no se puede cancelar.</span></span></div>
           </div>
           <div class="acciones"><span class="btn btn-secundario">Volver</span><span class="btn btn-destructivo-lleno">Cancelar 1 pedido</span></div>
@@ -236,16 +256,15 @@
 <!-- ======================= 4.10 Avisos de resultado ======================= -->
 <section class="seccion" id="s9">
   <h2>Avisos de resultado</h2>
-  <p class="ref">Sección 4.10 · En la tarjeta, arriba de sus botones; al pie de la pantalla, cuando lo que se tocó ya no está.</p>
+  <p class="ref">Sección 4.10 · En la tarjeta, arriba de sus botones, mientras la tarjeta sigue; al pie de la pantalla, cuando lo que se tocó ya no está.</p>
   <div class="grilla-mesas">
-    <div class="muestra estirada"><div class="panel"><div class="aviso aviso-error"><span class="ico ico-error"></span><span class="texto">1 pedido no se mandó a cocina.</span></div></div><span class="nombre"><b>Aviso en la tarjeta</b> · Error o a medias</span></div>
-    <div class="muestra estirada"><div class="panel"><div class="aviso aviso-exito"><span class="ico ico-check"></span><span class="texto">Pedidos mandados a cocina.</span></div></div><span class="nombre"><b>Aviso en la tarjeta</b> · Éxito, se quita a los 4 s</span></div>
+    <div class="muestra estirada"><div class="panel"><div class="aviso aviso-error"><span class="ico ico-error"></span><span class="texto">No se pudo cerrar la mesa, y sigue abierta. Puedes volver a intentar.</span></div></div><span class="nombre"><b>Aviso en la tarjeta</b> · Error o a medias: queda hasta la próxima acción sobre esa tarjeta (DS-29)</span></div>
+    <div class="muestra estirada"><div class="panel"><div class="aviso aviso-exito"><span class="ico ico-check"></span><span class="texto">Texto del resultado.</span></div></div><span class="nombre"><b>Aviso en la tarjeta</b> · Éxito, se quita a los 4 s (sin uso en el lote 1: DS-20)</span></div>
     <div class="muestra estirada"><div class="panel"><div class="aviso aviso-info"><span class="ico ico-info"></span><span class="texto">Llegó un pedido nuevo durante el envío y quedó en Pendientes.</span></div></div><span class="nombre"><b>Aviso en la tarjeta</b> · Información</span></div>
   </div>
   <h3>Aviso al pie</h3>
-  <div class="muestras">
-    <div class="muestra"><div class="aviso-pie" role="status">Pago confirmado.</div><span class="nombre"><b>Aviso al pie</b> · Una línea, dura 6 s</span></div>
-    <div class="muestra"><div class="aviso-pie" role="status">No se pudo confirmar el cierre de la mesa 4. Revisa la mesa antes de volver a intentar.</div><span class="nombre"><b>Aviso al pie</b> · Dos líneas, 560 dp como máximo</span></div>
+  <div class="muestras" style="flex-direction: column; align-items: stretch">
+    <div class="muestra estirada"><div class="aviso-pie" role="status">Pago de Ana confirmado en la mesa 4.</div><span class="nombre"><b>Aviso al pie</b> · Una franja de lado a lado del contenido, abajo: la grilla se achica por arriba y no queda nada tapado. Dura 6 s (DS-29)</span></div>
   </div>
 </section>
 
@@ -278,10 +297,7 @@
           <span class="meta"><span class="ico ico-schedule"></span>Ocupada hace 25 min</span>
         </div>
         <div class="cuerpo">
-          <div class="montos">
-            <div><div class="rotulo">Total</div><div class="valor">$&nbsp;5.000,00</div></div>
-            <div><div class="rotulo">Pagado</div><div class="valor">$&nbsp;2.000,00</div></div>
-          </div>
+          <div class="montos">Pagado <b>$&nbsp;2.000,00</b> de <b>$&nbsp;5.000,00</b></div>
           <div class="ayuda"><span class="pide-ayuda" aria-label="Pedido de ayuda"><span class="ico ico-support-agent"></span>Pide ayuda</span></div>
           <div class="zona">
             <div class="zona-titulo">Pedidos</div>
@@ -291,8 +307,8 @@
             </div>
             <div class="grupo">
               <span class="categoria">Principales</span>
-              <div class="pedido"><div class="linea tab">1 × Milanesa napolitana</div><ul class="opciones"><li>Con papas fritas</li><li>Sin jamón</li></ul></div>
-              <div class="pedido"><div class="linea tab">1 × Ravioles de ricota</div><ul class="opciones"><li>Salsa fileto</li></ul></div>
+              <div class="pedido"><div class="linea tab">1 × Milanesa napolitana</div><span class="opciones">Con papas fritas · Sin jamón</span></div>
+              <div class="pedido"><div class="linea tab">1 × Ravioles de ricota</div><span class="opciones">Salsa fileto</span></div>
             </div>
           </div>
           <div class="pie"><span class="btn btn-primario btn-ancho">Mandar a cocina</span></div>
@@ -309,17 +325,14 @@
           <span class="meta"><span class="ico ico-schedule"></span>Ocupada hace menos de 1 min</span>
         </div>
         <div class="cuerpo">
-          <div class="montos">
-            <div><div class="rotulo">Total</div><div class="valor">$&nbsp;0,00</div></div>
-            <div><div class="rotulo">Pagado</div><div class="valor">$&nbsp;0,00</div></div>
-          </div>
+          <div class="montos sin-consumo">Sin consumo</div>
           <div class="zona">
             <div class="zona-titulo">Pedidos</div>
             <span class="vacio-tarjeta">Sin pedidos</span>
           </div>
         </div>
       </article>
-      <span class="nombre"><b>Tarjeta de "Órdenes"</b> · Sin pedidos y sin cronómetro</span>
+      <span class="nombre"><b>Tarjeta de "Órdenes"</b> · Sin pedidos, sin consumo y sin cronómetro (DS-27)</span>
     </div>
 
     <div class="muestra estirada">
@@ -330,16 +343,13 @@
           <span class="meta"><span class="ico ico-schedule"></span>Ocupada hace 1 h 05 min</span>
         </div>
         <div class="cuerpo">
-          <div class="montos">
-            <div><div class="rotulo">Total</div><div class="valor">$&nbsp;8.400,00</div></div>
-            <div><div class="rotulo">Pagado</div><div class="valor">$&nbsp;3.000,00</div></div>
-          </div>
+          <div class="montos">Pagado <b>$&nbsp;3.000,00</b> de <b>$&nbsp;8.400,00</b></div>
           <div class="ayuda"><span class="pide-ayuda" aria-label="Pedido de ayuda"><span class="ico ico-support-agent"></span>Pide ayuda</span><span class="btn btn-secundario">Atendido</span></div>
           <div class="zona">
             <div class="zona-titulo">Pedidos<span class="btn btn-destructivo-texto">Cancelar pedidos</span></div>
             <div class="grupo">
               <span class="categoria">Postres</span>
-              <div class="pedido"><div class="linea tab">2 × Flan casero</div><ul class="opciones"><li>Con dulce de leche</li></ul></div>
+              <div class="pedido"><div class="linea tab">2 × Flan casero</div><span class="opciones">Con dulce de leche</span></div>
             </div>
           </div>
           <div class="pie"><span class="btn btn-primario btn-ancho">Mandar a cocina</span><span class="btn btn-secundario btn-ancho">Registrar cobro</span></div>
@@ -353,11 +363,11 @@
   <div class="grilla-mesas">
     <div class="muestra estirada"><div class="panel pie"><span class="btn btn-primario btn-ancho">Mandar a cocina</span></div><span class="nombre"><b>Mandar a cocina</b> · Disponible</span></div>
     <div class="muestra estirada"><div class="panel pie"><span class="btn btn-primario btn-ancho"><span class="indicador"></span>Mandando…</span></div><span class="nombre"><b>Mandar a cocina</b> · En curso (HU-04.h5)</span></div>
-    <div class="muestra estirada"><div class="panel pie"><div class="aviso aviso-exito"><span class="ico ico-check"></span><span class="texto">Pedidos mandados a cocina.</span></div></div><span class="nombre"><b>Mandar a cocina</b> · Terminada (HU-04.c1)</span></div>
+    <div class="muestra estirada"><div class="aviso-pie" role="status">Pedidos de la mesa 4 mandados a cocina.</div><span class="nombre"><b>Mandar a cocina</b> · Terminada: la mesa sale de "Pendientes" y el aviso va al pie (HU-04.c1, DS-20)</span></div>
     <div class="muestra estirada"><div class="panel pie"><div class="aviso aviso-error"><span class="ico ico-error"></span><span class="texto">1 pedido no se mandó a cocina.</span></div><span class="btn btn-primario btn-ancho">Mandar a cocina</span></div><span class="nombre"><b>Mandar a cocina</b> · A medias (HU-04.h2)</span></div>
     <div class="muestra estirada"><div class="panel pie"><div class="aviso aviso-error"><span class="ico ico-error"></span><span class="texto">No se pudo confirmar el envío. Revisa la mesa antes de volver a intentar.</span></div><span class="btn btn-primario btn-ancho"><span class="indicador"></span>Actualizando…</span></div><span class="nombre"><b>Mandar a cocina</b> · Fallida (HU-04.h1)</span></div>
     <div class="muestra estirada"><div class="panel pie"><div class="aviso aviso-info"><span class="ico ico-info"></span><span class="texto">Llegó un pedido nuevo durante el envío y quedó en Pendientes.</span></div><span class="btn btn-primario btn-ancho">Mandar a cocina</span></div><span class="nombre"><b>Mandar a cocina</b> · Pedido que llegó durante el envío (HU-04.h4)</span></div>
-    <div class="muestra estirada"><div class="panel pie"><div class="aviso aviso-info"><span class="ico ico-info"></span><span class="texto">Esta mesa ya no tiene pedidos para mandar a cocina.</span></div></div><span class="nombre"><b>Mandar a cocina</b> · No queda nada para mandar</span></div>
+    <div class="muestra estirada"><div class="aviso-pie" role="status">La mesa 4 ya no tiene pedidos para mandar a cocina.</div><span class="nombre"><b>Mandar a cocina</b> · No queda nada para mandar: aviso al pie (DS-20)</span></div>
   </div>
 </section>
 
@@ -475,10 +485,10 @@
       <div class="panel panel-tarjeta"><div class="solicitud">
         <div class="fila fila1"><span class="comensal"><span class="ico ico-person-off"></span><span>Comensal sin identificar</span></span><span class="btn btn-destructivo-texto"><span class="ico ico-delete"></span>Eliminar</span></div>
         <div class="fila"><span class="monto-solicitud">$&nbsp;500,00</span><span class="etiqueta">Efectivo</span></div>
-        <div class="explicacion"><span class="ico ico-info"></span><span>No se puede confirmar sin comensal. Registra el monto con «Registrar cobro» en Órdenes y después elimina esta solicitud.</span></div>
+        <div class="explicacion"><span class="ico ico-info"></span><span>No se puede confirmar sin comensal. Registra el monto como cobro manual y después elimina esta solicitud.</span></div>
         <span class="btn btn-primario btn-ancho deshabilitado" aria-disabled="true">Confirmar pago</span>
       </div></div>
-      <span class="nombre"><b>Solicitud</b> · Sin comensal identificado (DS-6)</span>
+      <span class="nombre"><b>Solicitud</b> · Sin comensal identificado, lote 1 (DS-6, DS-26). Con HU-05, la explicación nombra «Registrar cobro» en Órdenes.</span>
     </div>
     <div class="muestra estirada">
       <div class="panel panel-tarjeta"><div class="solicitud">
@@ -503,6 +513,15 @@
         <span class="btn btn-primario btn-ancho"><span class="indicador"></span>Confirmando…</span>
       </div></div>
       <span class="nombre"><b>Solicitud</b> · Confirmando, mientras el diálogo está abierto</span>
+    </div>
+    <div class="muestra estirada">
+      <div class="panel panel-tarjeta"><div class="solicitud">
+        <div class="fila fila1"><span class="comensal">Gonzalo</span><span class="btn btn-destructivo-texto"><span class="ico ico-delete"></span>Eliminar</span></div>
+        <div class="fila"><span class="monto-solicitud">$&nbsp;1.500,00</span><span class="etiqueta">POS</span></div>
+        <div class="aviso aviso-error"><span class="ico ico-error"></span><span class="texto">No se pudo confirmar el pago, y la solicitud sigue pendiente. Puedes volver a intentar.</span></div>
+        <span class="btn btn-primario btn-ancho">Confirmar pago</span>
+      </div></div>
+      <span class="nombre"><b>Solicitud</b> · Confirmar falló y sigue pendiente después de actualizar (HU-07.h1, DS-29)</span>
     </div>
   </div>
 </section>

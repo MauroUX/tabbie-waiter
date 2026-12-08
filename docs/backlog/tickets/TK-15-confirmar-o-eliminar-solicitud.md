@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-07](../historias/HU-07-confirmar-o-eliminar-solicitud.md) · Confirmar o eliminar una solicitud de cobro (RF-24, RF-25, RF-26) |
-| **Wireframe** | [`docs/design/pagos.png`](../../design/pagos.png) (DP-10; todavía no existe), el ítem y el diálogo de confirmación |
+| **Wireframe** | [`docs/design/pagos.png`](../../design/pagos.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md), el ítem y el diálogo de confirmación |
 
 ## Objetivo
 

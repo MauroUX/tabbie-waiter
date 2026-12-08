@@ -130,7 +130,6 @@
   --ancho-minimo-tarjeta: 264px;
   --ancho-dialogo: 480px;
   --ancho-formulario: 400px;
-  --ancho-maximo-aviso: 560px;
   --alto-barra-progreso: 8px;
   --grosor-indicador: 3px;
   --grosor-borde: 1px;
@@ -139,4 +138,6 @@
   /* ---------- Movimiento ---------- */
   --parpadeo-periodo: 1000ms;
   --transicion: 200ms ease-out;
+  /* DS-30: la grilla no acepta toques mientras se reacomoda, y hasta este tiempo después. */
+  --pausa-toques: 300ms;
 }

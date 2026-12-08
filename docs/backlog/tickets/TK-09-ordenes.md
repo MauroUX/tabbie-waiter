@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-02](../historias/HU-02-mesas-activas.md) · Ver las mesas activas y sus pedidos (RF-5, RF-6) |
-| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10; todavía no existe) |
+| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
 
 ## Objetivo
 

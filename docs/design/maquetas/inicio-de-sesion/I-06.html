@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>I-06 · Inicio de sesión · No es mozo</title>
-<!-- Maqueta I-06 de la sección 7.1 de docs/design/sistema-de-diseno.md: Aviso de error de RF-2, con los campos vacíos (HU-01.c2). -->
+<!-- Maqueta I-06 de la sección 7.1 de docs/design/sistema-de-diseno.md: Aviso de error de RF-2, con los campos vacíos y el porqué de «Entrar» deshabilitado (HU-01.c2, DS-28). -->
 <link rel="stylesheet" href="../recursos/maquetas.css">
 </head>
 <body class="lienzo">
@@ -28,7 +28,8 @@
           <label class="campo-rotulo">Contraseña</label>
           <div class="campo-caja"><span class="valor"><span class="contrasena"></span></span><span class="btn-icono" role="button" aria-label="Mostrar contraseña"><span class="ico ico-visibility"></span></span></div>
         </div>
-        <span class="btn btn-primario btn-ancho deshabilitado" role="button" aria-disabled="true">Entrar</span>
+        <span class="btn btn-primario btn-ancho deshabilitado" role="button" aria-disabled="true" aria-describedby="porque">Entrar</span>
+        <span class="porque" id="porque">Escribe tu email y tu contraseña para entrar.</span>
     </section>
   </main>
 </body>

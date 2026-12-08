@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-02](../historias/HU-02-mesas-activas.md) · Ver las mesas activas y sus pedidos (RF-7, RF-8, RF-9) |
-| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10; todavía no existe) |
+| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
 
 ## Objetivo
 
@@ -24,6 +24,7 @@ Que cada tarjeta de "Órdenes" muestre los comensales, el total, lo pagado, el t
 
 - **Encabezado de la tarjeta:** los comensales por su nombre, el total, lo pagado, el tiempo de ocupación (desde el `createdAt` de la sesión de mesa) y el ícono de ayuda (`requestingHelp`) (backlog, "Cronómetro de demora y tiempo de ocupación").
 - **Cronómetro de demora:** cuenta desde el `confirmedAt` más antiguo de la mesa, incluidos los pedidos en "Ingresadas"; pasa a amarillo, a rojo y a rojo parpadeante con los umbrales `yellowTicketSeconds`, `redTicketSeconds` y `redPulseTicketSeconds` que trae la mesa; deja de verse cuando la mesa queda saldada (`amountPaid >= total - 0.01`).
+- **Franja de atención** ([sistema-de-diseno.md](../../design/sistema-de-diseno.md), sección 4.12 y DS-25): arriba a la derecha de "Órdenes", una píldora por mesa en el segundo o el tercer nivel de demora o que pide ayuda, que lleva a la tarjeta de esa mesa. Ningún criterio la pide: es parte del wireframe, para que una demora grave o un pedido de ayuda no queden debajo del borde de la pantalla.
 - **Salón, lo que necesita la tarjeta:** arma estos datos a partir de T05 y no le pasa a la pantalla los emails ni las credenciales del restaurante (PA-5).
 
 **No incluye:**
