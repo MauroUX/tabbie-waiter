@@ -1,12 +1,20 @@
 """Control de las maquetas: ningún color fuera de tokens.css y ningún recurso externo.
 
-Revisa cada .html y .css de docs/design/maquetas/ y falla (código 1) si encuentra:
-  1. un color literal en el CSS (en los .css, en los bloques <style> o en los
-     atributos style=""): #hex, rgb(), rgba(), hsl(), hsla(), hwb(), lab(),
-     lch(), color() o un color con nombre. Se permiten transparent,
-     currentColor e inherit;
+Revisa docs/design/maquetas/ y la guía, y falla (código 1) si encuentra:
+  1. un color literal en el CSS de un .html o un .css (en los .css, en los
+     bloques <style> o en los atributos style=""): #hex, rgb(), rgba(), hsl(),
+     hsla(), hwb(), lab(), lch(), color() o un color con nombre. Se permiten
+     transparent, currentColor e inherit;
   2. un var(--…) que no está definido en tokens.css ni en las propias maquetas;
-  3. un recurso de la red (http:// o https://), salvo el espacio de nombres de SVG.
+  3. un recurso de la red (http:// o https://) en un .html o un .css, salvo el
+     espacio de nombres de SVG;
+  4. un color literal en un script .py de la carpeta, salvo este: #hex, una
+     función de color o un trío de bytes (0x.., 0x.., 0x..). Los colores con
+     nombre no se buscan en los .py, porque chocan con palabras en español
+     ("tan"); los HTML que escriben se revisan con el punto 1;
+  5. un hex de las tablas 2.1 y 2.2 de sistema-de-diseno.md que no coincide con
+     su token en tokens.css, o un color base de tokens.css que no está en esas
+     tablas.
 
 Los colores solo existen en tokens.css, que está fuera de esta carpeta.
 
@@ -20,6 +28,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 TOKENS = AQUI.parent / "tokens.css"
+GUIA = AQUI.parent / "sistema-de-diseno.md"
 
 NOMBRES = """aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
 blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson
@@ -45,6 +54,11 @@ RE_VAR = re.compile(r"var\(\s*(--[\w-]+)")
 RE_DEF = re.compile(r"(--[\w-]+)\s*:")
 RE_URL = re.compile(r"https?://[^\s'\")]+")
 PERMITIDAS = {"http://www.w3.org/2000/svg"}
+RE_BYTES = re.compile(r"\(\s*0x[0-9a-fA-F]{1,2}\s*,\s*0x[0-9a-fA-F]{1,2}\s*,\s*0x[0-9a-fA-F]{1,2}")
+# Una fila de las tablas 2.1 y 2.2 de la guía: `#RRGGBB` | `--token`.
+RE_FILA_GUIA = re.compile(r"`(#[0-9a-fA-F]{6})`\s*\|\s*`(--[\w-]+)`")
+# Un color base de tokens.css: --token: #RRGGBB;
+RE_BASE = re.compile(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;")
 
 
 def sin_comentarios(css):
@@ -62,9 +76,40 @@ def css_de(ruta, texto):
         yield texto.count("\n", 0, m.start()) + 1, m.group(1)
 
 
+def revisar_scripts(errores):
+    """Punto 4: ningún color literal en los .py de la carpeta, salvo este control."""
+    propio = Path(__file__).resolve()
+    scripts = sorted(p for p in AQUI.rglob("*.py") if p.resolve() != propio)
+    for ruta in scripts:
+        nombre = ruta.relative_to(AQUI)
+        for numero, renglon in enumerate(ruta.read_text(encoding="utf-8").splitlines(), start=1):
+            for patron, que in ((RE_HEX, "color hexadecimal"), (RE_FUNCION, "función de color"), (RE_BYTES, "color en bytes")):
+                for m in patron.finditer(renglon):
+                    errores.append(f"{nombre}:{numero}: {que} «{m.group(0)}»")
+    return len(scripts)
+
+
+def revisar_guia(errores, tokens_css):
+    """Punto 5: los hex de las tablas 2.1 y 2.2 de la guía son los de tokens.css, y están todos."""
+    base = {token: hexa.upper() for token, hexa in RE_BASE.findall(tokens_css)}
+    texto = GUIA.read_text(encoding="utf-8")
+    tablas = texto[texto.index("### 2.1 "):texto.index("### 2.3 ")]
+    vistos = set()
+    for hexa, token in RE_FILA_GUIA.findall(tablas):
+        vistos.add(token)
+        if token not in base:
+            errores.append(f"sistema-de-diseno.md: {token} ({hexa}) no es un color base de tokens.css")
+        elif base[token] != hexa.upper():
+            errores.append(f"sistema-de-diseno.md: {token} es {hexa} en la guía y {base[token]} en tokens.css")
+    for token in sorted(set(base) - vistos):
+        errores.append(f"sistema-de-diseno.md: {token} ({base[token]}) no está en las tablas 2.1 y 2.2")
+    return len(vistos)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    definidas = set(RE_DEF.findall(sin_comentarios(TOKENS.read_text(encoding="utf-8"))))
+    tokens_css = sin_comentarios(TOKENS.read_text(encoding="utf-8"))
+    definidas = set(RE_DEF.findall(tokens_css))
     archivos = sorted(p for p in AQUI.rglob("*") if p.suffix in (".html", ".css"))
     for ruta in archivos:
         for _, css in css_de(ruta, ruta.read_text(encoding="utf-8")):
@@ -88,11 +133,15 @@ def main():
             if m.group(0) not in PERMITIDAS:
                 errores.append(f"{nombre}:{texto.count(chr(10), 0, m.start()) + 1}: recurso externo «{m.group(0)}»")
 
+    scripts = revisar_scripts(errores)
+    filas = revisar_guia(errores, tokens_css)
+
+    resumen = f"{len(archivos)} maquetas y hojas de estilo, {scripts} scripts y {filas} colores de la guía"
     if errores:
         print("\n".join(errores))
-        print(f"\n{len(errores)} problema(s) en {len(archivos)} archivo(s).")
+        print(f"\n{len(errores)} problema(s) en {resumen}.")
         sys.exit(1)
-    print(f"Sin colores fuera de tokens.css ni recursos externos en {len(archivos)} archivo(s).")
+    print(f"Sin colores fuera de tokens.css ni recursos externos, y la guía coincide con tokens.css: {resumen}.")
 
 
 if __name__ == "__main__":

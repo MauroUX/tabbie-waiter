@@ -73,7 +73,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 - La de [Para todos](../definition-of-done.md#para-todos) y la de [Frontend](../definition-of-done.md#frontend-app).
 - **Propio del ticket:**
   - La lista sin diseño del skeleton deja de usarse.
-  - "Órdenes" se ve completa, sin desplazamiento horizontal, con al menos las seis mesas del restaurante 1 ocupadas.
+  - "Órdenes" se ve completa con al menos las seis mesas del restaurante 1 ocupadas: las seis en la grilla de 3 columnas, sin desplazamiento horizontal, con la primera fila entera y, de la segunda, el número y la demora de cada mesa a la vista; el resto, con desplazamiento vertical (DP-104).
 
 ## Riesgos y decisiones
 

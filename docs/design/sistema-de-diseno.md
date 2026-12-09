@@ -42,19 +42,19 @@ Las tomó la IA con la opción recomendada, o con la que menos contradice los ti
 
 | ID | Decisión | Por qué |
 |---|---|---|
-| DS-19 | Arriba del contenido va una **franja blanca** de 48 dp, de lado a lado, con un divisor Gris 200 debajo, y la grilla empieza 16 dp más abajo. En "Órdenes" lleva las pestañas a la izquierda; en las dos pantallas, la franja de atención a la derecha (DS-25). En "Pagos" aparece solo cuando hay datos (sección 1.2). | La sección 1.2 daba la altura de las pestañas, pero no su fondo ni su borde. |
+| DS-19 | Arriba del contenido de "Órdenes" va una **franja blanca** de 48 dp, de lado a lado, con un divisor Gris 200 debajo y las pestañas a la izquierda, y la grilla empieza 16 dp más abajo. "Pagos" no tiene pestañas ni franja: la grilla empieza en el margen de arriba (sección 1.2). | La sección 1.2 daba la altura de las pestañas, pero no su fondo ni su borde. |
 | DS-20 | **"Mandar a cocina" terminado** se avisa al pie: "Pedidos de la mesa %d mandados a cocina.". Lo mismo con la revisión previa sin nada para mandar: "La mesa %d ya no tiene pedidos para mandar a cocina." (secciones 4.10, 5.1 y 6.3). | Sin pedidos confirmados, la mesa sale de "Pendientes" (HU-02.h2), y un aviso en la tarjeta no tiene dónde quedar. Es la regla de la sección 4.10 para lo que ya no está. |
 | DS-21 | Todas las tarjetas del **tercer nivel alternan en fase**, con un solo reloj (sección 5.2). Por eso O-09 dibuja la misma mesa dos veces, una por fase. | Sin esta regla, una grilla con varias mesas en rojo parpadea desordenada. |
 | DS-22 | El **velo** de un diálogo cubre toda la pantalla, barra lateral incluida (sección 4.8). | La guía decía "el velo detrás" sin decir hasta dónde llega. |
-| DS-23 | Cuando un estado necesita **dos imágenes**, la segunda lleva el ID con una `b`: O-12b, P-06b, P-08b y P-13b (sección 7). | Hay una sola barra lateral: "al lado, la misma tarjeta después" no podía mostrar la insignia antes y después. |
-| DS-24 | La **tarjeta de "Órdenes" es compacta**: los montos van en una línea, "Pagado $ 2.000,00 de $ 5.000,00", como en el pie de "Pagos", y las opciones de un pedido van en una sola línea debajo, separadas por " · " (sección 5.1). | Con un rótulo y un monto por renglón y una opción por línea, la segunda fila de la grilla no asomaba en los 600 dp, y "seis mesas" (DoD de TK-09) se veían como tres. Así asoma con su número y su demora. Con más pedidos la grilla sigue con desplazamiento vertical (DS-2), y la franja de atención (DS-25) avisa lo que queda abajo. |
-| DS-25 | La **franja de atención** va a la derecha de la franja de arriba (DS-19), en "Órdenes" y en "Pagos". Lleva una píldora por mesa en el segundo o el tercer nivel de demora o que pide ayuda, en orden de número de mesa, y tocarla lleva a la tarjeta de esa mesa en "Órdenes" (sección 4.12). | Una mesa en el tercer nivel o que pide ayuda puede estar debajo del borde de la pantalla, y desde "Pagos" no se ve ninguna de las dos cosas. Usa los colores de la cabecera de cada nivel y de la píldora de ayuda: no agrega colores. Ningún criterio la pide: la hacen TK-10, en "Órdenes", y TK-14, en "Pagos", con las mismas mesas que ya muestran. |
+| DS-23 | Cuando un estado necesita **dos imágenes**, la segunda lleva el ID con una `b`: O-12b, P-06b, P-08b, P-10b y P-13b (sección 7). | Hay una sola barra lateral: "al lado, la misma tarjeta después" no podía mostrar la insignia antes y después. |
+| DS-24 | La **tarjeta de "Órdenes" es compacta**: los montos van en una línea, "Pagado $ 2.000,00 de $ 5.000,00", como en el pie de "Pagos", y las opciones de un pedido van en una sola línea debajo, separadas por " · " (sección 5.1). | La DoD de TK-09 pide "Órdenes" completa con seis mesas: las seis en la grilla de 3 columnas, sin desplazamiento horizontal, con la primera fila entera y, de la segunda, el número y la demora de cada mesa a la vista (DP-104). Con un rótulo y un monto por renglón y una opción por línea, la segunda fila no asomaba en los 600 dp. El resto de la segunda fila sigue con desplazamiento vertical (DS-2). |
+| DS-25 | La **franja de atención**, una píldora arriba de la grilla por cada mesa con demora grave o que pide ayuda, **no entra en el lote 1**: queda como propuesta (sección 9.1), y ni TK-10 ni TK-14 la hacen (DP-103). | Ningún criterio la pide, y un ticket no tiene criterios propios: su scenario sería un criterio inventado (DP-08). En "Pagos" además contradice "igual que en el panel actual" (backlog, "Navegación principal y ubicación de las acciones"). |
 | DS-26 | En el lote 1, la **explicación de la solicitud sin comensal** no nombra "Registrar cobro": "Registra el monto como cobro manual y después elimina esta solicitud." Con HU-05 suma dónde está el botón (sección 6.3). | En el lote 1 la app no tiene "Registrar cobro" (TK-15, "No incluye"): el texto no puede mandar a un botón que no existe. HU-07.h5 pide decir que se registre como cobro manual, y eso se mantiene. |
-| DS-27 | Una **mesa con total $ 0,00 no se muestra "Saldada"**: en "Pagos" el pie dice "Sin consumo", sin barra, y en "Órdenes" el renglón de los montos dice lo mismo. "Cerrar mesa" sigue, y su diálogo es el de la mesa que pagó el total, con "La mesa no tiene consumo." (secciones 5.1, 5.4 y 6.3). | La regla de saldada (DP-39) se cumple con $ 0,00 de $ 0,00, y una mesa recién ocupada se veía igual que una cobrada, con la barra llena. |
+| DS-27 | Una **mesa con total $ 0,00 no se muestra "Saldada"**: en "Pagos" el pie dice "Sin consumo", sin barra, y en "Órdenes" el renglón de los montos dice lo mismo. "Cerrar mesa" sigue, y su diálogo es el de la mesa que pagó el total: dice "La mesa pagó el total." y suma debajo "Sin consumo." (secciones 5.1, 5.4 y 6.3). | La regla de saldada (TK-10 y TK-16) se cumple con $ 0,00 de $ 0,00, y una mesa recién ocupada se veía igual que una cobrada, con la barra llena. El diálogo no cambia el texto de HU-08.c2: solo le suma por qué no hubo nada que cobrar. |
 | DS-28 | **Inicio de sesión:** debajo de "Entrar" deshabilitado va el porqué, "Escribe tu email y tu contraseña para entrar.", y la tarjeta queda anclada a 48 dp del borde de arriba: un aviso la alarga hacia abajo, sin moverla (sección 7.1). | La sección 4.1 pide el porqué de todo botón deshabilitado. Centrada, la tarjeta saltaba hacia arriba cuando aparecía el aviso. Con 48 dp, la más alta (I-06) termina en 524 dp, dentro de los 528 útiles (sección 1.1). |
 | DS-29 | **Avisos de resultado:** el fallo de una acción de "Pagos" va en la tarjeta, como en "Órdenes", y dice lo que la app encontró al actualizar ("…y la solicitud sigue pendiente. Puedes volver a intentar."). Un aviso de error en la tarjeta queda hasta la próxima acción sobre esa tarjeta. El aviso al pie es una franja al pie del contenido, que achica la grilla y no tapa nada, y nombra la mesa y, si hay, el comensal (secciones 4.10 y 6.3). | Al pie, el error se iba a los 6 s sin decir el resultado, y el mozo podía volver a tocar sin saber si el cobro había pasado (M-2). Flotando sobre la grilla, el aviso tapaba "Eliminar" y saldos. Y "Pago confirmado." no decía de qué mesa, aunque "Mesa 2 cerrada." sí. |
 | DS-30 | **Reacomodo:** cuando una solicitud o una mesa sale, lo que sigue se desliza a su lugar en `--transicion`, y la grilla no acepta toques mientras se mueve ni durante `--pausa-toques` (300 ms) después (sección 1.2). | "Eliminar" no pide confirmación (HU-07.c3), y un toque pensado para una tarjeta podía caer en la que se corrió a su lugar. |
-| DS-31 | **Diálogos de "Pagos":** "Confirmar pago" lleva la mesa en el título ("¿Confirmar el pago de la mesa 1?") y el par "Total con propina". El de cierre avisa las solicitudes sin confirmar, que se descartan al cerrar (sección 6.3). | HU-07.c1 pide el monto y la propina, pero no dice de qué mesa es ni cuánto paga el comensal en total. Al cerrar, una solicitud por el mismo monto que el saldo puede ser justamente el cobro que falta. |
+| DS-31 | **Diálogos de "Pagos":** "Confirmar pago" lleva la mesa en el título ("¿Confirmar el pago de la mesa 1?"), el par "Total con propina" y, debajo de los pares, "A lo pagado de la mesa se suma el monto, sin la propina.". El de cierre avisa las solicitudes sin confirmar, que se descartan al cerrar (sección 6.3). | HU-07.c1 pide el monto y la propina, pero no dice de qué mesa es ni cuánto paga el comensal en total. Sin la línea de abajo, el total con propina se podía leer como lo que sube en la mesa, y HU-07.c2 dice que sube sin la propina. Al cerrar, una solicitud por el mismo monto que el saldo puede ser justamente el cobro que falta. |
 
 ## 1. Lienzo, unidades y grilla
 
@@ -72,14 +72,14 @@ Las tomó la IA con la opción recomendada, o con la que menos contradice los ti
 | Barra lateral, a la izquierda y de alto completo | 80 dp de ancho | `--ancho-barra-lateral` |
 | Aviso sin conexión, arriba del contenido, solo mientras hay un corte | 48 dp de alto | `--alto-control` |
 | Margen del contenido | 16 dp | `--espacio-4` |
-| Franja de arriba: las pestañas de "Órdenes" y la franja de atención (DS-19, DS-25) | 48 dp de alto | `--alto-control` |
+| Franja de arriba, solo en "Órdenes": las pestañas (DS-19) | 48 dp de alto | `--alto-control` |
 | Grilla de mesas | Columnas de 264 dp como mínimo, separadas 12 dp | `--ancho-minimo-tarjeta`, `--espacio-3` |
 | Aviso al pie, abajo del contenido, solo mientras se ve (DS-29) | 48 dp de alto como mínimo | `--alto-control` |
 
 - **Columnas:** con 960 dp entran **3 columnas de unos 275 dp**: 960 − 80 − 2 × 16 = 848 dp. Con 1280 dp entran 4.
 - **Orden:** por número de mesa, ascendente, de izquierda a derecha y de arriba abajo (P-1). El orden no cambia con la demora.
 - **Altura:** cada tarjeta mide lo que su contenido, y las tarjetas de una fila se alinean arriba. El desplazamiento es solo vertical, de toda la grilla.
-- **Seis mesas** (DoD de TK-09) son dos filas de tres. La segunda asoma con su cabecera (DS-24), y la franja de atención avisa lo que queda abajo (DS-25).
+- **Seis mesas** (DoD de TK-09) son dos filas de tres, sin desplazamiento horizontal: la primera entra entera y de la segunda asoman el número y la demora de cada mesa. El resto de la segunda fila se ve con desplazamiento vertical (DS-24, DP-104).
 - **Reacomodo** (DS-30): cuando una solicitud o una mesa sale, lo que sigue se desliza a su lugar en `--transicion`. La grilla no acepta toques mientras se mueve, ni durante `--pausa-toques` después.
 
 ## 2. Color
@@ -136,8 +136,8 @@ Las pantallas usan los tokens de rol, no los de la escala.
 | `--color-texto-sobre-rojo-claro` | Rojo 800 | Texto sobre Rojo 50: el rótulo del aviso de saldo en el diálogo de cierre. |
 | `--color-fondo` | Gris 100 | El fondo de las pantallas, detrás de las tarjetas. |
 | `--color-superficie` | Blanco | Tarjetas, diálogos, barra lateral y campos. |
-| `--color-superficie-agrupada` | Gris 100 | Bloques dentro de una tarjeta: un grupo de pedidos por categoría o una solicitud de cobro. También la píldora "+3" de la franja de atención. |
-| `--color-superficie-inversa` | Negro Nocturno | El aviso sin conexión, el aviso al pie, la píldora "Pide ayuda" y la de ayuda en la franja de atención. |
+| `--color-superficie-agrupada` | Gris 100 | Bloques dentro de una tarjeta: un grupo de pedidos por categoría o una solicitud de cobro. |
+| `--color-superficie-inversa` | Negro Nocturno | El aviso sin conexión, el aviso al pie y la píldora "Pide ayuda". |
 | `--color-seleccion` | Gris 200 | El ítem activo de la barra lateral y el botón de icono presionado. |
 | `--color-velo` | Negro Nocturno al 50 % | Detrás de un diálogo. |
 | `--color-borde-control` | Gris 500 | El borde de campos, botones secundarios y etiquetas. |
@@ -158,10 +158,10 @@ Las pantallas usan los tokens de rol, no los de la escala.
 | `--color-insignia` | Rojo 600 | El número sobre "Pagos" y, en la ampliación, sobre "Órdenes" y "Pendientes". |
 | `--color-demora-0-cabecera` | Gris 100 | La cabecera sin demora, o sin cronómetro (sección 5.2). |
 | `--color-demora-1-cabecera` | Amarillo 200 | La cabecera en el primer umbral. |
-| `--color-demora-2-cabecera` | Rojo 100 | La cabecera en el segundo umbral, y su píldora en la franja de atención (DS-25). |
+| `--color-demora-2-cabecera` | Rojo 100 | La cabecera en el segundo umbral. |
 | `--color-demora-2-pildora` | Rojo 700 | La píldora del cronómetro en el segundo umbral. |
-| `--color-demora-3-cabecera` | Rojo 700 | La cabecera en el tercer umbral, y su píldora en la franja de atención (DS-25). |
-| `--color-demora-3-cabecera-alterna` | Rojo 800 | La fase alterna del parpadeo del tercer umbral (DS-14), también en la píldora de la franja de atención. |
+| `--color-demora-3-cabecera` | Rojo 700 | La cabecera en el tercer umbral. |
+| `--color-demora-3-cabecera-alterna` | Rojo 800 | La fase alterna del parpadeo del tercer umbral (DS-14). |
 | `--color-demora-3-texto-pildora` | Rojo 800 | El texto y el icono de la píldora blanca del tercer umbral. |
 
 ### 2.4 Pares permitidos
@@ -176,17 +176,17 @@ Un par que no está en esta tabla no se usa. Todos pasan AA, también los de los
 | Negro Nocturno | Gris 100 | 15,01 | Grupos, solicitudes y cabecera neutra |
 | Negro Nocturno | Gris 200 | 13,01 | Ítem activo de la barra |
 | Negro Nocturno | Amarillo 200 | 12,79 | Cabecera del primer umbral |
-| Negro Nocturno | Rojo 100 | 12,92 | Cabecera del segundo umbral y su píldora de atención |
+| Negro Nocturno | Rojo 100 | 12,92 | Cabecera del segundo umbral |
 | Negro Nocturno | Rojo 50 | 14,92 | Texto de un aviso de error |
 | Negro Nocturno | Verde 50 | 14,53 | Texto de un aviso de éxito |
 | Gris 600 | Blanco | 6,40 | Texto secundario, "Sin consumo" y el porqué de "Entrar" |
 | Gris 600 | Gris 100 | 5,82 | Texto secundario dentro de un grupo, y secundario deshabilitado |
 | Gris 600 | Gris 200 | 5,04 | Texto de un botón lleno deshabilitado |
 | Blanco | Rojo 600 | 4,96 | Botón primario e insignia |
-| Blanco | Rojo 700 | 6,01 | Primario presionado, cabecera del tercer umbral y su píldora de atención, y píldora del segundo |
+| Blanco | Rojo 700 | 6,01 | Primario presionado, cabecera del tercer umbral y píldora del segundo |
 | Blanco | Rojo 800 | 8,18 | "Cerrar con saldo" y fase alterna del tercer umbral |
 | Blanco | Rojo 900 | 11,68 | Destructivo lleno presionado |
-| Blanco | Negro Nocturno | 16,50 | Avisos y píldoras de ayuda |
+| Blanco | Negro Nocturno | 16,50 | Avisos y píldora de ayuda |
 | Rojo 700 | Blanco | 6,01 | Destructivo de texto y con borde, y saldo pendiente |
 | Rojo 700 | Gris 100 | 5,47 | "Eliminar" dentro de una solicitud |
 | Rojo 700 | Rojo 50 | 5,43 | Destructivo presionado, y el saldo grande del diálogo (28 sp en negrita, texto grande) |
@@ -215,7 +215,7 @@ Un par que no está en esta tabla no se usa. Todos pasan AA, también los de los
 
 | Estado | Además del color |
 |---|---|
-| Nivel de demora | El icono de la píldora y la descripción accesible (sección 5.2); en la franja de atención, el icono, "Mesa 7" y la descripción (sección 4.12) |
+| Nivel de demora | El icono de la píldora y la descripción accesible (sección 5.2) |
 | Saldo pendiente | El rótulo "Pendiente" o "Quedan … sin cobrar" |
 | Cobro registrado | La etiqueta con el texto "Pagado" y un icono de tilde |
 | Error | El icono de error y un texto que dice qué falló |
@@ -429,19 +429,6 @@ Cada pantalla los tiene además del estado con datos ([android/CLAUDE.md](../../
 - **Vacío:** un icono de 48 dp Gris 600, el de la sección en la barra lateral (DS-17), un título en `--texto-cuerpo-fuerte` y una línea en `--texto-chico` Gris 600. No es un error: no lleva rojo ni botón.
 - **Vacío dentro de una tarjeta:** una línea en `--texto-chico` Gris 600, sin icono ("Sin pedidos", "Sin solicitudes de cobro").
 
-### 4.12 Franja de atención (DS-25)
-
-- **Dónde:** a la derecha de la franja de arriba (DS-19), alineada a la derecha con 16 dp de margen. En "Órdenes", al lado de las pestañas; en "Pagos", sola, y solo cuando hay datos.
-- **Qué lleva:** una píldora por mesa en el segundo o el tercer nivel de demora (sección 5.2) o que pide ayuda (sección 5.3), en orden de número de mesa. Una mesa con demora que además pide ayuda lleva una sola píldora, la de su nivel, con el icono `support_agent` después del número.
-- **Píldora:** 32 dp de alto, radio de píldora, relleno horizontal de 12 dp, el icono de 20 dp y "Mesa 7" en `--texto-chico-fuerte`, con un área táctil de 48 dp.
-  - **Segundo nivel:** fondo Rojo 100, texto Negro Nocturno e icono `warning`.
-  - **Tercer nivel:** fondo Rojo 700, texto blanco e icono `error`; alterna con Rojo 800 en fase con las tarjetas (DS-21).
-  - **Pide ayuda:** superficie inversa, texto blanco e icono `support_agent`.
-- **Al tocarla:** lleva a "Órdenes", a la pestaña donde está la mesa, con su tarjeta a la vista.
-- **Si no entran:** la última dice "+3", en Gris 100 con texto Negro Nocturno, y lleva a "Órdenes".
-- **Sin mesas para avisar:** en "Órdenes", la franja queda vacía; en "Pagos" dice "Ninguna mesa con demora ni pedido de ayuda" en `--texto-chico` Gris 600.
-- **Descripción accesible:** la del grupo es "Mesas que necesitan atención", y la de cada píldora dice la mesa y el motivo ("Mesa 7, tercer umbral superado, pide ayuda").
-
 ## 5. Piezas propias
 
 ### 5.1 Tarjeta de mesa en "Órdenes"
@@ -502,7 +489,7 @@ La cabecera no tiene un color por mesa (D-1): la mesa se reconoce por su número
 HU-02.c5 dice "la tarjeta pasa a amarillo… a rojo… a rojo parpadeante": lo que cambia es la cabecera, que es la parte de color de la tarjeta.
 
 - **Formato del tiempo:** `mm:ss` hasta 59:59, y `h:mm:ss` desde una hora ("1:05:12"). La píldora no cambia de ancho mientras cuenta.
-- **Descripción accesible:** dice el nivel y el tiempo. Por ejemplo: "Demora de 12 minutos 5 segundos, segundo umbral superado".
+- **Descripción accesible:** dice el nivel y el tiempo. Por ejemplo: "Demora de 12 minutos 5 segundos, primer umbral superado".
 - **Sin cronómetro:**
   - **Mesa saldada** (HU-02.h4): la píldora desaparece y la cabecera vuelve al nivel 0. "Ocupada hace …" sigue en su lugar.
   - **Mesa sin pedidos confirmados:** no hay píldora, y la cabecera queda en el nivel 0.
@@ -513,7 +500,7 @@ HU-02.c5 dice "la tarjeta pasa a amarillo… a rojo… a rojo parpadeante": lo q
 ### 5.3 Pedido de ayuda (G-10, DS-13)
 
 - **Píldora:** superficie inversa, radio de píldora y 32 dp de alto. Lleva el icono `support_agent` en blanco y el texto "Pide ayuda" en `--texto-chico-fuerte` blanco. Su descripción accesible es "Pedido de ayuda".
-- **Lote 1 (TK-10):** solo se muestra, en la tarjeta de "Órdenes" y en la franja de atención de las dos pantallas (DS-25).
+- **Lote 1 (TK-10):** solo se muestra, en la tarjeta de "Órdenes".
 - **Con HU-10:**
   - va en las tarjetas de "Órdenes" y de "Pagos";
   - a su derecha se suma el botón secundario "Atendido";
@@ -635,7 +622,6 @@ En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
 | Barra lateral | "Órdenes" · "Pagos" · "Impresora" · "Cerrar sesión" |
 | Insignia de "Pagos" (descripción) | "1 solicitud de cobro" / "%d solicitudes de cobro" |
 | Aviso sin conexión | "Sin conexión. Lo que ves puede no estar al día." |
-| Franja de atención (DS-25) | "Mesa %d" · "+%d" · en "Pagos", sin mesas: "Ninguna mesa con demora ni pedido de ayuda" · descripción: "Mesas que necesitan atención"; "Mesa %d, segundo umbral superado" / "Mesa %d, tercer umbral superado" / "Mesa %d, pide ayuda" |
 | Pedido confirmado (HU-03, ampliación) | "Nuevo pedido en la mesa %d" |
 
 **"Órdenes" (TK-09, TK-10, TK-12):**
@@ -686,14 +672,14 @@ En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
 
 | Diálogo | Título | Cuerpo | Botones |
 |---|---|---|---|
-| Confirmar pago (HU-07.c1) | "¿Confirmar el pago de la mesa %d?" (DS-31) | Pares: "Comensal", "Monto", "Propina", "Total con propina" (DS-31) y "Tipo de pago" | "Volver" · "Confirmar pago" · en curso, "Confirmando…" |
-| Cerrar una mesa que pagó el total (HU-08.c2, HU-08.h7) | "¿Cerrar la mesa %d?" | El icono de tilde Verde 700 y "La mesa pagó el total.". Pares: "Total", "Pagado" y "Pendiente" (HU-08.h6). Si la diferencia es de $ 0,01 o menos, "Pendiente" muestra el valor real y debajo dice "Diferencia por redondeo." Con total $ 0,00, el icono `info` y "La mesa no tiene consumo." (DS-27) | "Volver" · "Cerrar mesa" (primario) · en curso, "Cerrando…" |
+| Confirmar pago (HU-07.c1) | "¿Confirmar el pago de la mesa %d?" (DS-31) | Pares: "Comensal", "Monto", "Propina", "Total con propina" (DS-31) y "Tipo de pago". Debajo: "A lo pagado de la mesa se suma el monto, sin la propina." (DS-31) | "Volver" · "Confirmar pago" · en curso, "Confirmando…" |
+| Cerrar una mesa que pagó el total (HU-08.c2, HU-08.h7) | "¿Cerrar la mesa %d?" | El icono de tilde Verde 700 y "La mesa pagó el total.". Pares: "Total", "Pagado" y "Pendiente" (HU-08.h6). Si la diferencia es de $ 0,01 o menos, "Pendiente" muestra el valor real y debajo dice "Diferencia por redondeo." Con total $ 0,00, el mismo texto y, debajo de los pares, "Sin consumo." (DS-27) | "Volver" · "Cerrar mesa" (primario) · en curso, "Cerrando…" |
 | Cerrar una mesa con saldo (HU-08.c3) | "¿Cerrar la mesa %d con saldo pendiente?" | Un bloque Rojo 50 con el icono `warning` Rojo 700, el rótulo "Quedan sin cobrar" en Rojo 800 y el saldo en `--texto-monto-grande` Rojo 700. Debajo, los pares "Total" y "Pagado" (HU-08.h6). | "Volver" · "Cerrar con saldo" (destructivo lleno) · en curso, "Cerrando…" |
 | Cerrar sesión (HU-09, ampliación) | "¿Cerrar sesión?" | "Las marcas de «Atendido» quedan guardadas en esta tablet." | "Volver" · "Cerrar sesión" (primario) |
 
 En el diálogo con saldo, el bloque dice "Quedan sin cobrar" y el monto debajo. Juntos se leen como HU-08.c3: "quedan $ 1.000,00 sin cobrar". La descripción accesible del bloque es la frase entera.
 
-**Solicitudes sin confirmar en el diálogo de cierre (DS-31):** si la mesa tiene alguna, los dos diálogos de cierre suman, arriba de los botones, un aviso de información: "La solicitud de cobro de %s por %s sigue sin confirmar. Al cerrar la mesa, se descarta." / "%d solicitudes de cobro, por %s, siguen sin confirmar. Al cerrar la mesa, se descartan."
+**Solicitudes sin confirmar en el diálogo de cierre (DS-31):** si la mesa tiene alguna, los dos diálogos de cierre suman, arriba de los botones, un aviso de información: "La solicitud de cobro de %s por %s sigue sin confirmar. Al cerrar la mesa, se descarta." · sin comensal: "La solicitud de cobro sin comensal por %s sigue sin confirmar. Al cerrar la mesa, se descarta." / "%d solicitudes de cobro, por %s, siguen sin confirmar. Al cerrar la mesa, se descartan."
 
 **Avisos al pie de "Pagos"** (nombran la mesa y, si hay, el comensal: DS-29):
 
@@ -723,8 +709,8 @@ Es la lista de imágenes de `1·P5` y `1·P6`. Cada fila es una imagen sobre el 
 - **Maquetas:** cada imagen sale de un HTML de `maquetas/`, con el ID en el nombre (`maquetas/inicio-de-sesion/I-03.html`), y la hoja de componentes de `maquetas/componentes.html`. Usan solo `tokens.css` y `maquetas/recursos/` (la Roboto de Android, OFL 1.1, y el dibujo del logo), y se abren sin red.
   - `python docs/design/maquetas/generar.py` escribe los HTML de "Órdenes" y "Pagos" desde un único salón de ejemplo; esos HTML no se editan a mano. Con `--indice` imprime las filas del índice.
   - `python docs/design/maquetas/exportar.py` exporta los PNG con Chrome sin interfaz, a escala 4/3: 1280 × 800 px.
-  - `python docs/design/maquetas/revisar-colores.py` falla si una maqueta usa un color fuera de `tokens.css` o un recurso de la red.
-  - `python docs/design/maquetas/derivar-logo.py` vuelve a sacar el dibujo del logo de `referencias/10-logo.png`.
+  - `python docs/design/maquetas/revisar-colores.py` falla si una maqueta o un script de `maquetas/` usa un color fuera de `tokens.css` o un recurso de la red, o si un hex de las tablas 2.1 y 2.2 no coincide con `tokens.css`.
+  - `python docs/design/maquetas/derivar-logo.py` vuelve a sacar el dibujo del logo de `referencias/10-logo.png`, en el `--rojo-500` que lee de `tokens.css`.
 - **Sin barras del sistema:** las maquetas muestran los 960 × 600 dp de la app, sin la barra de estado ni la de navegación. Todo el inicio de sesión entra en los 528 dp útiles (sección 1.1).
 
 ### 7.1 Inicio de sesión (TK-11, HU-01)
@@ -747,7 +733,7 @@ Es la lista de imágenes de `1·P5` y `1·P6`. Cada fila es una imagen sobre el 
 | O-01 | Carga | La barra lateral con "Órdenes" activa, las pestañas y el indicador de carga | DoD de Frontend, HU-01.h3 |
 | O-02 | Error | El estado de error con "Volver a cargar" | DoD de Frontend |
 | O-03 | Vacío | "No hay mesas ocupadas" | DoD de Frontend |
-| O-04 | "Pendientes" con seis mesas | 3 columnas y 2 filas, sin desplazamiento horizontal: la segunda fila asoma con su cabecera (DS-24). Pedidos agrupados por categoría, "Mandar a cocina" en cada tarjeta, la franja de atención (DS-25), la barra lateral con "Órdenes" y "Pagos", y la insignia sobre "Pagos". | HU-02.c1, HU-02.c2, HU-02.c3, HU-02.h7, HU-01.c1, HU-01.h6, DoD de TK-09 |
+| O-04 | "Pendientes" con seis mesas | 3 columnas y 2 filas, sin desplazamiento horizontal: la primera fila entera y, de la segunda, el número y la demora de cada mesa (DS-24, DP-104). Pedidos agrupados por categoría, "Mandar a cocina" en cada tarjeta, la barra lateral con "Órdenes" y "Pagos", y la insignia sobre "Pagos". | HU-02.c1, HU-02.c2, HU-02.c3, HU-02.h7, HU-01.c1, HU-01.h6, DoD de TK-09 |
 | O-05 | "Ingresadas" | Solo los pedidos mandados, sin "Mandar a cocina", y una mesa con todo en "Ingresadas" con el cronómetro corriendo | HU-02.c3, HU-02.h2, HU-02.h3 |
 | O-06 | Mesa sin pedidos | En "Pendientes", la tarjeta de una mesa recién ocupada con "Sin pedidos", "Sin consumo" (DS-27) y sin cronómetro | HU-02.h1, HU-02.h2 |
 | O-07 | "Ingresadas" vacía | "No hay pedidos en cocina" | HU-02.h2, DoD de Frontend |
@@ -768,13 +754,13 @@ Es la lista de imágenes de `1·P5` y `1·P6`. Cada fila es una imagen sobre el 
 | P-01 | Carga | La barra lateral con "Pagos" activa y el indicador de carga | DoD de Frontend |
 | P-02 | Error | El estado de error con "Volver a cargar" | DoD de Frontend |
 | P-03 | Vacío | "No hay mesas ocupadas" | DoD de Frontend |
-| P-04 | Con datos | Una tarjeta por mesa activa. Una sin solicitudes, con "Sin solicitudes de cobro". Solicitudes con el nombre, el monto y el medio de pago, "Confirmar pago" y "Eliminar". La franja de atención (DS-25), la insignia "3" sobre "Pagos", y el pie de cada mesa con lo pagado, lo pendiente o "Sin consumo" (DS-27), y "Cerrar mesa". | HU-06.c1, HU-06.c2, HU-06.h1, HU-06.h4, HU-06.h6, HU-08.c1 |
+| P-04 | Con datos | Una tarjeta por mesa activa. Una sin solicitudes, con "Sin solicitudes de cobro". Solicitudes con el nombre, el monto y el medio de pago, "Confirmar pago" y "Eliminar". La insignia "3" sobre "Pagos", y el pie de cada mesa con lo pagado, lo pendiente o "Sin consumo" (DS-27), y "Cerrar mesa". | HU-06.c1, HU-06.c2, HU-06.h1, HU-06.h4, HU-06.h6, HU-08.c1 |
 | P-05 | Sin comensal identificado | "Comensal sin identificar", "Confirmar pago" deshabilitado y la explicación de RF-25 del lote 1 (DS-26) | HU-06.h7, HU-07.h5 |
 | P-06 | Eliminando | La solicitud con "Eliminando…". P-06b: la misma tarjeta después, sin la solicitud, con la insignia en uno menos (DS-23) y el aviso al pie "Solicitud de Carla eliminada en la mesa 2." | HU-07.c3 |
-| P-07 | Diálogo "Confirmar pago" | La mesa en el título; comensal, monto, propina, total con propina y tipo de pago (DS-31), con "Volver" y "Confirmar pago" | HU-07.c1, HU-07.h4 |
+| P-07 | Diálogo "Confirmar pago" | La mesa en el título; comensal, monto, propina, total con propina y tipo de pago, y la línea de que lo pagado sube sin la propina (DS-31), con "Volver" y "Confirmar pago" | HU-07.c1, HU-07.h4 |
 | P-08 | Confirmando | El diálogo con "Confirmando…" y "Volver" deshabilitado. P-08b: el diálogo cerrado después de un fallo, con "Confirmar pago" en "Actualizando…" y "Eliminar" deshabilitado | HU-07.c2, HU-07.h1, RNF-6 |
 | P-09 | Pago confirmado | La solicitud ya no está, lo pagado del pie subió, y el aviso al pie "Pago de Gonzalo confirmado en la mesa 1." | HU-07.c2 |
-| P-10 | Confirmar o eliminar falló | La solicitud como quedó después de actualizar, con el aviso de error dentro, que dice que sigue pendiente, y "Confirmar pago" disponible (DS-29) | HU-07.h1 |
+| P-10 | Confirmar o eliminar falló | La solicitud como quedó después de actualizar, con el aviso de error dentro, que dice que sigue pendiente, y "Confirmar pago" disponible (DS-29). P-10b: el cobro se había registrado; al actualizar la solicitud ya no está, lo pagado subió y el aviso al pie dice "…ya no está. Revisa lo pagado de la mesa." (DS-23). En el lote 1, "el ítem aparece como pagado" es eso: la solicitud deja de verse y lo pagado sube (DP-38). | HU-07.h1 |
 | P-11 | La solicitud ya no está | El aviso "La solicitud de Gonzalo en la mesa 1 ya no está…", y la tarjeta sin la solicitud | HU-07.h2 |
 | P-12 | Sin conexión | El aviso sin conexión arriba, y las tarjetas debajo | HU-06.h5 |
 | P-13 | Diálogo de cierre, pagó el total | "La mesa pagó el total.", Total, Pagado y Pendiente, con "Cerrar mesa". P-13b muestra la variante con $ 0,01 de diferencia. | HU-08.c2, HU-08.h1, HU-08.h6, HU-08.h7 |
@@ -796,6 +782,7 @@ Se comprueban con imágenes de arriba o no cambian nada a la vista.
 | HU-02.h8 | Es O-04 con un pedido menos y el total más bajo. |
 | HU-06.h3 | Es P-04 en las dos tablets. La evidencia es la captura de las dos pantallas (backlog, "Comportamientos entre tablets"), no un wireframe. |
 | HU-06.h4 | Es P-04 sin la solicitud resuelta y con la insignia en menos. |
+| HU-07.h1, cuando falla "Eliminar" | Mientras actualiza, es P-06 con "Actualizando…" en lugar de "Eliminando…" (sección 5.5). Si la solicitud sigue, es P-10 con el aviso "No se pudo eliminar la solicitud, y sigue en la mesa. Puedes volver a intentar."; si ya no está, sale de la tarjeta con el mismo aviso al pie de P-10b (sección 6.3). Respecto de esas imágenes, solo cambia el texto. |
 
 ### 7.5 La ampliación
 
@@ -851,3 +838,22 @@ No entra en `1·P5` ni en `1·P6`, pero sus piezas ya están en la guía.
 | "Registrar cobro manual" en el pie de "Pagos" (P-3) | Cambiaría la ubicación que fija el backlog (DS-7). |
 | La pantalla de la impresora virtual | Se diseña con HU-11. La guía solo deja su ítem en la barra lateral. |
 | El sonido de "Nuevo pedido" | No es visual. Es de HU-03. |
+| La franja de atención | Ningún criterio la pide (DS-25, DP-103). Queda como propuesta, en la sección 9.1. |
+
+### 9.1 Propuesta: la franja de atención (DS-25)
+
+No entra en el lote 1 ni en ningún ticket: ningún criterio la pide, y un ticket no tiene criterios propios (DP-08, DP-103). Entra solo si una historia suma un criterio que la pida, y su ticket la hereda por ese criterio. Lo que sigue es la propuesta, para no volver a diseñarla desde cero.
+
+- **Para qué:** una mesa en el tercer nivel de demora o que pide ayuda puede quedar debajo del borde de la pantalla, y desde "Pagos" no se ve ninguna de las dos cosas.
+- **Dónde:** a la derecha de las pestañas de "Órdenes", con 16 dp de margen, y en "Pagos" en una franja de arriba propia (DS-19).
+- **Qué lleva:** una píldora por mesa en el segundo o el tercer nivel de demora (sección 5.2) o que pide ayuda (sección 5.3), en orden de número de mesa. Una mesa con demora que además pide ayuda lleva una sola píldora, la de su nivel, con el icono `support_agent` después del número.
+- **Píldora:** 32 dp de alto, radio de píldora, relleno horizontal de 12 dp, el icono de 20 dp y "Mesa 7" en `--texto-chico-fuerte`, con un área táctil de 48 dp.
+  - **Segundo nivel:** fondo Rojo 100, texto Negro Nocturno e icono `warning`.
+  - **Tercer nivel:** fondo Rojo 700, texto blanco e icono `error`; alterna con Rojo 800 en fase con las tarjetas (DS-21).
+  - **Pide ayuda:** fondo blanco con borde Negro Nocturno de 1 dp, texto Negro Nocturno e icono `support_agent`. No es igual a la píldora "Pide ayuda" de la tarjeta, que con HU-10 se toca para marcar "Atendido" (DS-13): esta solo lleva a la mesa.
+- **Marcas de "Atendido":** con HU-10, una mesa marcada como atendida en esta tablet no lleva píldora por la ayuda, igual que su tarjeta (sección 5.1). Antes de HU-10, el pedido de ayuda queda en `true` hasta que se cierra la mesa (O1), así que la píldora de ayuda solo tiene sentido junto con "Atendido".
+- **Al tocarla:** lleva a "Órdenes", a la pestaña donde está la mesa, con su tarjeta a la vista.
+- **Si no entran:** la última dice "+3", en Gris 100 con texto Negro Nocturno, y lleva a "Órdenes".
+- **Sin mesas para avisar:** en "Órdenes", la franja queda vacía; en "Pagos" dice "Ninguna mesa con demora ni pedido de ayuda" en `--texto-chico` Gris 600.
+- **Textos:** "Mesa %d" · "+%d". Descripción accesible del grupo: "Mesas que necesitan atención"; de cada píldora, la mesa y el motivo: "Mesa %d, segundo umbral superado" / "Mesa %d, tercer umbral superado" / "Mesa %d, pide ayuda".
+- **Colores:** los de la cabecera de cada nivel y los neutros: no agrega colores ni pares.

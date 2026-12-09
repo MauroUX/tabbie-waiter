@@ -15,13 +15,14 @@ Desde la raíz del repo, solo con Python y Chrome:
 | Escribir los HTML de "Órdenes" y "Pagos" desde el salón de ejemplo. No se editan a mano. | `python docs/design/maquetas/generar.py` |
 | Imprimir las filas de las tablas de "Órdenes" y "Pagos" de este índice | `python docs/design/maquetas/generar.py --indice` |
 | Exportar los PNG, todos o algunos por ID | `python docs/design/maquetas/exportar.py [O-04 P-13b …]` |
-| Comprobar que ningún HTML usa un color fuera de `tokens.css` ni un recurso de la red | `python docs/design/maquetas/revisar-colores.py` |
+| Comprobar que ningún HTML, CSS o script de `maquetas/` usa un color fuera de `tokens.css` ni un recurso de la red, y que los hex de las tablas 2.1 y 2.2 de la guía coinciden con `tokens.css` | `python docs/design/maquetas/revisar-colores.py` |
+| Volver a sacar el dibujo del logo, en el `--rojo-500` de `tokens.css` | `python docs/design/maquetas/derivar-logo.py` |
 
 Los HTML del inicio de sesión y la hoja de componentes se escriben a mano.
 
 ## El salón de ejemplo
 
-"Órdenes" y "Pagos" muestran el mismo restaurante, con siete mesas ocupadas. Los datos de cada criterio caen en la mesa que el criterio nombra. Con estos datos, la franja de atención (DS-25) muestra las mesas 2 y 5 (nivel 2), 4 (pide ayuda) y 7 (nivel 3).
+"Órdenes" y "Pagos" muestran el mismo restaurante, con siete mesas ocupadas. Los datos de cada criterio caen en la mesa que el criterio nombra. La hoja de componentes usa las mismas mesas y los mismos comensales.
 
 | Mesa | Comensales | Total · Pagado | "Órdenes" | "Pagos" |
 |---|---|---|---|---|
@@ -69,7 +70,7 @@ Los HTML del inicio de sesión y la hoja de componentes se escriben a mano.
 
 **Qué tener en cuenta:**
 
-- **O-04:** la primera fila entra entera y las mesas 5, 6 y 7 asoman abajo con su cabecera (DS-24); el resto de sus tarjetas sigue con desplazamiento vertical. O-06 es la misma pantalla desplazada hasta abajo.
+- **O-04:** la primera fila entra entera y de las mesas 5, 6 y 7 asoman abajo el número y la demora: es lo que la DoD de TK-09 llama "completa" (DS-24, DP-104). El resto de sus tarjetas sigue con desplazamiento vertical. O-06 es la misma pantalla desplazada hasta abajo.
 - **O-08:** es el mismo momento que O-04. HU-02.c4 y HU-04.c1 ponen la misma mesa 4.
 - **O-13 a O-16:** la grilla está desplazada hasta el pie de la mesa 4, donde están el botón y el aviso.
 - **O-09:** cada tarjeta muestra un solo pedido, para que la segunda fila entre en la imagen. La mesa 7 aparece dos veces, una por fase del tercer nivel (DS-21): no son dos mesas.
@@ -90,6 +91,7 @@ Los HTML del inicio de sesión y la hoja de componentes se escriben a mano.
 | P-08b | Confirmando, después de un fallo | [pagos/P-08b.png](pagos/P-08b.png) | [P-08b.html](maquetas/pagos/P-08b.html) | HU-07.h1, RNF-6 | TK-15 |
 | P-09 | Pago confirmado | [pagos/P-09.png](pagos/P-09.png) | [P-09.html](maquetas/pagos/P-09.html) | HU-07.c2 | TK-15 |
 | P-10 | Confirmar o eliminar falló | [pagos/P-10.png](pagos/P-10.png) | [P-10.html](maquetas/pagos/P-10.html) | HU-07.h1 | TK-15 |
+| P-10b | Confirmar falló, pero el cobro se registró | [pagos/P-10b.png](pagos/P-10b.png) | [P-10b.html](maquetas/pagos/P-10b.html) | HU-07.h1 | TK-15 |
 | P-11 | La solicitud ya no está | [pagos/P-11.png](pagos/P-11.png) | [P-11.html](maquetas/pagos/P-11.html) | HU-07.h2 | TK-15 |
 | P-12 | Sin conexión | [pagos/P-12.png](pagos/P-12.png) | [P-12.html](maquetas/pagos/P-12.html) | HU-06.h5 | TK-14 |
 | P-13 | Diálogo de cierre, pagó el total | [pagos/P-13.png](pagos/P-13.png) | [P-13.html](maquetas/pagos/P-13.html) | HU-08.c2, HU-08.h1, HU-08.h6 | TK-16 |
@@ -103,7 +105,7 @@ Los HTML del inicio de sesión y la hoja de componentes se escriben a mano.
 **Qué tener en cuenta:**
 
 - **P-10 y P-16:** el fallo se ve en la tarjeta, después de actualizar, con lo que la app encontró (DS-29). P-16 es la mesa 2, en la primera fila.
-- **Avisos al pie:** son una franja al pie del contenido que achica la grilla (DS-29), como en P-06b, P-09, P-11, P-17 y P-18, y en O-12.
+- **Avisos al pie:** son una franja al pie del contenido que achica la grilla (DS-29), como en P-06b, P-09, P-10b, P-11, P-17 y P-18, y en O-12.
 
 ## Hoja de componentes
 
@@ -146,7 +148,7 @@ Cada criterio con algo visible apunta a una imagen. Los que no tienen imagen pro
 | TK-15 | HU-07.c1 · Diálogo de confirmación | P-07 |
 | TK-15 | HU-07.c2 · Confirmar el pago | P-08, P-09 |
 | TK-15 | HU-07.c3 · Eliminar una solicitud | P-06, P-06b |
-| TK-15 | HU-07.h1 · Confirmar o eliminar falla | P-08b, P-10 |
+| TK-15 | HU-07.h1 · Confirmar o eliminar falla | P-08b, P-10, P-10b; "Eliminar" que falla, sin imagen propia (7.4) |
 | TK-15 | HU-07.h2 · La misma solicitud se confirma en las dos | P-11 |
 | TK-15 | HU-07.h4 · Cancelar el diálogo | P-07 |
 | TK-15 | HU-07.h5 · Solicitud sin comensal identificado | P-05 |
@@ -164,4 +166,4 @@ Cada criterio con algo visible apunta a una imagen. Los que no tienen imagen pro
 
 ### Criterios sin imagen propia
 
-Son los de la sección 7.4 de la guía: HU-01.c3, HU-01.h3, HU-01.h4, HU-02.h8, HU-06.h3 y HU-06.h4. Cada uno se comprueba con una imagen de arriba, o no cambia nada a la vista.
+Son los de la sección 7.4 de la guía: HU-01.c3, HU-01.h3, HU-01.h4, HU-02.h8, HU-06.h3, HU-06.h4 y HU-07.h1 cuando falla "Eliminar". Cada uno se comprueba con una imagen de arriba, o no cambia nada a la vista.
