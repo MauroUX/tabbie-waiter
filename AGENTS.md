@@ -13,6 +13,7 @@ Fuera de `docs/` todavía no hay código: lo crean los tickets TK-01 a TK-16, en
 | Definition of Done | `docs/backlog/definition-of-done.md` |
 | Decisiones de arquitectura (NNNN) | `docs/adr/` |
 | Componentes, estructura, infraestructura, seguridad (PA-n, PR-n, SEG-cN), walking skeleton (WS-cN) y modelo de datos | `docs/architecture/` |
+| Sistema de diseño (DS-n), tokens y maquetas de cada pantalla, con su índice | `docs/design/sistema-de-diseno.md`, `docs/design/tokens.css` y `docs/design/README.md` |
 | Contrato de la API | `docs/api/openapi.yaml`, generado desde el código de la réplica (DP-52) |
 | Inventario del harness | `docs/ia/harness.md` |
 

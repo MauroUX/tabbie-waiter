@@ -27,7 +27,6 @@ Que el mozo vea en "Pagos", por cada mesa activa, las solicitudes de cobro prese
 
 - **Pantalla "Pagos":** una tarjeta por mesa activa, con las mesas de Salón; vacía si la mesa no tiene solicitudes (HU-06.c1).
 - **Ítem de cada solicitud presencial:** el comensal por su nombre, o "Comensal sin identificar" si el `userId` no es un número mayor que cero (C11, HU-06.h7); el monto y el tipo de pago; y los botones "Confirmar pago" y "Eliminar", que todavía no actúan: sus acciones son de [TK-15](TK-15-confirmar-o-eliminar-solicitud.md).
-- **Franja de atención** ([sistema-de-diseno.md](../../design/sistema-de-diseno.md), sección 4.12 y DS-25): la misma de "Órdenes" ([TK-10](TK-10-tarjeta-y-cronometro.md)), arriba de la grilla, con las mesas de Salón, para que desde "Pagos" se vean las demoras graves y los pedidos de ayuda.
 - **Indicador sobre "Pagos"** en la navegación principal (RF-21): cuenta las solicitudes que no son de MercadoPago, y sube y baja con cada solicitud nueva, eliminada o resuelta.
 - **Solo presenciales** (DP-38): en el lote 1, "Pagos" no muestra ni cuenta las solicitudes de MercadoPago que traiga T06; mostrarlas es de HU-13.
 - **Cobros, lo que necesita la pantalla:** agrupa por mesa las solicitudes de T06 y las que llegan por `in-person-payment-request`, y quita las de `in-person-payment-request-deleted` y las que desaparecen de T06 (RF-22, C9). No le pasa a la pantalla los emails de los comensales (RF-9).
@@ -38,6 +37,7 @@ Que el mozo vea en "Pagos", por cada mesa activa, las solicitudes de cobro prese
 - "Cerrar mesa": [TK-16](TK-16-cerrar-mesa.md).
 - Los cobros registrados de cada mesa y lo que llega por MercadoPago: HU-13, en la ampliación.
 - "Atendido" en "Pagos": HU-10, en la ampliación.
+- La franja de atención: ningún criterio la pide, y queda como propuesta en la [guía](../../design/sistema-de-diseno.md), sección 9.1 (DP-103).
 
 ## Dónde se trabaja
 

@@ -589,8 +589,7 @@ body.lienzo {
 .contenido { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .contenido > .sin-conexion { flex: none; }
 .contenido > .estado { flex: 1; }
-/* DS-19: la franja blanca de arriba, de lado a lado con el divisor debajo: las pestañas a la izquierda
-   y la franja de atención a la derecha (DS-25). */
+/* DS-19: la franja blanca de arriba de "Órdenes", de lado a lado con el divisor debajo y las pestañas a la izquierda. */
 .franja-superior {
   flex: none;
   display: flex;
@@ -600,24 +599,6 @@ body.lienzo {
   box-shadow: inset 0 calc(var(--grosor-borde) * -1) 0 var(--color-divisor);
 }
 .franja-superior .pestanas { align-self: stretch; background: none; }
-/* DS-25: la franja de atención, una píldora por mesa con demora grave o pedido de ayuda. */
-.atencion { display: flex; align-items: center; gap: var(--espacio-2); margin-left: auto; padding: 0 var(--espacio-4); }
-.atencion .nada { font: var(--texto-chico); color: var(--color-texto-secundario); }
-.chip-atencion {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-1);
-  height: 32px;
-  padding: 0 var(--espacio-3);
-  border-radius: var(--radio-pildora);
-  font: var(--texto-chico-fuerte);
-  white-space: nowrap;
-}
-.chip-atencion .ico { width: 20px; height: 20px; }
-.chip-atencion.demora-2 { background: var(--color-demora-2-cabecera); color: var(--color-texto); }
-.chip-atencion.demora-3 { background: var(--color-demora-3-cabecera); color: var(--color-texto-sobre-color); }
-.chip-atencion.ayuda { background: var(--color-superficie-inversa); color: var(--color-texto-sobre-color); }
-.chip-atencion.mas { background: var(--color-superficie-agrupada); color: var(--color-texto); }
 /* La grilla de mesas: 3 columnas de unos 275 dp, solo con desplazamiento vertical (DS-2). */
 .desplazable { position: relative; flex: 1; overflow: hidden; }
 .grilla {

@@ -71,7 +71,7 @@ tabbie-waiter/
     ├── adr/                     Decisiones de arquitectura
     ├── architecture/            Vista general, componentes, walking skeleton, estructura, infraestructura y seguridad
     ├── api/                     openapi.yaml, generado desde el código de la réplica con @nestjs/swagger, con los campos sensibles marcados (DP-52)
-    └── design/                  Wireframes de baja fidelidad, enlazados desde los tickets de frontend (DP-10)
+    └── design/                  Guía del sistema de diseño, tokens y maquetas de las pantallas, enlazadas desde los tickets de frontend (DP-10)
 ```
 
 **Dónde corre cada contenedor** del diagrama de contenedores ([README.md](README.md), sección 2):

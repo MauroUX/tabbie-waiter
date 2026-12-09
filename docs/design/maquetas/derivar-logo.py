@@ -1,15 +1,17 @@
 """Deriva recursos/logo.png desde referencias/10-logo.png.
 
-El logo de referencia es el dibujo en Rojo 500 (#FF3345, --rojo-500) sobre un
-disco blanco con un borde gris. Las maquetas usan solo el dibujo: este script
-lo recorta a su caja, lo pasa a transparencia y lo achica a 384 px (96 dp a 4x).
+El logo de referencia es el dibujo en Rojo 500 (--rojo-500) sobre un disco
+blanco con un borde gris. Las maquetas usan solo el dibujo: este script lo
+recorta a su caja, lo pasa a transparencia y lo achica a 384 px (96 dp a 4x).
 La opacidad sale de R - G, que vale 204 en el rojo y 0 en el blanco y en el gris
-del borde, así que el disco desaparece y los bordes suaves se conservan.
+del borde, así que el disco desaparece y los bordes suaves se conservan. El
+color del dibujo se lee de --rojo-500 en tokens.css: no hay un color literal acá.
 
 Uso, desde la raíz del repo y solo con la biblioteca estándar:
     python docs/design/maquetas/derivar-logo.py
 """
 
+import re
 import struct
 import zlib
 from pathlib import Path
@@ -17,8 +19,16 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 ORIGEN = AQUI.parent / "referencias" / "10-logo.png"
 DESTINO = AQUI / "recursos" / "logo.png"
+TOKENS = AQUI.parent / "tokens.css"
 LADO = 384
-ROJO_500 = (0xFF, 0x33, 0x45)
+
+
+def rojo_500():
+    """El --rojo-500 de tokens.css, como (r, g, b)."""
+    m = re.search(r"--rojo-500\s*:\s*#([0-9a-fA-F]{6})\s*;", TOKENS.read_text(encoding="utf-8"))
+    if not m:
+        raise SystemExit("tokens.css no define --rojo-500 como #RRGGBB")
+    return tuple(bytes.fromhex(m.group(1)))
 
 
 def leer_png(ruta):
@@ -76,6 +86,7 @@ def escribir_png(ruta, lado, rgba):
 
 
 def main():
+    rojo = bytes(rojo_500())
     ancho, alto, bpp, filas = leer_png(ORIGEN)
     alfa = [[0.0] * ancho for _ in range(alto)]
     xs, ys = [], []
@@ -106,7 +117,7 @@ def main():
                     suma += alfa[sy][sx]
                     n += 1
             k = (y * LADO + x) * 4
-            rgba[k:k + 3] = bytes(ROJO_500)
+            rgba[k:k + 3] = rojo
             rgba[k + 3] = round(255 * suma / n) if n else 0
     escribir_png(DESTINO, LADO, rgba)
     print(f"{DESTINO.name}: {LADO} x {LADO}, caja de origen {x0},{y0} a {x1},{y1}")

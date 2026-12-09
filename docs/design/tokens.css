@@ -73,7 +73,7 @@
   --color-exito-fondo: var(--verde-50);
   --color-insignia: var(--rojo-600);
 
-  /* Demora (P-1, adaptado en la sección 4.1 de la guía) */
+  /* Demora (P-1, adaptado en la sección 5.2 de la guía) */
   --color-demora-0-cabecera: var(--gris-100);
   --color-demora-1-cabecera: var(--amarillo-200);
   --color-demora-2-cabecera: var(--rojo-100);

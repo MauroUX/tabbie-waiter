@@ -162,35 +162,11 @@ def pestanas(activa):
     return f'<div class="pestanas" role="tablist">{p("pend", "Pendientes")}{p("ing", "Ingresadas")}</div>'
 
 
-def atencion(s, pantalla):
-    """DS-25: una píldora por mesa en el segundo o el tercer nivel, y por mesa que pide ayuda, por número de mesa.
-    Tocarla lleva a la tarjeta de esa mesa en "Órdenes"."""
-    chips = []
-    for numero in sorted(s):
-        mesa = s[numero]
-        nivel = None if (mesa["nivel"] is None or saldada(mesa)) else mesa["nivel"]
-        if nivel in (2, 3):
-            icono = NIVELES[nivel][0]
-            desc = f"Mesa {numero}, {NIVELES[nivel][1]}" + (", pide ayuda" if mesa["ayuda"] else "")
-            ayuda = '<span class="ico ico-support-agent"></span>' if mesa["ayuda"] else ""
-            chips.append(f'<span class="chip-atencion demora-{nivel}" role="button" aria-label="{desc}">'
-                         f'<span class="ico {icono}"></span>Mesa {numero}{ayuda}</span>')
-        elif mesa["ayuda"]:
-            chips.append(f'<span class="chip-atencion ayuda" role="button" aria-label="Mesa {numero}, pide ayuda">'
-                         f'<span class="ico ico-support-agent"></span>Mesa {numero}</span>')
-    if not chips:
-        chips = ['<span class="nada">Ninguna mesa con demora ni pedido de ayuda</span>'] if pantalla == "pagos" else []
-    return f'<div class="atencion" role="group" aria-label="Mesas que necesitan atención">{"".join(chips)}</div>'
-
-
-def franja_superior(pantalla, pestana, s):
-    """DS-19: la franja blanca de arriba: las pestañas en "Órdenes" y la franja de atención (DS-25) cuando hay datos."""
-    partes = [pestanas(pestana)] if pantalla == "ordenes" else []
-    if s is not None:
-        partes.append(atencion(s, pantalla))
-    if not partes:
+def franja_superior(pantalla, pestana):
+    """DS-19: la franja blanca de arriba, solo en "Órdenes", con las pestañas. "Pagos" no tiene franja."""
+    if pantalla != "ordenes":
         return ""
-    return f'<div class="franja-superior">{"".join(partes)}</div>'
+    return f'<div class="franja-superior">{pestanas(pestana)}</div>'
 
 
 def sin_conexion():
@@ -377,6 +353,8 @@ def dialogo_confirmar(numero, sol, en_curso=False):
             f'<div class="par"><span class="rotulo">Propina</span><span class="valor">{propina}</span></div>'
             f'<div class="par"><span class="rotulo">Total con propina</span><span class="valor">{con_propina}</span></div>'
             f'<div class="par"><span class="rotulo">Tipo de pago</span><span class="valor">{sol["medio"]}</span></div>'
+            # DS-31: lo pagado de la mesa sube sin la propina (HU-07.c2).
+            '<span class="par-nota">A lo pagado de la mesa se suma el monto, sin la propina.</span>'
             "</div>"
             f'<div class="acciones">{acciones}</div></div>')
 
@@ -387,8 +365,8 @@ def dialogo_cierre(numero, mesa, en_curso=False):
     volver = boton("secundario", "Volver", "deshabilitado" if en_curso else "normal", ancho=False)
     sols = [s for s in mesa["solicitudes"] if s.get("estado") != "oculta"]
     if len(sols) == 1:
-        quien = escape(sols[0]["comensal"]) if sols[0]["comensal"] else "sin comensal"
-        texto = (f'La solicitud de cobro de {quien} por {pesos(sols[0]["monto"])} sigue sin confirmar. '
+        quien = f'de {escape(sols[0]["comensal"])}' if sols[0]["comensal"] else "sin comensal"
+        texto = (f'La solicitud de cobro {quien} por {pesos(sols[0]["monto"])} sigue sin confirmar. '
                  "Al cerrar la mesa, se descarta.")
     elif sols:
         suma = pesos(sum(Decimal(s["monto"]) for s in sols))
@@ -396,14 +374,19 @@ def dialogo_cierre(numero, mesa, en_curso=False):
     pendientes = aviso_tarjeta("info", texto) if sols else ""
     if saldada(mesa):
         titulo = f"¿Cerrar la mesa {numero}?"
-        mensaje = ('<span class="ico ico-info"></span><span>La mesa no tiene consumo.</span>' if sin_consumo(mesa)
-                   else '<span class="ico ico-check"></span><span>La mesa pagó el total.</span>')
+        # HU-08.c2: el diálogo informa que la mesa pagó el total, también con $ 0,00, y DS-27 suma "Sin consumo.".
+        mensaje = '<span class="ico ico-check"></span><span>La mesa pagó el total.</span>'
+        nota = ""
+        if pendiente > 0:
+            nota = '<span class="par-nota">Diferencia por redondeo.</span>'
+        elif sin_consumo(mesa):
+            nota = '<span class="par-nota">Sin consumo.</span>'
         cuerpo = (f'<div class="mensaje-cierre">{mensaje}</div>'
                   '<div class="pares">'
                   f'<div class="par"><span class="rotulo">Total</span><span class="valor">{pesos(total)}</span></div>'
                   f'<div class="par"><span class="rotulo">Pagado</span><span class="valor">{pesos(pagado)}</span></div>'
                   f'<div class="par"><span class="rotulo">Pendiente</span><span class="valor">{pesos(pendiente)}</span></div>'
-                  + ('<span class="par-nota">Diferencia por redondeo.</span>' if pendiente > 0 else "")
+                  + nota
                   + "</div>")
         accion = boton("primario", "Cerrando…", "curso", ancho=False) if en_curso else boton("primario", "Cerrar mesa", ancho=False)
     else:
@@ -444,7 +427,7 @@ ESTADOS = [
     e("O-03", "Vacío", "«No hay mesas ocupadas».",
       "DoD de Frontend", "TK-09", pestana="pend", estado="vacio", insignia=0),
     e("O-04", "«Pendientes» con seis mesas",
-      "Las mesas 1, 2 y 4 arriba y 5, 6 y 7 abajo, en 3 columnas y sin desplazamiento horizontal: la segunda fila asoma con su cabecera y sigue con desplazamiento vertical. Pedidos por categoría, «Mandar a cocina» en cada tarjeta con pedidos, la franja de atención con las mesas 2, 4, 5 y 7 (DS-25) y la insignia 3 sobre «Pagos».",
+      "Las mesas 1, 2 y 4 arriba y 5, 6 y 7 abajo, en 3 columnas y sin desplazamiento horizontal: la primera fila entera y, de la segunda, el número y la demora de cada mesa; el resto sigue con desplazamiento vertical (DP-104). Pedidos por categoría, «Mandar a cocina» en cada tarjeta con pedidos y la insignia 3 sobre «Pagos».",
       "HU-02.c1, HU-02.c2, HU-02.c3, HU-02.h7, HU-01.c1, HU-01.h6, DoD de TK-09", "TK-09, TK-11", pestana="pend", salon={}),
     e("O-05", "«Ingresadas»",
       "Solo los pedidos mandados de las mesas 2, 3, 4, 5 y 7, sin «Mandar a cocina». La mesa 3 tiene todo en «Ingresadas» y el cronómetro sigue corriendo.",
@@ -496,7 +479,7 @@ ESTADOS = [
     e("P-03", "Vacío", "«No hay mesas ocupadas».",
       "DoD de Frontend", "TK-14", estado="vacio", insignia=0),
     e("P-04", "Con datos",
-      "Una tarjeta por mesa activa, en 3 columnas. Las mesas 3, 5, 6 y 7 sin solicitudes, con «Sin solicitudes de cobro». Las solicitudes de Gonzalo, Carla y Ana con el nombre, el monto, el medio de pago, «Confirmar pago» y «Eliminar». La franja de atención con las mesas 2, 4, 5 y 7 (DS-25), la insignia 3 sobre «Pagos», y el pie de cada mesa con lo pagado y lo pendiente, o «Sin consumo» en la mesa 6 (DS-27), y «Cerrar mesa».",
+      "Una tarjeta por mesa activa, en 3 columnas. Las mesas 3, 5, 6 y 7 sin solicitudes, con «Sin solicitudes de cobro». Las solicitudes de Gonzalo, Carla y Ana con el nombre, el monto, el medio de pago, «Confirmar pago» y «Eliminar». La insignia 3 sobre «Pagos», y el pie de cada mesa con lo pagado y lo pendiente, o «Sin consumo» en la mesa 6 (DS-27), y «Cerrar mesa».",
       "HU-06.c1, HU-06.c2, HU-06.h1, HU-06.h4, HU-06.h6, HU-08.c1", "TK-14, TK-16", salon={}),
     e("P-05", "Sin comensal identificado",
       "La mesa 3 con una solicitud de «Comensal sin identificar», «Confirmar pago» deshabilitado y la explicación de RF-25 a la vista, sin «Registrar cobro», que en el lote 1 no existe (DS-6, DS-26). La insignia sube a 4.",
@@ -509,7 +492,7 @@ ESTADOS = [
       "Segunda imagen de P-06 (DS-23): la mesa 2 sin la solicitud, con «Sin solicitudes de cobro», la insignia en 2 y el aviso «Solicitud de Carla eliminada en la mesa 2.» (DS-29).",
       "HU-07.c3", "TK-15", salon={"m2": {"solicitudes": []}}, aviso="Solicitud de Carla eliminada en la mesa 2."),
     e("P-07", "Diálogo «Confirmar pago»",
-      "El diálogo de la solicitud de Gonzalo, con la mesa en el título: Comensal, Monto, Propina, Total con propina y Tipo de pago (DS-31), con «Volver» y «Confirmar pago».",
+      "El diálogo de la solicitud de Gonzalo, con la mesa en el título: Comensal, Monto, Propina, Total con propina y Tipo de pago, y debajo «A lo pagado de la mesa se suma el monto, sin la propina.» (DS-31), con «Volver» y «Confirmar pago».",
       "HU-07.c1, HU-07.h4", "TK-15", salon={}, dialogo=("confirmar", 1, False)),
     e("P-08", "Confirmando",
       "El diálogo con «Confirmando…» y «Volver» deshabilitado; detrás, la solicitud con «Confirmar pago» en curso y «Eliminar» deshabilitado.",
@@ -525,6 +508,10 @@ ESTADOS = [
       "La solicitud de Gonzalo como quedó después de actualizar: sigue ahí, con el aviso de error dentro, que dice el resultado y queda hasta la próxima acción sobre esa tarjeta, y «Confirmar pago» otra vez disponible (DS-29).",
       "HU-07.h1", "TK-15",
       salon={"m1": {"solicitudes": [dict(GONZALO, mensaje=("error", "No se pudo confirmar el pago, y la solicitud sigue pendiente. Puedes volver a intentar."))]}}),
+    e("P-10b", "Confirmar falló, pero el cobro se registró",
+      "Segunda imagen de P-10 (DS-23): «/pay» falló o no respondió, pero el cobro se registró. Después de P-08b, al actualizar, la solicitud de Gonzalo ya no está, lo pagado de la mesa 1 subió en $ 1.500,00, la insignia baja a 2 y el aviso al pie dice «La solicitud de Gonzalo en la mesa 1 ya no está. Revisa lo pagado de la mesa.» (DS-29). En el lote 1, «el ítem aparece como pagado» es esto: la solicitud deja de verse y lo pagado sube (DP-38).",
+      "HU-07.h1", "TK-15", salon={"m1": {"solicitudes": [], "pagado": "1500"}},
+      aviso="La solicitud de Gonzalo en la mesa 1 ya no está. Revisa lo pagado de la mesa."),
     e("P-11", "La solicitud ya no está",
       "La otra tablet la confirmó primero: la mesa 1 sin la solicitud, con lo pagado en $ 1.500,00, y el aviso «La solicitud de Gonzalo en la mesa 1 ya no está. No se confirmó ningún pago.».",
       "HU-07.h2", "TK-15", salon={"m1": {"solicitudes": [], "pagado": "1500"}},
@@ -607,13 +594,12 @@ def pagina(est):
         partes.append(sin_conexion())
     numero = est.get("insignia")
     capa = ""
+    franja = franja_superior(p, est.get("pestana"))
+    if franja:
+        partes.append(franja)
     if "estado" in est:
-        franja = franja_superior(p, est.get("pestana"), None)
-        if franja:
-            partes.append(franja)
         partes.append(ESTADOS_PANTALLA[(p, est["estado"])])
     else:
-        partes.append(franja_superior(p, est.get("pestana"), salon_de(est)))
         tarjetas, cuenta = grilla(est)
         if numero is None:
             numero = cuenta
