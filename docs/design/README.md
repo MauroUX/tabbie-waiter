@@ -28,7 +28,7 @@ Los HTML del inicio de sesión y la hoja de componentes se escriben a mano.
 | 1 | Gonzalo, Inés | $ 3.000,00 · $ 0,00 | "Pendientes", nivel 0 | Gonzalo, $ 1.500,00 por POS, propina $ 150,00 (HU-06.c2) |
 | 2 | Carla | $ 4.000,00 · $ 3.000,00 | "Pendientes" e "Ingresadas", nivel 2 | Carla, $ 1.000,00 en efectivo. Queda un saldo de $ 1.000,00 (HU-08.c3). |
 | 3 | Diego, Elena, Facundo | $ 8.400,00 · $ 3.000,00 | Solo "Ingresadas", nivel 1 (HU-02.h2, HU-02.h3) | Sin solicitudes (HU-06.c1) |
-| 4 | Ana, Beto · 25 min · pide ayuda | $ 5.000,00 · $ 2.000,00 (HU-02.c4) | Dos pedidos en "Pendientes" y uno en "Ingresadas", nivel 1 (HU-04.c1) | Ana, $ 1.500,00 en efectivo |
+| 4 | Ana, Beto · 25 min · pide ayuda | $ 5.000,00 · $ 2.000,00 (HU-02.c4) | Tres pedidos en "Pendientes" y uno en "Ingresadas", nivel 1 (HU-04.c1, HU-04.h2) | Ana, $ 1.500,00 en efectivo |
 | 5 | Mara, Nico, Olga, Pablo | $ 7.200,00 · $ 0,00 | "Pendientes" e "Ingresadas", nivel 2 | Sin solicitudes |
 | 6 | Tomás · menos de 1 min | $ 0,00 · $ 0,00 | "Pendientes" con "Sin pedidos" y "Sin consumo", sin cronómetro (HU-02.h1, HU-02.h2, DS-27) | Sin solicitudes, con "Sin consumo" en el pie (DS-27) |
 | 7 | Raúl, Sofía | $ 9.800,00 · $ 0,00 | "Pendientes" e "Ingresadas", nivel 3 | Sin solicitudes |
@@ -87,6 +87,7 @@ Los HTML del inicio de sesión y la hoja de componentes se escriben a mano.
 | P-06b | Eliminando, después | [pagos/P-06b.png](pagos/P-06b.png) | [P-06b.html](maquetas/pagos/P-06b.html) | HU-07.c3 | TK-15 |
 | P-07 | Diálogo «Confirmar pago» | [pagos/P-07.png](pagos/P-07.png) | [P-07.html](maquetas/pagos/P-07.html) | HU-07.c1, HU-07.h4 | TK-15 |
 | P-08 | Confirmando | [pagos/P-08.png](pagos/P-08.png) | [P-08.html](maquetas/pagos/P-08.html) | HU-07.c2, RNF-6 | TK-15 |
+| P-08b | Confirmando, después de un fallo | [pagos/P-08b.png](pagos/P-08b.png) | [P-08b.html](maquetas/pagos/P-08b.html) | HU-07.h1, RNF-6 | TK-15 |
 | P-09 | Pago confirmado | [pagos/P-09.png](pagos/P-09.png) | [P-09.html](maquetas/pagos/P-09.html) | HU-07.c2 | TK-15 |
 | P-10 | Confirmar o eliminar falló | [pagos/P-10.png](pagos/P-10.png) | [P-10.html](maquetas/pagos/P-10.html) | HU-07.h1 | TK-15 |
 | P-11 | La solicitud ya no está | [pagos/P-11.png](pagos/P-11.png) | [P-11.html](maquetas/pagos/P-11.html) | HU-07.h2 | TK-15 |
@@ -145,7 +146,7 @@ Cada criterio con algo visible apunta a una imagen. Los que no tienen imagen pro
 | TK-15 | HU-07.c1 · Diálogo de confirmación | P-07 |
 | TK-15 | HU-07.c2 · Confirmar el pago | P-08, P-09 |
 | TK-15 | HU-07.c3 · Eliminar una solicitud | P-06, P-06b |
-| TK-15 | HU-07.h1 · Confirmar o eliminar falla | P-10 |
+| TK-15 | HU-07.h1 · Confirmar o eliminar falla | P-08b, P-10 |
 | TK-15 | HU-07.h2 · La misma solicitud se confirma en las dos | P-11 |
 | TK-15 | HU-07.h4 · Cancelar el diálogo | P-07 |
 | TK-15 | HU-07.h5 · Solicitud sin comensal identificado | P-05 |

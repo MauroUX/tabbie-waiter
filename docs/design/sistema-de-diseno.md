@@ -46,7 +46,7 @@ Las tomó la IA con la opción recomendada, o con la que menos contradice los ti
 | DS-20 | **"Mandar a cocina" terminado** se avisa al pie: "Pedidos de la mesa %d mandados a cocina.". Lo mismo con la revisión previa sin nada para mandar: "La mesa %d ya no tiene pedidos para mandar a cocina." (secciones 4.10, 5.1 y 6.3). | Sin pedidos confirmados, la mesa sale de "Pendientes" (HU-02.h2), y un aviso en la tarjeta no tiene dónde quedar. Es la regla de la sección 4.10 para lo que ya no está. |
 | DS-21 | Todas las tarjetas del **tercer nivel alternan en fase**, con un solo reloj (sección 5.2). Por eso O-09 dibuja la misma mesa dos veces, una por fase. | Sin esta regla, una grilla con varias mesas en rojo parpadea desordenada. |
 | DS-22 | El **velo** de un diálogo cubre toda la pantalla, barra lateral incluida (sección 4.8). | La guía decía "el velo detrás" sin decir hasta dónde llega. |
-| DS-23 | Cuando un estado necesita **dos imágenes**, la segunda lleva el ID con una `b`: O-12b, P-06b y P-13b (sección 7). | Hay una sola barra lateral: "al lado, la misma tarjeta después" no podía mostrar la insignia antes y después. |
+| DS-23 | Cuando un estado necesita **dos imágenes**, la segunda lleva el ID con una `b`: O-12b, P-06b, P-08b y P-13b (sección 7). | Hay una sola barra lateral: "al lado, la misma tarjeta después" no podía mostrar la insignia antes y después. |
 | DS-24 | La **tarjeta de "Órdenes" es compacta**: los montos van en una línea, "Pagado $ 2.000,00 de $ 5.000,00", como en el pie de "Pagos", y las opciones de un pedido van en una sola línea debajo, separadas por " · " (sección 5.1). | Con un rótulo y un monto por renglón y una opción por línea, la segunda fila de la grilla no asomaba en los 600 dp, y "seis mesas" (DoD de TK-09) se veían como tres. Así asoma con su número y su demora. Con más pedidos la grilla sigue con desplazamiento vertical (DS-2), y la franja de atención (DS-25) avisa lo que queda abajo. |
 | DS-25 | La **franja de atención** va a la derecha de la franja de arriba (DS-19), en "Órdenes" y en "Pagos". Lleva una píldora por mesa en el segundo o el tercer nivel de demora o que pide ayuda, en orden de número de mesa, y tocarla lleva a la tarjeta de esa mesa en "Órdenes" (sección 4.12). | Una mesa en el tercer nivel o que pide ayuda puede estar debajo del borde de la pantalla, y desde "Pagos" no se ve ninguna de las dos cosas. Usa los colores de la cabecera de cada nivel y de la píldora de ayuda: no agrega colores. Ningún criterio la pide: la hacen TK-10, en "Órdenes", y TK-14, en "Pagos", con las mismas mesas que ya muestran. |
 | DS-26 | En el lote 1, la **explicación de la solicitud sin comensal** no nombra "Registrar cobro": "Registra el monto como cobro manual y después elimina esta solicitud." Con HU-05 suma dónde está el botón (sección 6.3). | En el lote 1 la app no tiene "Registrar cobro" (TK-15, "No incluye"): el texto no puede mandar a un botón que no existe. HU-07.h5 pide decir que se registre como cobro manual, y eso se mantiene. |
@@ -398,7 +398,7 @@ RNF-9 es la única lista de acciones que piden confirmación.
 - **Mientras la acción está en curso:** el botón de la acción pasa a en curso, "Volver" queda deshabilitado, y ni el velo ni "Atrás" cierran el diálogo (HU-08.h2).
 - **Fuera de una acción en curso:** el velo y "Atrás" equivalen a "Volver".
 - **El velo** cubre toda la pantalla, barra lateral incluida (DS-22).
-- **Al terminar:** si sale bien, el diálogo se cierra y el resultado se ve en la pantalla. Si falla o no responde, se cierra, la app actualiza, y el error va en la tarjeta si sigue en pantalla, o en un aviso al pie si ya no está (sección 4.10, DS-29).
+- **Al terminar:** si sale bien, el diálogo se cierra y el resultado se ve en la pantalla. Si falla o no responde, se cierra, y el botón de la tarjeta que abrió el diálogo sigue en curso con "Actualizando…" hasta que la app termina de actualizar (sección 4.1). Después, el error va en la tarjeta si sigue en pantalla, o en un aviso al pie si ya no está (sección 4.10, DS-29).
 - **De formulario** ("Registrar cobro", "Cancelar pedidos"): la misma forma. No es una confirmación de RNF-9, sino el lugar donde se hace la acción.
 
 ### 4.9 Aviso sin conexión (G-04)
@@ -548,8 +548,9 @@ Fondo Gris 100, radio 12 y relleno de 12 dp, dentro de la tarjeta de la mesa.
 | **Presencial con comensal** | La base | HU-06.c2 |
 | **Sin comensal identificado** | "Confirmar pago" deshabilitado y, encima, el icono `info` con la explicación de RF-25 en `--texto-chico` Negro Nocturno (sección 6.3, DS-26). "Eliminar" sigue disponible. | HU-06.h7, HU-07.h5, DS-6 |
 | **MercadoPago** (HU-13) | Sin "Confirmar pago". En su lugar, "El comensal paga desde su app con MercadoPago." en `--texto-chico` Gris 600. "Eliminar" sigue disponible. | HU-13.c3, HU-13.h3, DS-9 |
-| **Eliminando** | "Eliminar" en curso con "Eliminando…", y "Confirmar pago" deshabilitado | HU-07.c3, RNF-6 |
-| **Confirmando** | La confirmación pasa en el diálogo (sección 6.3). La tarjeta queda con "Confirmar pago" en curso hasta que se cierra el diálogo. | HU-07.c2 |
+| **Eliminando** | "Eliminar" en curso con "Eliminando…", y "Confirmar pago" deshabilitado. Si falla o no responde, "Eliminar" sigue en curso con "Actualizando…" hasta que la app termina de actualizar (sección 4.1). | HU-07.c3, HU-07.h1, RNF-6 |
+| **Confirmando** | La confirmación pasa en el diálogo (sección 6.3). Detrás, la tarjeta tiene "Confirmar pago" en curso y "Eliminar" deshabilitado. Si sale bien, la solicitud desaparece. | HU-07.c2, RNF-6 |
+| **Actualizando después de un fallo** | Si la confirmación falla o no responde, el diálogo se cierra y "Confirmar pago" sigue en curso, con "Actualizando…", y "Eliminar" deshabilitado, hasta que la app termina de actualizar las solicitudes (sección 4.1). Recién ahí se ve el resultado: la variante siguiente, o el aviso al pie si la solicitud ya no está. | HU-07.h1, RNF-6 |
 | **Confirmar o eliminar falló** | Si después de actualizar la solicitud sigue, el aviso de error va arriba de "Confirmar pago", que vuelve a estar disponible (sección 4.10, DS-29) | HU-07.h1 |
 
 En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
@@ -757,7 +758,7 @@ Es la lista de imágenes de `1·P5` y `1·P6`. Cada fila es una imagen sobre el 
 | O-12 | "Mandar a cocina" terminado | "Pendientes" sin la mesa y el aviso al pie (DS-20). O-12b: "Ingresadas" con los pedidos de esa mesa. | HU-04.c1 |
 | O-13 | "Mandar a cocina" en curso | El botón con "Mandando…", sin poder tocarlo | HU-04.h5 |
 | O-14 | Envío fallido | El aviso de error y el botón en "Actualizando…" | HU-04.h1 |
-| O-15 | Envío a medias | "1 pedido no se mandó a cocina.", y ese pedido sigue en la lista | HU-04.h2 |
+| O-15 | Envío a medias | De los tres pedidos de la mesa, dos pasaron a "Ingresadas"; "1 pedido no se mandó a cocina.", y ese pedido sigue en la lista | HU-04.h2 |
 | O-16 | Pedido que llegó durante el envío | El aviso de información, y el pedido nuevo en la lista | HU-04.h4 |
 
 ### 7.3 "Pagos" (TK-14, TK-15, TK-16, HU-06, HU-07, HU-08)
@@ -771,7 +772,7 @@ Es la lista de imágenes de `1·P5` y `1·P6`. Cada fila es una imagen sobre el 
 | P-05 | Sin comensal identificado | "Comensal sin identificar", "Confirmar pago" deshabilitado y la explicación de RF-25 del lote 1 (DS-26) | HU-06.h7, HU-07.h5 |
 | P-06 | Eliminando | La solicitud con "Eliminando…". P-06b: la misma tarjeta después, sin la solicitud, con la insignia en uno menos (DS-23) y el aviso al pie "Solicitud de Carla eliminada en la mesa 2." | HU-07.c3 |
 | P-07 | Diálogo "Confirmar pago" | La mesa en el título; comensal, monto, propina, total con propina y tipo de pago (DS-31), con "Volver" y "Confirmar pago" | HU-07.c1, HU-07.h4 |
-| P-08 | Confirmando | El diálogo con "Confirmando…" y "Volver" deshabilitado | HU-07.c2, RNF-6 |
+| P-08 | Confirmando | El diálogo con "Confirmando…" y "Volver" deshabilitado. P-08b: el diálogo cerrado después de un fallo, con "Confirmar pago" en "Actualizando…" y "Eliminar" deshabilitado | HU-07.c2, HU-07.h1, RNF-6 |
 | P-09 | Pago confirmado | La solicitud ya no está, lo pagado del pie subió, y el aviso al pie "Pago de Gonzalo confirmado en la mesa 1." | HU-07.c2 |
 | P-10 | Confirmar o eliminar falló | La solicitud como quedó después de actualizar, con el aviso de error dentro, que dice que sigue pendiente, y "Confirmar pago" disponible (DS-29) | HU-07.h1 |
 | P-11 | La solicitud ya no está | El aviso "La solicitud de Gonzalo en la mesa 1 ya no está…", y la tarjeta sin la solicitud | HU-07.h2 |

@@ -97,7 +97,8 @@ SALON = {
     4: dict(comensales=["Ana", "Beto"], ocupada="25 min", total="5000", pagado="2000",
             nivel=1, tiempo="12:05", ayuda=True,
             pend=[("Principales", [(1, "Milanesa napolitana", ["Con papas fritas", "Sin jamón"]),
-                                   (1, "Ravioles de ricota", ["Salsa fileto"])])],
+                                   (1, "Ravioles de ricota", ["Salsa fileto"]),
+                                   (1, "Pollo al verdeo", [])])],
             ing=[("Entradas", [(2, "Bastones de muzzarella", [])])],
             solicitudes=[dict(comensal="Ana", monto="1500", medio="Efectivo", propina=None)]),
     5: dict(comensales=["Mara", "Nico", "Olga", "Pablo"], ocupada="40 min", total="7200", pagado="0",
@@ -276,6 +277,9 @@ def solicitud_html(sol):
         comensal = '<span class="comensal"><span class="ico ico-person-off"></span><span>Comensal sin identificar</span></span>'
     if estado == "eliminando":
         eliminar = boton("destructivo-texto", "Eliminando…", "curso", ancho=False)
+    elif estado in ("confirmando", "actualizando"):
+        # RNF-6: mientras se confirma, o se actualiza después de un fallo, nada de la solicitud se toca.
+        eliminar = boton("destructivo-texto", "Eliminar", "deshabilitado", ancho=False)
     else:
         eliminar = boton("destructivo-texto", "Eliminar", ancho=False, icono="ico-delete")
     partes = [
@@ -295,6 +299,8 @@ def solicitud_html(sol):
         partes.append(boton("primario", "Confirmar pago"))
     elif estado == "confirmando":
         partes.append(boton("primario", "Confirmando…", "curso"))
+    elif estado == "actualizando":
+        partes.append(boton("primario", "Actualizando…", "curso"))
     else:
         partes.append(boton("primario", "Confirmar pago"))
     return f'<div class="solicitud">{"".join(partes)}</div>'
@@ -464,7 +470,7 @@ ESTADOS = [
       "HU-04.c1", "TK-12", pestana="pend", salon={"m4": {"pend": [], "ing": M4_ING_ENVIADO}},
       aviso="Pedidos de la mesa 4 mandados a cocina."),
     e("O-12b", "«Mandar a cocina» terminado, en «Ingresadas»",
-      "Segunda imagen de O-12 (DS-23): «Ingresadas» con los tres pedidos de la mesa 4, los dos que mandó y el que ya estaba.",
+      "Segunda imagen de O-12 (DS-23): «Ingresadas» con los cuatro pedidos de la mesa 4: los tres que mandó y el que ya estaba.",
       "HU-04.c1", "TK-12", pestana="ing", salon={"m4": {"pend": [], "ing": M4_ING_ENVIADO}}),
     e("O-13", "«Mandar a cocina» en curso", "La mesa 4 con «Mandando…», sin poder tocarlo.",
       "HU-04.h5", "TK-12", pestana="pend", desplazar="4", salon={"m4": {"boton": "mandando"}}),
@@ -472,12 +478,12 @@ ESTADOS = [
       "HU-04.h1", "TK-12", pestana="pend", desplazar="4",
       salon={"m4": {"boton": "actualizando", "mensaje": ("error", "No se pudo confirmar el envío. Revisa la mesa antes de volver a intentar.")}}),
     e("O-15", "Envío a medias",
-      "«1 pedido no se mandó a cocina.», y ese pedido sigue en la lista de la mesa 4; el otro pasó a «Ingresadas».",
+      "La mesa 4 mandó sus tres pedidos: dos pasaron a «Ingresadas», y el que falló sigue en la lista con «1 pedido no se mandó a cocina.».",
       "HU-04.h2", "TK-12", pestana="pend", desplazar="4",
       salon={"m4": {"pend": [("Principales", [(1, "Ravioles de ricota", ["Salsa fileto"])])],
                     "mensaje": ("error", "1 pedido no se mandó a cocina.")}}),
     e("O-16", "Pedido que llegó durante el envío",
-      "La mesa 4 con el aviso de información y el pedido nuevo en la lista; los dos que el mozo veía pasaron a «Ingresadas».",
+      "La mesa 4 con el aviso de información y el pedido nuevo en la lista; los tres que el mozo veía pasaron a «Ingresadas».",
       "HU-04.h4", "TK-12", pestana="pend", desplazar="4",
       salon={"m4": {"pend": [("Bebidas", [(1, "Agua sin gas", [])])],
                     "mensaje": ("info", "Llegó un pedido nuevo durante el envío y quedó en Pendientes.")}}),
@@ -506,9 +512,12 @@ ESTADOS = [
       "El diálogo de la solicitud de Gonzalo, con la mesa en el título: Comensal, Monto, Propina, Total con propina y Tipo de pago (DS-31), con «Volver» y «Confirmar pago».",
       "HU-07.c1, HU-07.h4", "TK-15", salon={}, dialogo=("confirmar", 1, False)),
     e("P-08", "Confirmando",
-      "El diálogo con «Confirmando…» y «Volver» deshabilitado; detrás, la solicitud con «Confirmar pago» en curso.",
+      "El diálogo con «Confirmando…» y «Volver» deshabilitado; detrás, la solicitud con «Confirmar pago» en curso y «Eliminar» deshabilitado.",
       "HU-07.c2, RNF-6", "TK-15",
       salon={"m1": {"solicitudes": [dict(GONZALO, estado="confirmando")]}}, dialogo=("confirmar", 1, True)),
+    e("P-08b", "Confirmando, después de un fallo",
+      "Segunda imagen de P-08 (DS-23): «/pay» falló o no respondió, y el diálogo ya se cerró. La solicitud de Gonzalo sigue con «Confirmar pago» en curso, ahora «Actualizando…», y «Eliminar» deshabilitado, hasta que la app termina de actualizar las solicitudes. Recién ahí se ve P-10 o P-11 (RNF-6).",
+      "HU-07.h1, RNF-6", "TK-15", salon={"m1": {"solicitudes": [dict(GONZALO, estado="actualizando")]}}),
     e("P-09", "Pago confirmado",
       "La solicitud de Gonzalo ya no está, lo pagado de la mesa 1 subió en $ 1.500,00 (sin la propina), la insignia baja a 2 y el aviso al pie dice «Pago de Gonzalo confirmado en la mesa 1.» (DS-29).",
       "HU-07.c2", "TK-15", salon={"m1": {"solicitudes": [], "pagado": "1500"}}, aviso="Pago de Gonzalo confirmado en la mesa 1."),
@@ -560,7 +569,7 @@ def salon_de(est):
         # O-09: cada tarjeta muestra un solo pedido y sin "Pide ayuda", para que
         # las cabeceras de la segunda fila entren en los 600 dp.
         return salon(m1={"pend": SALON[1]["pend"][1:]},
-                     m4={"pend": [("Principales", SALON[4]["pend"][0][1][1:])], "ayuda": False})
+                     m4={"pend": [("Principales", SALON[4]["pend"][0][1][2:])], "ayuda": False})
     return salon(**est["salon"])
 
 
