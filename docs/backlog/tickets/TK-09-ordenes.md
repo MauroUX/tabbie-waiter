@@ -74,6 +74,11 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 - **Propio del ticket:**
   - La lista sin diseño del skeleton deja de usarse.
   - "Órdenes" se ve completa con al menos las seis mesas del restaurante 1 ocupadas: las seis en la grilla de 3 columnas, sin desplazamiento horizontal, con la primera fila entera y, de la segunda, el número y la demora de cada mesa a la vista; el resto, con desplazamiento vertical (DP-104).
+  - El E2E del flujo principal, `bash android/scripts/e2e.sh`, llega al paso 2, sin cambiar el test (DP-107): pasa los pasos 1 y 2, y falla en el 3 porque "Mandar a cocina" es de [TK-12](TK-12-mandar-a-cocina.md). Le pide a esta pantalla:
+    - que "Órdenes" abra en "Pendientes";
+    - que la pestaña activa se sepa por la propiedad `selected` de accesibilidad;
+    - que `mesa-N` sea el `testTag` de la tarjeta de cada mesa, y que adentro estén los nombres de los productos;
+    - que la grilla de tarjetas se pueda desplazar: el test llega a "Mandar a cocina" desplazándose hasta el botón.
 
 ## Riesgos y decisiones
 

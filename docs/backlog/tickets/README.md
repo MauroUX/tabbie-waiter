@@ -386,6 +386,19 @@ Fuente: decisión del humano sobre el plan de S-008, que programa el tema y los 
 
   Afecta a TK-09 en adelante.
 
+## Decisiones tomadas en el E2E del flujo principal (2026-12-09)
+
+Fuente: decisión del humano sobre el prompt del E2E y su plan.
+
+- **DP-107 · El E2E del flujo principal:** va del inicio de sesión a ver en "Ingresadas" los pedidos mandados a cocina (HU-01.c1, HU-02.c3 y HU-04.c1).
+  - **Con Compose UI test en el emulador y no con Maestro:** usa lo que ya usan las pruebas en el dispositivo, y la contraseña sigue el mismo camino (DP-101). Maestro sumaba otra herramienta y otro lenguaje para un solo test.
+  - **Escrito antes que las pantallas:** es la especificación ejecutable de lo que falta, y está en rojo hasta TK-12. Hoy cumple el paso 1 de 4; con TK-09 y TK-11, el 2; con TK-12, los cuatro. Es también la prueba de HU-04.c1 en el dispositivo.
+  - **El test no se cambia sin el OK del humano:** está congelado con su huella SHA-256, `11c61af61fbeac399c3da6166b4680fbbfba38851ff858108d71be461e98b6e4`.
+  - **Aparte:** va en el paquete `com.tabbie.waiter.e2e`, que `pruebas-en-dispositivo.sh` excluye cuando corre todas las pruebas. Sigue aparte cuando pase, porque sus datos y los de WS-c1 no pueden estar a la vez. Se corre con `bash android/scripts/e2e.sh`, que recrea la base.
+  - **Fuera de la CI,** que no tiene emulador ni Firebase (DP-43): la CI solo compila `androidTest/`. Ajusta DP-94.
+
+  Afecta a TK-09, TK-11 y TK-12.
+
 ## Decisiones pendientes
 
 Ninguna. Las que quedaban se cerraron con DP-36 a DP-44.
