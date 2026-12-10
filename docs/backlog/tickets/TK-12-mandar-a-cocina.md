@@ -76,7 +76,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 1. Crear el cambio de OpenSpec, con un scenario por cada criterio heredado, con el `PUT` de T08 y las respuestas de la réplica.
 2. Escribir las pruebas primero, y verlas fallar:
    - **locales**, de Acciones con MockWebServer (DP-20): todos bien, uno que falla y los siguientes que salen igual (DP-32), ninguno responde, el bloqueo, la actualización antes de habilitar otra vez, y el pedido nuevo que llega durante una petición demorada y no entra (HU-04.h4, DP-31);
-   - **en el dispositivo**, contra la réplica local: HU-04.c1 con las mesas 4 y 5; HU-04.h2 con ESC-7; HU-04.h5 con dos toques seguidos.
+   - **en el dispositivo**, contra la réplica local: HU-04.h2 con ESC-7 y HU-04.h5 con dos toques seguidos. La de HU-04.c1 ya está escrita: es el E2E del flujo principal (DP-107).
 3. Escribir las reglas comunes de Acciones: revisión previa, bloqueo y actualización posterior.
 4. Escribir la acción "Mandar a cocina": qué pedidos manda, una petición por pedido en serie y el resultado de cada uno.
 5. Escribir el botón y los estados de la tarjeta, con sus mensajes, siguiendo el diseño.
@@ -91,6 +91,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
   - El registro de diagnóstico de cada prueba muestra una sola petición por pedido, también cuando la acción no respondió.
   - Las reglas comunes de Acciones quedan en un solo lugar, listas para confirmar y eliminar solicitudes, cerrar una mesa y las acciones de la ampliación.
   - Las pruebas comprueban DP-31 y DP-32, tal como están escritas en [componentes.md](../../architecture/componentes.md#decisiones-tomadas-2026-11-14).
+  - El E2E del flujo principal, `bash android/scripts/e2e.sh`, pasa completo, sin cambiar el test (DP-107). Es la prueba de HU-04.c1 en el dispositivo: no se escribe otra. Busca el botón por su texto, "Mandar a cocina", dentro de la tarjeta de la mesa.
 
 ## Riesgos y decisiones
 

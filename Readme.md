@@ -332,7 +332,7 @@ flowchart TB
 - **CI:** GitHub Actions desde el primer PR de código, con ktlint, los tests de la app, los tests de la réplica, el control de que el OpenAPI generado no difiere del commiteado y gitleaks, sin credenciales de Firebase: las pruebas que las necesitan corren en local.
 - **Demo:** la réplica en Railway, con MySQL y Redis administrados y HTTPS, sin Toxiproxy; el APK de la variante de demo se publica en GitHub Releases.
 
-**Estado en la Entrega 2:** funcionan el entorno local (sin Toxiproxy) y la CI, con dos workflows: `replica.yml` (gitleaks sobre todo el historial, el control del OpenAPI, la carga de datos desde cero, la suite de la réplica y la del simulador) y `app.yml` (validación del wrapper de Gradle, `spotlessCheck`, los tests locales con Robolectric y la compilación de las tres variantes). La demo en Railway y el APK quedan para el final de la ampliación; mientras tanto, las URLs de las variantes `demo` y `tabbie` son hosts `.invalid` (DP-90).
+**Estado en la Entrega 2:** funcionan el entorno local (sin Toxiproxy) y la CI, con dos workflows: `replica.yml` (gitleaks sobre todo el historial, el control del OpenAPI, la carga de datos desde cero, la suite de la réplica y la del simulador) y `app.yml` (validación del wrapper de Gradle, `spotlessCheck`, los tests locales con Robolectric y la compilación de las pruebas en el dispositivo y de las tres variantes). La demo en Railway y el APK quedan para el final de la ampliación; mientras tanto, las URLs de las variantes `demo` y `tabbie` son hosts `.invalid` (DP-90).
 
 **Una sola instancia:** el backend real y la réplica corren en una sola instancia, porque los eventos salen de la memoria del proceso y con dos un evento no llega a los mozos conectados a la otra. Cada despliegue corta todas las conexiones, y la app se recupera sola.
 
@@ -375,6 +375,22 @@ La estrategia está en la [Definition of Done](docs/backlog/definition-of-done.m
 | Simulador | `simulator/test/` | Corre los escenarios contra la réplica y escucha `/sse/waiters` | ESC-2 hace llegar `order-confirmed-notification` y ESC-5 `in-person-payment-request` al stream de mozos; argumentos inválidos salen con un error explícito |
 | App, locales | `android/app/src/test/` | JUnit, MockK y Robolectric, sin emulador (en la CI) | El cliente HTTP no reintenta; las consultas tienen un tope total de 4 s (DP-100); un error no previsto termina en el estado de error (DP-99); el registro de diagnóstico no anota datos sensibles (PA-6) |
 | App, en el dispositivo | `android/app/src/androidTest/` | En el emulador, contra la réplica de `local.env` y Firebase | WS-c1 (en parte): el primer mozo del restaurante 1 inicia sesión y ve en la lista las mesas que ocupó ESC-1; SEG-c7: la variante de demo con una URL `http://` no llega a la réplica |
+| E2E del flujo principal | `android/app/src/androidTest/…/e2e/` | Compose UI test en el emulador, contra la réplica de `local.env` y Firebase. Un solo test, que actúa y comprueba solo por la pantalla | `FlujoPrincipalE2ETest`: del inicio de sesión a ver en "Ingresadas" los pedidos mandados a cocina |
+
+**El E2E del flujo principal** se escribió antes que las pantallas que prueba: es la especificación ejecutable de lo que falta, y queda en rojo hasta TK-12 (DP-107). Con la mesa 4 con tres pedidos confirmados y la mesa 5 con uno:
+
+1. el primer mozo del restaurante 1 inicia sesión;
+2. ve "Órdenes", con las mesas 4 y 5 en "Pendientes" (hasta acá, con TK-09 y TK-11);
+3. aprieta "Mandar a cocina" en la mesa 4: la 4 deja de verse en "Pendientes" y la 5 sigue;
+4. en "Ingresadas" ve los tres pedidos de la mesa 4 y ninguno de la 5 (completo, con TK-12).
+
+Un solo comando lo corre desde cero. Recrea la base de la réplica (`down -v`), carga los pedidos con el simulador, borra los datos de la app y guarda una captura del final:
+
+```bash
+bash android/scripts/e2e.sh
+```
+
+Si falla, el mensaje dice en qué paso. No corre en la CI, que solo lo compila, porque necesita Firebase y el emulador.
 
 Las pruebas que necesitan Firebase corren solo en local, y su evidencia queda en el PR (DP-43); el resto corre en la CI en cada PR. Antes del merge, el subagente `adversarial-reviewer` revisa el PR contra los criterios del ticket, y sus hallazgos se resuelven en el mismo PR (por ejemplo, DP-83 a DP-87 en TK-03 y DP-97 a DP-102 en TK-04). Los criterios del [walking skeleton](docs/architecture/walking-skeleton.md) dicen cómo se provoca y se mide cada uno.
 
@@ -1542,7 +1558,7 @@ Por su fila de la [tabla de trazabilidad](docs/context/panel-mozos-actual.md#2-t
 1. Crear el cambio de OpenSpec, con un scenario por cada criterio heredado, con el `PUT` de T08 y las respuestas de la réplica.
 2. Escribir las pruebas primero, y verlas fallar:
    - **locales**, de Acciones con MockWebServer (DP-20): todos bien, uno que falla y los siguientes que salen igual (DP-32), ninguno responde, el bloqueo, la actualización antes de habilitar otra vez, y el pedido nuevo que llega durante una petición demorada y no entra (HU-04.h4, DP-31);
-   - **en el dispositivo**, contra la réplica local: HU-04.c1 con las mesas 4 y 5; HU-04.h2 con ESC-7; HU-04.h5 con dos toques seguidos.
+   - **en el dispositivo**, contra la réplica local: HU-04.h2 con ESC-7 y HU-04.h5 con dos toques seguidos. La de HU-04.c1 ya está escrita: es el E2E del flujo principal (DP-107).
 3. Escribir las reglas comunes de Acciones: revisión previa, bloqueo y actualización posterior.
 4. Escribir la acción "Mandar a cocina": qué pedidos manda, una petición por pedido en serie y el resultado de cada uno.
 5. Escribir el botón y los estados de la tarjeta, con sus mensajes, siguiendo el diseño.
@@ -1557,6 +1573,7 @@ Por su fila de la [tabla de trazabilidad](docs/context/panel-mozos-actual.md#2-t
   - El registro de diagnóstico de cada prueba muestra una sola petición por pedido, también cuando la acción no respondió.
   - Las reglas comunes de Acciones quedan en un solo lugar, listas para confirmar y eliminar solicitudes, cerrar una mesa y las acciones de la ampliación.
   - Las pruebas comprueban DP-31 y DP-32, tal como están escritas en [componentes.md](docs/architecture/componentes.md#decisiones-tomadas-2026-11-14).
+  - El E2E del flujo principal, `bash android/scripts/e2e.sh`, pasa completo, sin cambiar el test (DP-107). Es la prueba de HU-04.c1 en el dispositivo: no se escribe otra. Busca el botón por su texto, "Mandar a cocina", dentro de la tarjeta de la mesa.
 
 #### Riesgos y decisiones
 

@@ -42,7 +42,7 @@ tabbie-waiter/
 │
 ├── android/                     Proyecto Gradle de la app del mozo (0001, 0003)
 │   ├── gradle/                  Wrapper de Gradle y catálogo de versiones
-│   ├── scripts/                 pruebas-en-dispositivo.sh: corre androidTest/ con `am instrument`, sin pasar la contraseña de la cuenta de prueba por Gradle (DP-101)
+│   ├── scripts/                 pruebas-en-dispositivo.sh: corre androidTest/ con `am instrument`, sin pasar la contraseña de la cuenta de prueba por Gradle (DP-101); e2e.sh: el E2E del flujo principal, desde cero (DP-107)
 │   └── app/                     Único módulo: la app
 │       └── src/
 │           ├── main/…/com/tabbie/waiter/   El paquete base (DP-88)
@@ -59,7 +59,7 @@ tabbie-waiter/
 │           ├── local/           Lo propio de la variante local: la configuración de seguridad de red que permite HTTP hacia la máquina de desarrollo (PA-7)
 │           ├── debug/           Los @Preview de cada componente y pantalla, que no van al APK final (DP-106)
 │           ├── test/            Pruebas locales, con los mismos paquetes que main, y las capturas de referencia (capturas/)
-│           └── androidTest/     Pruebas en el dispositivo, con los mismos paquetes que main
+│           └── androidTest/     Pruebas en el dispositivo, con los mismos paquetes que main, y el E2E del flujo principal (e2e/)
 │
 ├── simulator/                   Simulador de comensales: CLI en TypeScript sobre Node 20 (0002, 0003)
 │   ├── src/                     Línea de comandos, sesión y cliente HTTP del comensal, escenarios, registro y medición

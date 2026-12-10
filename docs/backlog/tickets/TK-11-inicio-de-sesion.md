@@ -71,6 +71,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 - **Propio del ticket:**
   - Después de un rechazo, el almacenamiento privado de la app no tiene sesión de DataStore ni de Firebase.
   - El JWT, el `restaurantId` y el rol no aparecen en texto claro en el archivo de la sesión (PA-3).
+  - El E2E del flujo principal, `bash android/scripts/e2e.sh`, sigue llegando al paso 2, con la pantalla nueva y sin cambiar el test (DP-107). Para eso, `campo-email` y `campo-contrasena` son el `testTag` del campo donde se escribe. Hoy el `modifier` de `CampoDeTexto` y de `CampoDeContrasena` va a la columna que también tiene el rótulo: con el `testTag` ahí, el test no puede escribir y falla en el paso 1.
 
 ## Riesgos y decisiones
 
