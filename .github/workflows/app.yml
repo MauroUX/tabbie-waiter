@@ -1,7 +1,7 @@
 # CI de la app (design D10 del change tk-04-app-base, DP-11, DP-94).
 # ktlint, los tests locales sobre Robolectric (sin emulador), con la verificación de las capturas (DP-106), y la compilación de las tres variantes, con JDK 17.
 # Corre sin google-services.json y sin secretos: el plugin de Firebase se aplica solo si el archivo existe (DP-89),
-# y las pruebas que necesitan Firebase o el emulador (androidTest/) no corren acá (DP-43).
+# y las pruebas que necesitan Firebase o el emulador (androidTest/) no corren acá (DP-43): solo se compilan (DP-107).
 name: app
 
 on:
@@ -41,6 +41,8 @@ jobs:
         run: ./gradlew spotlessCheck --console=plain
       - name: Tests locales y capturas (DP-106)
         run: ./gradlew verifyRoborazziLocalDebug --console=plain
+      - name: Las pruebas en el dispositivo compilan, sin correrlas (DP-107)
+        run: ./gradlew assembleLocalDebugAndroidTest --console=plain
       - name: Las tres variantes compilan
         run: ./gradlew assembleLocalDebug assembleDemoDebug assembleTabbieDebug --console=plain
       - name: Informe de los tests y comparación de las capturas (solo si falló)
