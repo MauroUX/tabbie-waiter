@@ -24,7 +24,7 @@
 
 ## 4. CI, documentación y cierre
 
-- [ ] 4.1 `.github/workflows/app.yml` (D10); sale en verde en el PR sin `google-services.json`
+- [x] 4.1 `.github/workflows/app.yml` (D10); sale en verde en el PR sin `google-services.json`
 - [x] 4.2 La sección "Comandos" de `android/CLAUDE.md` con los comandos reales, y `estructura.md`, `infraestructura.md` y DP-88 a DP-96 en `docs/backlog/tickets/README.md`; se comprueba que ningún documento contradice el código
 - [x] 4.3 ktlint sin errores, ningún `!!`, `retryOnConnectionFailure` solo en `false`, ningún `Level.HEADERS` ni `Level.BODY`, y la huella de los tests congelados en OK
 - [x] 4.4 `/opsx:verify` sin hallazgos críticos

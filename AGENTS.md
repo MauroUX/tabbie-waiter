@@ -2,7 +2,7 @@
 
 Tabbie Waiter App es la app Android de tablet para el mozo de un restaurante que usa Tabbie: reemplaza el panel de mozos actual con los mismos endpoints y eventos.
 Es un monorepo con la app (`android/`), la réplica del backend (`replica/`), el simulador de comensales (`simulator/`) y la documentación (`docs/`).
-Fuera de `docs/` todavía no hay código: lo crean los tickets TK-01 a TK-16, en orden.
+El código de `replica/`, `simulator/` y `android/` lo agregan los tickets TK-01 a TK-16, en orden.
 
 | Artefacto | Dónde |
 |---|---|
