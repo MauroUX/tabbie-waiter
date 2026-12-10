@@ -11,6 +11,7 @@ on:
     branches:
       - "mc/**"
       - "feature/**"
+      - "final-project-mc"
 
 permissions:
   contents: read
