@@ -18,4 +18,10 @@
     <string name="salon_error">No se pudieron cargar las mesas.</string>
     <string name="salon_sin_conexion">No hay conexión. No se pudieron cargar las mesas.</string>
     <string name="boton_volver_a_cargar">Volver a cargar</string>
+
+    <!-- Componentes genéricos (S-008) -->
+    <string name="dialogo_volver">Volver</string>
+    <string name="campo_mostrar_contrasena">Mostrar contraseña</string>
+    <string name="campo_ocultar_contrasena">Ocultar contraseña</string>
+    <string name="aviso_sin_conexion">Sin conexión. Lo que ves puede no estar al día.</string>
 </resources>

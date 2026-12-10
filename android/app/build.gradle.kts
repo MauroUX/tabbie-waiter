@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.roborazzi)
 }
 
 // google-services.json es local y no se versiona (DP-89). Sin él (la CI) la app compila, y el inicio de sesión
@@ -85,6 +86,19 @@ android {
     }
 }
 
+// Prueba visual (S-008, DP-106): las capturas de referencia se versionan acá.
+roborazzi {
+    outputDir.set(file("src/test/capturas"))
+}
+
+// ColoresDeTokensTest lee tokens.css: sin declararlo, Gradle no vuelve a correr los tests si cambia.
+tasks.withType<Test>().configureEach {
+    inputs
+        .file(rootProject.file("../docs/design/tokens.css"))
+        .withPropertyName("tokensDeDiseno")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -119,6 +133,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.preview.scanner)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
