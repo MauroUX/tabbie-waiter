@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-07](../historias/HU-07-confirmar-o-eliminar-solicitud.md) · Confirmar o eliminar una solicitud de cobro (RF-24, RF-25, RF-26) |
-| **Wireframe** | [`docs/design/pagos.png`](../../design/pagos.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md), el ítem y el diálogo de confirmación |
+| **Diseño** | [P-05](../../design/pagos/P-05.png) sin comensal identificado · [P-06](../../design/pagos/P-06.png) eliminando · [P-06b](../../design/pagos/P-06b.png) eliminando, después · [P-07](../../design/pagos/P-07.png) diálogo "Confirmar pago" · [P-08](../../design/pagos/P-08.png) confirmando · [P-08b](../../design/pagos/P-08b.png) confirmando, después de un fallo · [P-09](../../design/pagos/P-09.png) pago confirmado · [P-10](../../design/pagos/P-10.png) confirmar o eliminar falló · [P-10b](../../design/pagos/P-10b.png) confirmar falló, pero el cobro se registró · [P-11](../../design/pagos/P-11.png) la solicitud ya no está (DP-105) |
 
 ## Objetivo
 
@@ -43,7 +43,7 @@ Que el mozo confirme las solicitudes de cobro que cobra en persona, con un diál
 
 - **Carpetas** ([estructura.md](../../architecture/estructura.md)): `cobros/`, donde viven "Pagos" y sus acciones, con sus pruebas. Usa, sin cambiarlos, el cliente de `comun/red/` y las reglas comunes de Acciones.
 - **Componentes** ([componentes.md](../../architecture/componentes.md), sección 1): Acciones ("Confirmar una solicitud" y "Eliminar una solicitud"), Pantalla "Pagos", Cobros y Salón (actualización).
-- **Wireframe:** [`docs/design/pagos.png`](../../design/pagos.png).
+- **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](../../design/sistema-de-diseno.md), secciones 4.8, 4.10, 5.5, 6.3 y 7.3. El tema y los componentes genéricos ya están en `comun/ui/`.
 
 ## Contrato que usa
 

@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-06](../historias/HU-06-solicitudes-y-cobros.md) · Ver las solicitudes de cobro presencial de cada mesa (RF-20, RF-21, RF-22) |
-| **Wireframe** | [`docs/design/pagos.png`](../../design/pagos.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
+| **Diseño** | [P-04](../../design/pagos.png) con datos · [P-01](../../design/pagos/P-01.png) carga · [P-02](../../design/pagos/P-02.png) error · [P-03](../../design/pagos/P-03.png) vacío · [P-05](../../design/pagos/P-05.png) sin comensal identificado · [P-12](../../design/pagos/P-12.png) sin conexión (DP-105) |
 
 ## Objetivo
 
@@ -43,7 +43,7 @@ Que el mozo vea en "Pagos", por cada mesa activa, las solicitudes de cobro prese
 
 - **Carpetas** ([estructura.md](../../architecture/estructura.md)): `cobros/`, con sus pruebas, y la raíz del paquete base para el indicador.
 - **Componentes** ([componentes.md](../../architecture/componentes.md), sección 1): Cobros, Pantalla "Pagos" y Navegación principal (el indicador).
-- **Wireframe:** [`docs/design/pagos.png`](../../design/pagos.png).
+- **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](../../design/sistema-de-diseno.md), secciones 1.2, 4.6, 4.11, 5.4, 5.5, 6 y 7.3. El tema y los componentes genéricos ya están en `comun/ui/`.
 
 ## Contrato que usa
 
@@ -67,7 +67,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 1. Crear el cambio de OpenSpec, con un scenario por cada criterio heredado.
 2. Escribir las pruebas primero, y verlas fallar: pruebas locales de Cobros (agrupación por mesa, indicador sin MercadoPago, quitar las resueltas) y pruebas en el dispositivo contra la réplica, con ESC-5 y ESC-6, la eliminación y el cierre desde otra tablet, el vencimiento corto y la red del emulador cortada para HU-06.h5.
 3. Escribir en Cobros la agrupación y el indicador.
-4. Escribir la pantalla "Pagos" con sus tarjetas e ítems, siguiendo el wireframe, y sus estados de carga, de error y vacío.
+4. Escribir la pantalla "Pagos" con sus tarjetas e ítems, siguiendo el diseño, y sus estados de carga, de error y vacío.
 5. Escribir el indicador sobre "Pagos" en la navegación principal.
 6. Comprobar los 2 s de HU-06.h1, los 30 s de HU-06.h3 y HU-06.h4, y los 5 s de HU-06.h5.
 7. Abrir el PR desde una rama `mc`, con capturas en la tablet de referencia y en la mínima, y la captura de las dos pantallas de HU-06.h3.

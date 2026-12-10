@@ -1,6 +1,6 @@
 # Sistema de diseño · Tabbie Waiter App
 
-> La única fuente de las reglas visuales de la app: color, tipografía, medidas, controles, piezas propias, montos, textos y la lista de pantallas y estados que dibujan las maquetas de `docs/design/` (DP-10).
+> La única fuente de las reglas visuales de la app: color, tipografía, medidas, controles, piezas propias, montos, textos y la lista de pantallas y estados que dibujan las maquetas de `docs/design/` (DP-105).
 >
 > - **Tokens:** los valores están en [`tokens.css`](tokens.css), con los mismos nombres. Una maqueta no usa un color ni una medida que no esté ahí.
 > - **Base:** la [auditoría del panel actual](auditoria-panel-actual.md), que se cita por ID (H-NN, G-NN, R-NN, D-N, P-N) y no se repite.

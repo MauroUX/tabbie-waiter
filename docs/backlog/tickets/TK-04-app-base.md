@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [Walking skeleton](../../architecture/walking-skeleton.md): "Arranque e inicio de sesión" y "Registro de diagnóstico" en el alcance |
-| **Wireframe** | Ninguno: las pantallas del skeleton son sin diseño. La primera con wireframe es "Órdenes" ([TK-09](TK-09-ordenes.md)). |
+| **Diseño** | Ninguno: las pantallas del skeleton son sin diseño. La primera con diseño es "Órdenes" ([TK-09](TK-09-ordenes.md)). Desde el 2026-12-09, sus pantallas ya toman el tema de la app (`comun/ui/tema/`), sin ningún otro cambio. |
 
 ## Objetivo
 

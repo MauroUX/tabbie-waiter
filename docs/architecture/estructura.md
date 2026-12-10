@@ -54,9 +54,11 @@ tabbie-waiter/
 │           │       ├── red/             Cliente HTTP y Monitor de conexión
 │           │       ├── diagnostico/     El registro de diagnóstico, en Logcat (DP-91)
 │           │       ├── eventos/         La conexión única a /sse/waiters
+│           │       ├── ui/              El tema (colores, tipografía, formas) y los componentes genéricos
 │           │       └── almacenamiento/  DataStore cifrado de la sesión y DataStore de las marcas
 │           ├── local/           Lo propio de la variante local: la configuración de seguridad de red que permite HTTP hacia la máquina de desarrollo (PA-7)
-│           ├── test/            Pruebas locales, con los mismos paquetes que main
+│           ├── debug/           Los @Preview de cada componente y pantalla, que no van al APK final (DP-106)
+│           ├── test/            Pruebas locales, con los mismos paquetes que main, y las capturas de referencia (capturas/)
 │           └── androidTest/     Pruebas en el dispositivo, con los mismos paquetes que main
 │
 ├── simulator/                   Simulador de comensales: CLI en TypeScript sobre Node 20 (0002, 0003)
@@ -71,7 +73,7 @@ tabbie-waiter/
     ├── adr/                     Decisiones de arquitectura
     ├── architecture/            Vista general, componentes, walking skeleton, estructura, infraestructura y seguridad
     ├── api/                     openapi.yaml, generado desde el código de la réplica con @nestjs/swagger, con los campos sensibles marcados (DP-52)
-    └── design/                  Guía del sistema de diseño, tokens y maquetas de las pantallas, enlazadas desde los tickets de frontend (DP-10)
+    └── design/                  Guía del sistema de diseño, tokens y maquetas de las pantallas, enlazadas desde los tickets de frontend (DP-105)
 ```
 
 **Dónde corre cada contenedor** del diagrama de contenedores ([README.md](README.md), sección 2):
@@ -99,6 +101,7 @@ Los componentes de [componentes.md](componentes.md), sección 1, se reparten as�
 | `comun/red/` | Cliente HTTP, sin reintentos en las acciones que cambian datos (0007); Monitor de conexión |
 | `comun/diagnostico/` | El registro de diagnóstico (walking skeleton, sección 4; DP-91) |
 | `comun/eventos/` | Eventos |
+| `comun/ui/` | El tema y los componentes genéricos del [sistema de diseño](../design/sistema-de-diseno.md) (DP-105) |
 | `comun/almacenamiento/` | DataStore cifrado con una clave del Android Keystore, para la sesión; DataStore de las marcas (0005) |
 | Raíz del paquete base | La aplicación de Hilt, la actividad y la navegación principal, que junta lo de todas las funcionalidades |
 

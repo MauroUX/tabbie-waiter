@@ -92,7 +92,7 @@ Además:
 1. **Inicio de sesión:** email y contraseña del mozo. Inicia sesión en Firebase y canjea el ID token por el JWT de la réplica (T01). Tiene sus estados de carga, error y sin conexión.
 2. **Salón:** la lista de mesas ocupadas del restaurante del mozo (T05), con sus estados de carga, error, vacío y sin conexión. Las mesas las ocupa el simulador de comensales (ESC-1).
 
-La tablet es horizontal y en español, con la referencia de 10,1" a 1920×1200 y el mínimo de 8" a 1280×800. Las pantallas con diseño ("Órdenes", "Pagos" y el inicio de sesión completo) parten de wireframes de baja fidelidad en `docs/design/` (DP-10), en los tickets TK-09 a TK-16.
+La tablet es horizontal y en español, con la referencia de 10,1" a 1920×1200 y el mínimo de 8" a 1280×800. Las pantallas con diseño ("Órdenes", "Pagos" y el inicio de sesión completo) implementan el diseño de `docs/design/` (DP-105), en los tickets TK-09 a TK-16.
 
 ### **1.4. Instrucciones de instalación:**
 > Documenta de manera precisa las instrucciones para instalar y poner en marcha el proyecto en local (librerías, backend, frontend, servidor, base de datos, migraciones y semillas de datos, etc.)
@@ -260,7 +260,7 @@ tabbie-waiter/
 ├── replica/      La réplica propia: el código NestJS con sus migraciones, datos sintéticos en SQL, cuentas de prueba, Toxiproxy, perfiles de entorno y pruebas
 ├── android/      La app del mozo, organizada por funcionalidad y por capas
 ├── simulator/    El simulador de comensales
-├── docs/         PRD, contexto, backlog, ADRs, arquitectura, API (OpenAPI) y wireframes
+├── docs/         PRD, contexto, backlog, ADRs, arquitectura, API (OpenAPI) y diseño
 ├── openspec/     Las specs y los changes de cada ticket (SDD)
 ├── .claude/      El harness: hooks (entre ellos el que bloquea credenciales y cuentas), skills y subagentes
 ├── .github/      La CI con GitHub Actions: replica.yml y app.yml
@@ -1471,7 +1471,7 @@ Por su fila de la [tabla de trazabilidad](docs/context/panel-mozos-actual.md#2-t
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-04](docs/backlog/historias/HU-04-cocina-y-cancelacion.md) · Mandar pedidos a cocina (RF-13) |
 | **Readme.md** | Ticket de frontend de la sección 6 |
-| **Wireframe** | [`docs/design/ordenes.png`](docs/design/ordenes.png) (DP-10; todavía no existe) |
+| **Diseño** | [O-12](docs/design/ordenes/O-12.png) envío terminado · [O-12b](docs/design/ordenes/O-12b.png) envío terminado, en "Ingresadas" · [O-13](docs/design/ordenes/O-13.png) en curso · [O-14](docs/design/ordenes/O-14.png) envío fallido · [O-15](docs/design/ordenes/O-15.png) envío a medias · [O-16](docs/design/ordenes/O-16.png) pedido que llegó durante el envío (DP-105) |
 
 #### Objetivo
 
@@ -1515,7 +1515,7 @@ Que el mozo mande a cocina, con un toque en la tarjeta de la mesa en "Pendientes
 
 - **Carpetas** ([estructura.md](docs/architecture/estructura.md)): `salon/`, donde viven la pantalla "Órdenes" y sus acciones, con sus pruebas en `test/` y `androidTest/`. Usa, sin cambiarlo, el cliente de `comun/red/`.
 - **Componentes** ([componentes.md](docs/architecture/componentes.md), sección 1): Acciones (reglas comunes y "Mandar a cocina"), Pantalla "Órdenes", Salón (revisión previa y actualización) y Cobros (actualización de solicitudes).
-- **Wireframe:** [`docs/design/ordenes.png`](docs/design/ordenes.png), el botón y los estados de la tarjeta.
+- **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](docs/design/sistema-de-diseno.md), secciones 4.1, 4.10, 5.1, 6.3 y 7.2. El tema y los componentes genéricos ya están en `comun/ui/`.
 
 #### Contrato que usa
 
@@ -1545,7 +1545,7 @@ Por su fila de la [tabla de trazabilidad](docs/context/panel-mozos-actual.md#2-t
    - **en el dispositivo**, contra la réplica local: HU-04.c1 con las mesas 4 y 5; HU-04.h2 con ESC-7; HU-04.h5 con dos toques seguidos.
 3. Escribir las reglas comunes de Acciones: revisión previa, bloqueo y actualización posterior.
 4. Escribir la acción "Mandar a cocina": qué pedidos manda, una petición por pedido en serie y el resultado de cada uno.
-5. Escribir el botón y los estados de la tarjeta, con sus mensajes, siguiendo el wireframe.
+5. Escribir el botón y los estados de la tarjeta, con sus mensajes, siguiendo el diseño.
 6. Pasar todas las pruebas, en la tablet de referencia y en la mínima.
 7. Comprobar que qué pedidos se mandan y las peticiones en serie siguen lo que dicen DP-31 y DP-32 en [componentes.md](docs/architecture/componentes.md#decisiones-tomadas-2026-11-14), y corregirlo ahí si la implementación encontró algo que lo contradice.
 8. Abrir el PR desde una rama `mc`, con capturas de los estados de la tarjeta.

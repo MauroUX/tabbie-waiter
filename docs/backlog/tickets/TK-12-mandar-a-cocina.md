@@ -5,7 +5,7 @@
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-04](../historias/HU-04-cocina-y-cancelacion.md) · Mandar pedidos a cocina (RF-13) |
 | **Readme.md** | Ticket de frontend de la sección 6 |
-| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
+| **Diseño** | [O-12](../../design/ordenes/O-12.png) envío terminado · [O-12b](../../design/ordenes/O-12b.png) envío terminado, en "Ingresadas" · [O-13](../../design/ordenes/O-13.png) en curso · [O-14](../../design/ordenes/O-14.png) envío fallido · [O-15](../../design/ordenes/O-15.png) envío a medias · [O-16](../../design/ordenes/O-16.png) pedido que llegó durante el envío (DP-105) |
 
 ## Objetivo
 
@@ -49,7 +49,7 @@ Que el mozo mande a cocina, con un toque en la tarjeta de la mesa en "Pendientes
 
 - **Carpetas** ([estructura.md](../../architecture/estructura.md)): `salon/`, donde viven la pantalla "Órdenes" y sus acciones, con sus pruebas en `test/` y `androidTest/`. Usa, sin cambiarlo, el cliente de `comun/red/`.
 - **Componentes** ([componentes.md](../../architecture/componentes.md), sección 1): Acciones (reglas comunes y "Mandar a cocina"), Pantalla "Órdenes", Salón (revisión previa y actualización) y Cobros (actualización de solicitudes).
-- **Wireframe:** [`docs/design/ordenes.png`](../../design/ordenes.png), el botón y los estados de la tarjeta.
+- **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](../../design/sistema-de-diseno.md), secciones 4.1, 4.10, 5.1, 6.3 y 7.2. El tema y los componentes genéricos ya están en `comun/ui/`.
 
 ## Contrato que usa
 
@@ -79,7 +79,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
    - **en el dispositivo**, contra la réplica local: HU-04.c1 con las mesas 4 y 5; HU-04.h2 con ESC-7; HU-04.h5 con dos toques seguidos.
 3. Escribir las reglas comunes de Acciones: revisión previa, bloqueo y actualización posterior.
 4. Escribir la acción "Mandar a cocina": qué pedidos manda, una petición por pedido en serie y el resultado de cada uno.
-5. Escribir el botón y los estados de la tarjeta, con sus mensajes, siguiendo el wireframe.
+5. Escribir el botón y los estados de la tarjeta, con sus mensajes, siguiendo el diseño.
 6. Pasar todas las pruebas, en la tablet de referencia y en la mínima.
 7. Comprobar que qué pedidos se mandan y las peticiones en serie siguen lo que dicen DP-31 y DP-32 en [componentes.md](../../architecture/componentes.md#decisiones-tomadas-2026-11-14), y corregirlo ahí si la implementación encontró algo que lo contradice.
 8. Abrir el PR desde una rama `mc`, con capturas de los estados de la tarjeta.

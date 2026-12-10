@@ -12,7 +12,7 @@
 - **Gestor:** GitHub Issues, con `gh` (DP-05). Desde el 2026-11-17 hay un issue por ticket, enlazado en la columna "Issue" de la tabla de abajo. El issue enlaza el archivo y no copia su contenido: el archivo sigue siendo la fuente.
 - **Criterios:** un ticket no tiene criterios propios. Hereda los de las historias (`HU-nn.cN`, `HU-nn.hN`), del walking skeleton (`WS-cN`) y de seguridad (`SEG-cN`) por su ID, con enlace, y suma su Definition of Done. El cambio de OpenSpec de cada ticket copia el texto de los criterios que hereda, para que el agente los tenga sin abrir otros archivos (DP-08). El scenario ejecutable vive en la spec de ese cambio.
 - **Herencia en parte:** un ticket de réplica, simulador o datos hereda **en parte** un criterio de la app cuando hace lo que ese criterio necesita del lado de la réplica. Su scenario comprueba esa parte por HTTP, y el criterio se cumple completo en el ticket de la app que lo hereda entero, que el ticket nombra.
-- **Wireframes:** cada ticket de frontend con pantalla enlaza la maqueta del estado principal de su pantalla, en `docs/design/` (DP-10): `ordenes.png`, `inicio-de-sesion.png` y `pagos.png`. Los demás estados están en el [índice de las maquetas](../../design/README.md), y las reglas visuales en la [guía del sistema de diseño](../../design/sistema-de-diseno.md). Los tickets de frontend del skeleton no tienen wireframe, porque sus pantallas son sin diseño.
+- **Diseño:** cada ticket de frontend con pantalla enlaza las imágenes de los estados que implementa, en `docs/design/` (DP-105). El [índice de las maquetas](../../design/README.md) dice qué muestra cada una, y la [guía del sistema de diseño](../../design/sistema-de-diseno.md) da las reglas. Los tickets de frontend del skeleton no tienen imágenes, porque sus pantallas son sin diseño.
 - **Tamaño:** cada ticket se cierra con un PR. El skeleton se parte en siete tickets; HU-02, en tres (uno de simulador y dos de pantalla); HU-06, HU-07 y HU-08 comparten un ticket de simulador, y cada una tiene el suyo de pantalla.
 - **El backend de Tabbie no se modifica:** la réplica es propia, en `replica/`, construida desde el contrato del contexto ([0010](../../adr/0010-replica-propia-desde-el-contrato.md)). Cada endpoint que hace falta entra en un ticket de Backend (DP-53), y ningún ticket cambia una ruta, un cuerpo o un evento del contexto si no lo dice.
 - **Renumeración:** en la revisión de la Entrega 1 se rehízo la descomposición para el lote 1 y se renumeró desde TK-01. Los tickets de la ampliación se borraron y se vuelven a escribir cuando arranque; la versión anterior queda en el historial de git.
@@ -197,7 +197,7 @@ Fuente de cada una: decisión del humano después de la revisión de la Entrega 
 - **DP-07 · Hook de pre-commit:** en `.claude/hooks/`, bloquea `.env`, la cuenta de servicio de Firebase, `JWT_SECRET`, los tokens de MercadoPago, las contraseñas de las cuentas de prueba y los emails que no son del dominio de prueba. Afecta a todos.
 - **DP-08 · Criterios en el cambio de OpenSpec:** el ticket sigue heredando los criterios por ID, y el cambio de OpenSpec de cada ticket copia el texto de los criterios que hereda. Afecta a todos.
 - **DP-09 · OpenAPI** (reemplazada por DP-52)**:** se escribe a mano en `docs/api/openapi.yaml`, desde el código de la copia, con los campos sensibles marcados `x-sensitive: true`. Lo validan las pruebas de contrato de la réplica, y no se toca `backend/`. Afecta a TK-01.
-- **DP-10 · Wireframes:** de baja fidelidad, en `docs/design/`, y se enlazan desde los tickets de frontend. Afecta a TK-09, TK-10, TK-11, TK-12, TK-14, TK-15 y TK-16.
+- **DP-10 · Wireframes** (revisada por DP-105: diseño en alta fidelidad)**:** de baja fidelidad, en `docs/design/`, y se enlazan desde los tickets de frontend. Afecta a TK-09, TK-10, TK-11, TK-12, TK-14, TK-15 y TK-16.
 - **DP-11 · CI:** GitHub Actions desde el primer PR de código, con ktlint, tests de la app, tests de la réplica y gitleaks ([infraestructura.md](../../architecture/infraestructura.md#6-integración-continua)). Afecta a todos.
 - **DP-12 · Revisión adversarial:** en cada PR, antes del merge, el humano lanza el subagente `adversarial-reviewer` contra los criterios del ticket, y el informe queda como comentario del PR ([Definition of Done](../definition-of-done.md#para-todos)). Afecta a todos.
 - **DP-14 · Pruebas de la réplica:** viven en `replica/tests/`, en TypeScript con Jest y Supertest, por HTTP contra la réplica levantada con Docker Compose, con MySQL y Redis reales. Ahí van también las comprobaciones de O1 a O4. Afecta a TK-01, TK-02, TK-03, TK-08 y TK-13.
@@ -373,6 +373,18 @@ Fuente: decisión que el humano delegó en la IA, que eligió la opción recomen
 
 - **DP-103 · La franja de atención queda fuera del lote 1:** la franja con una píldora por mesa con demora grave o que pide ayuda no la hace ningún ticket. Ningún criterio la pide, y un ticket no tiene criterios propios: su scenario sería un criterio inventado (DP-08). En "Pagos" además contradice "igual que en el panel actual" (backlog, "Navegación principal y ubicación de las acciones"). Queda como propuesta en la guía (DS-25, sección 9.1), y entra solo si una historia suma un criterio que la pida. Afecta a TK-10 y TK-14.
 - **DP-104 · "Órdenes" completa, en la DoD de TK-09:** quiere decir las seis mesas en la grilla de 3 columnas, sin desplazamiento horizontal, con la primera fila entera y, de la segunda, el número y la demora de cada mesa a la vista; el resto se ve con desplazamiento vertical. Las seis tarjetas enteras no entran en los 600 dp de la tablet mínima con pedidos reales, y la grilla tiene desplazamiento vertical (DS-2, DS-24). Afecta a TK-09.
+
+## Decisiones tomadas en la base del diseño en la app (2026-12-09)
+
+Fuente: decisión del humano sobre el plan de S-008, que programa el tema y los componentes genéricos de la guía.
+
+- **DP-105 · Diseño en alta fidelidad:** en lugar de los wireframes de baja fidelidad de DP-10, `docs/design/` tiene una guía, sus tokens, una hoja de componentes y una imagen por estado de cada pantalla, y los tickets de frontend implementan esas imágenes. El campo "Wireframe" de los tickets pasa a llamarse "Diseño". Un dato visual que no está en la imagen ni en la guía es un hueco para el humano. Revisa DP-10. Afecta a TK-09, TK-10, TK-11, TK-12, TK-14, TK-15 y TK-16.
+- **DP-106 · Prueba visual:** Roborazzi 1.81.0 sobre Robolectric, con una captura por cada `@Preview`, que encuentra ComposablePreviewScanner 0.11.1.
+  - **Los `@Preview`** van en `android/app/src/debug/`, así los escribe `android-test-writer` sin leer la implementación y no llegan al APK final.
+  - **Las referencias** se versionan en `android/app/src/test/capturas/` y se comparan sin tolerancia, en local y en la CI: Windows y Linux las dibujan iguales. Las graba la sesión principal, con el OK del humano.
+  - **Los colores del tema** los compara un test con `docs/design/tokens.css`.
+
+  Afecta a TK-09 en adelante.
 
 ## Decisiones pendientes
 

@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [Walking skeleton](../../architecture/walking-skeleton.md): "Cliente HTTP" en el alcance, y el riesgo técnico "Los reintentos automáticos del cliente HTTP" |
-| **Wireframe** | Ninguno: este ticket no tiene pantallas. |
+| **Diseño** | Ninguno: este ticket no tiene pantallas. |
 
 ## Objetivo
 

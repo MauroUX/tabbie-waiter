@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-02](../historias/HU-02-mesas-activas.md) · Ver las mesas activas y sus pedidos (RF-7, RF-8, RF-9) |
-| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
+| **Diseño** | [O-05](../../design/ordenes/O-05.png) "Ingresadas" · [O-08](../../design/ordenes/O-08.png) tarjeta completa · [O-09](../../design/ordenes/O-09.png) los cuatro niveles de demora · [O-10](../../design/ordenes/O-10.png) mesa saldada (DP-105) |
 
 ## Objetivo
 
@@ -36,7 +36,7 @@ Que cada tarjeta de "Órdenes" muestre los comensales, el total, lo pagado, el t
 
 - **Carpetas** ([estructura.md](../../architecture/estructura.md)): `salon/`, con sus pruebas.
 - **Componentes** ([componentes.md](../../architecture/componentes.md), sección 1): Salón y Pantalla "Órdenes".
-- **Wireframe:** [`docs/design/ordenes.png`](../../design/ordenes.png), la tarjeta de la mesa.
+- **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](../../design/sistema-de-diseno.md), secciones 5.1 a 5.3, 6 y 7.2. El tema y los componentes genéricos ya están en `comun/ui/`.
 
 ## Contrato que usa
 
@@ -56,7 +56,7 @@ Ninguno de la lista del backlog. Usa los umbrales de los datos iniciales ([TK-02
 1. Crear el cambio de OpenSpec, con un scenario por cada criterio heredado.
 2. Escribir las pruebas primero, y verlas fallar: pruebas locales del cálculo de la demora, del color y de la mesa saldada, con un reloj controlado; pruebas en el dispositivo contra la réplica para HU-02.c4, HU-02.h4 y HU-02.h5.
 3. Escribir en Salón los datos de la tarjeta y el cronómetro, convirtiendo los montos que llegan como string.
-4. Escribir el encabezado de la tarjeta y el cronómetro con sus colores, siguiendo el wireframe.
+4. Escribir el encabezado de la tarjeta y el cronómetro con sus colores, siguiendo el diseño.
 5. Comprobar que ninguna pantalla muestra un email ni los tokens de mentira de MercadoPago de los datos iniciales.
 6. Abrir el PR desde una rama `mc`, con capturas de los tres colores.
 

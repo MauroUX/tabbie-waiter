@@ -1,6 +1,6 @@
 # Diseño · Tabbie Waiter App
 
-> Las maquetas de las pantallas del lote 1 y la hoja de componentes. Cada imagen sale de un HTML de [`maquetas/`](maquetas/), sobre el lienzo de 960 × 600 dp exportado a 1280 × 800 px, y sigue las reglas de la [guía del sistema de diseño](sistema-de-diseno.md) (DP-10).
+> Las maquetas de las pantallas del lote 1 y la hoja de componentes. Cada imagen sale de un HTML de [`maquetas/`](maquetas/), sobre el lienzo de 960 × 600 dp exportado a 1280 × 800 px, y sigue las reglas de la [guía del sistema de diseño](sistema-de-diseno.md) (DP-105).
 >
 > - **Reglas:** la guía es la única fuente. Este índice solo dice qué imagen muestra qué estado, con qué criterios y para qué ticket.
 > - **IDs:** los de las tablas de estados de la guía (secciones 7.1, 7.2 y 7.3). La segunda imagen de un estado lleva una `b` (DS-23).

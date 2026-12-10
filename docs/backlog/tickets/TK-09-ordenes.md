@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-02](../historias/HU-02-mesas-activas.md) · Ver las mesas activas y sus pedidos (RF-5, RF-6) |
-| **Wireframe** | [`docs/design/ordenes.png`](../../design/ordenes.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
+| **Diseño** | [O-04](../../design/ordenes.png) "Pendientes" con seis mesas · [O-01](../../design/ordenes/O-01.png) carga · [O-02](../../design/ordenes/O-02.png) error · [O-03](../../design/ordenes/O-03.png) vacío · [O-05](../../design/ordenes/O-05.png) "Ingresadas" · [O-06](../../design/ordenes/O-06.png) mesa sin pedidos · [O-07](../../design/ordenes/O-07.png) "Ingresadas" vacía · [O-11](../../design/ordenes/O-11.png) sin conexión (DP-105) |
 
 ## Objetivo
 
@@ -43,7 +43,7 @@ Que el mozo vea, desde la navegación principal, una tarjeta por cada mesa ocupa
 
 - **Carpetas** ([estructura.md](../../architecture/estructura.md)): la raíz del paquete base (navegación principal) y `salon/`, con sus pruebas.
 - **Componentes** ([componentes.md](../../architecture/componentes.md), sección 1): Navegación principal, Pantalla "Órdenes" y Salón.
-- **Wireframe:** [`docs/design/ordenes.png`](../../design/ordenes.png).
+- **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](../../design/sistema-de-diseno.md), secciones 1.2, 4.5, 4.6, 4.9, 4.11, 5.1, 6 y 7.2. El tema y los componentes genéricos ya están en `comun/ui/`.
 
 ## Contrato que usa
 
@@ -62,7 +62,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 
 1. Crear el cambio de OpenSpec, con un scenario por cada criterio heredado.
 2. Escribir las pruebas primero, y verlas fallar: pruebas locales de Salón (separación por estado y categoría, mesas sin pedidos) y pruebas en el dispositivo contra la réplica, con el simulador ocupando mesas, confirmando y cancelando pedidos, y la red del emulador cortada para HU-02.h6.
-3. Escribir la navegación principal con "Órdenes", "Pagos" y el aviso sin conexión, siguiendo el wireframe.
+3. Escribir la navegación principal con "Órdenes", "Pagos" y el aviso sin conexión, siguiendo el diseño.
 4. Escribir en Salón la separación de los pedidos por pestaña y por categoría.
 5. Escribir la pantalla "Órdenes" con sus pestañas y tarjetas, y sus estados de carga, de error y vacío.
 6. Comprobar los 30 s de HU-02.h1 y HU-02.h8, y los 5 s de HU-02.h6.

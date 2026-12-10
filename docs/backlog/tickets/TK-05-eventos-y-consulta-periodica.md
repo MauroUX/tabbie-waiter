@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [Walking skeleton](../../architecture/walking-skeleton.md): "Eventos" y "Consulta periódica" en el alcance, y los riesgos técnicos "El JWT del stream" y "El reloj del emulador" |
-| **Wireframe** | Ninguno: este ticket no tiene pantallas. |
+| **Diseño** | Ninguno: este ticket no tiene pantallas. |
 
 ## Objetivo
 

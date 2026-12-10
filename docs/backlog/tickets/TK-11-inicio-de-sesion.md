@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-01](../historias/HU-01-iniciar-sesion.md) · Iniciar sesión y mantenerla todo el turno (RF-1, RF-2), sin la renovación |
-| **Wireframe** | [`docs/design/inicio-de-sesion.png`](../../design/inicio-de-sesion.png) (DP-10), con los demás estados en el [índice de las maquetas](../../design/README.md) |
+| **Diseño** | [I-02](../../design/inicio-de-sesion.png) completo · [I-01](../../design/inicio-de-sesion/I-01.png) inicial · [I-03](../../design/inicio-de-sesion/I-03.png) en curso · [I-04](../../design/inicio-de-sesion/I-04.png) datos incorrectos · [I-05](../../design/inicio-de-sesion/I-05.png) sin conexión · [I-06](../../design/inicio-de-sesion/I-06.png) no es mozo · [I-07](../../design/inicio-de-sesion/I-07.png) teclado abierto (DP-105) |
 
 ## Objetivo
 
@@ -40,7 +40,7 @@ Que el mozo entre con su email y su contraseña a la operación de su restaurant
 
 - **Carpetas** ([estructura.md](../../architecture/estructura.md)): `sesion/`, `comun/almacenamiento/` y la raíz del paquete base, donde la navegación decide entre el inicio de sesión y la operación.
 - **Componentes** ([componentes.md](../../architecture/componentes.md), sección 1): Sesión, Pantalla de inicio de sesión y Navegación principal (solo la decisión según la sesión), y el DataStore cifrado.
-- **Wireframe:** [`docs/design/inicio-de-sesion.png`](../../design/inicio-de-sesion.png).
+- **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](../../design/sistema-de-diseno.md), secciones 4.1, 4.2, 4.4, 6.3 y 7.1. El tema y los componentes genéricos ya están en `comun/ui/`.
 
 ## Contrato que usa
 
@@ -59,7 +59,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 
 1. Crear el cambio de OpenSpec, con un scenario por cada criterio heredado.
 2. Escribir las pruebas primero, y verlas fallar: pruebas locales del ViewModel y de Sesión, y pruebas en el dispositivo contra la réplica local con la cuenta de mozo, la que no es de mozo, datos incorrectos, la red del emulador cortada y un reinicio de la app.
-3. Escribir la pantalla de inicio de sesión, siguiendo el wireframe, con sus estados de carga, de error y sin conexión.
+3. Escribir la pantalla de inicio de sesión, siguiendo el diseño, con sus estados de carga, de error y sin conexión.
 4. Escribir el control del rol, sin dejar nada guardado.
 5. Guardar la sesión en DataStore cifrado y recuperarla al abrir la app.
 6. Hacer que la navegación muestre el inicio de sesión o la operación según el estado de Sesión.

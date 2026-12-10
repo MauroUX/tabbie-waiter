@@ -4,7 +4,7 @@
 |---|---|
 | **Tipo** | Frontend (app) |
 | **Origen** | [Walking skeleton](../../architecture/walking-skeleton.md): "Cortes (RNF-4)" en el alcance, y los riesgos técnicos "Un stream caído sin heartbeat" y "La espera creciente de la reconexión no tiene tope" |
-| **Wireframe** | Ninguno: el aviso del skeleton es sin diseño. El aviso con diseño es de "Órdenes" ([TK-09](TK-09-ordenes.md)). |
+| **Diseño** | Ninguno: el aviso del skeleton es sin diseño. El aviso con diseño es de "Órdenes" ([TK-09](TK-09-ordenes.md)). Desde el 2026-12-09, su pantalla ya toma el tema de la app (`comun/ui/tema/`), sin que este ticket haga nada. |
 
 ## Objetivo
 
