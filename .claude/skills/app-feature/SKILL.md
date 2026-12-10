@@ -1,6 +1,6 @@
 ---
 name: app-feature
-description: Procedimiento obligatorio para los tickets de Frontend (la app Android). Explora el ticket, sus criterios heredados, el wireframe y los componentes, y propone un plan con cada pantalla y sus estados (carga, error, vacío y sin conexión), de qué componente sale cada parte y la lista scenario → test, con un caso a cada lado de cada borde. Se para a esperar la aprobación. Después escribe los tests con el subagente android-test-writer, comprueba el rojo con Gradle, los congela por su huella, implementa con el subagente android-implementer hasta el verde y cierra con ktlint, sin `!!` y con la captura en un emulador de 1280×800 en horizontal. Usar siempre en un ticket de Frontend, aunque nadie la pida.
+description: Procedimiento obligatorio para los tickets de Frontend (la app Android). Explora el ticket, sus criterios heredados, el diseño y los componentes, y propone un plan con cada pantalla y sus estados (carga, error, vacío y sin conexión), qué imagen de `docs/design/` implementa cada uno, de qué componente sale cada parte y la lista scenario → test, con un caso a cada lado de cada borde. Se para a esperar la aprobación. Después escribe los tests y el `@Preview` de cada estado con el subagente android-test-writer, comprueba el rojo con Gradle, los congela por su huella, implementa con el subagente android-implementer hasta el verde y cierra con las capturas de referencia junto al diseño, con ktlint, sin `!!` y con la captura en un emulador de 1280×800 en horizontal. Usar siempre en un ticket de Frontend, aunque nadie la pida.
 ---
 
 # Un ticket de Frontend, de los criterios al verde
@@ -30,9 +30,11 @@ El orden es fijo: **explorar → plan → (aprobación) → tests → rojo → c
   - su DoD propia.
 
   Contá los scenarios del change: habrá **un test por scenario**.
-- **El wireframe** de `docs/design/` que enlaza el ticket.
+- **El diseño** (DP-105): las imágenes de `docs/design/` que nombra el campo "Diseño" del ticket, abiertas una por una, y las secciones de la [guía](../../../docs/design/sistema-de-diseno.md) que las explican.
   - Si el ticket dice "Ninguno", la pantalla es sin diseño; lo que eso cambia de RNF-10 lo dice el ticket.
-  - Si lo enlaza y el archivo no existe, pará: los wireframes son del humano (DP-10).
+  - Si una imagen no existe, pará: el diseño es del humano.
+  - Un dato visual que no está ni en la imagen ni en la guía es un hueco, y va al plan como pregunta.
+- **`comun/ui/`:** qué componentes y qué roles del tema ya hay, y qué parte de cada imagen sale de ellos (`android/CLAUDE.md`, "De dónde sale una pieza de interfaz").
 - **`docs/architecture/componentes.md`, sección 1:**
   - qué componente da cada dato y cada estado de la pantalla;
   - qué reglas de 0005, 0006 y 0007 le tocan.
@@ -60,13 +62,17 @@ El orden es fijo: **explorar → plan → (aprobación) → tests → rojo → c
 
 **Por cada pantalla,** una tabla con sus estados. Los cuatro van siempre. Uno que no aplica se declara con su porqué; no se omite.
 
-| Estado | Qué muestra | De qué componente sale | Test |
-|---|---|---|---|
-| Carga | | | |
-| Error | | | |
-| Vacío | | | |
-| Sin conexión | | | |
-| Con datos | | | |
+| Estado | Imagen | Qué muestra | De qué componente sale cada parte | `@Preview` | Test |
+|---|---|---|---|---|---|
+| Carga | | | | | |
+| Error | | | | | |
+| Vacío | | | | | |
+| Sin conexión | | | | | |
+| Con datos | | | | | |
+
+- **Imagen:** la de `docs/design/` que implementa ese estado. Un estado sin imagen dice cuál de la guía lo cubre (sección 7.4).
+- **De qué componente sale cada parte:** los de `comun/ui/componentes/` y, para los datos, los de `componentes.md`. Una pieza de interfaz que no existe se declara acá y se crea en `comun/ui/componentes/`.
+- **`@Preview`:** su nombre, que es el de la captura.
 
 Una pieza sin pantalla (un cliente, un repositorio) lo dice, y no lleva esta tabla.
 
@@ -76,7 +82,9 @@ Una pieza sin pantalla (un cliente, un repositorio) lo dice, y no lleva esta tab
 |---|---|---|---|
 | Tests locales | `android/app/src/test/<paquete>/` | | |
 | Tests en el dispositivo | `android/app/src/androidTest/<paquete>/` | | |
+| `@Preview` de cada estado | `android/app/src/debug/<paquete>/` | | |
 | Pantalla y ViewModel | `<funcionalidad>/` | | |
+| Componentes nuevos | `comun/ui/componentes/` | | |
 | Repositorio | `<funcionalidad>/` | | |
 | Cliente y modelos de red | `comun/red/` | | |
 | Módulos de Hilt | | | |
@@ -94,7 +102,7 @@ Debajo de las tablas:
 - **los bordes:** cada uno con el caso de cada lado y su test;
 - **el contrato de la pieza** del paso 1;
 - **las dependencias de prueba** que faltan en el catálogo de versiones;
-- **las capturas:** qué pantalla, en qué estado, y dónde se guarda cada una;
+- **las capturas:** la de cada `@Preview` al lado de su imagen, y las del emulador: qué pantalla, en qué estado, y dónde se guarda cada una;
 - **las paradas del humano** que pide el ticket, y en qué paso de esta skill caen;
 - **los comandos** para compilar, correr los tests e instalar en el emulador;
 - **lo que queda fuera:** lo que el ticket dice que no incluye.
@@ -107,7 +115,8 @@ Antes de lanzarlo, sumá al catálogo de versiones y a `app/build.gradle.kts` la
 
 Lanzalo en primer plano, porque lo siguiente depende de él. Pasale:
 - la ruta del change y la lista de sus scenarios, con su ID;
-- las carpetas de los tests;
+- las carpetas de los tests y la de los `@Preview` (`android/app/src/debug/`);
+- las imágenes de `docs/design/` que implementa cada estado, con el nombre de su `@Preview`;
 - del plan aprobado: las tablas de estados, los bordes y el contrato de la pieza;
 - la hora de referencia literal, si algún test depende de la hora.
 
@@ -115,6 +124,7 @@ No le pases código de `android/app/src/main/`: no puede leerlo. Si vuelve con p
 
 Al volver, leé los archivos vos:
 - un test por scenario, por estado de cada pantalla y por lado de cada borde;
+- un `@Preview` por estado, con los datos de su imagen, dentro de `TabbieTheme` y sin colores literales;
 - el ID del criterio en el nombre de los que salen de un scenario;
 - ningún reloj real, ni `Thread.sleep`, ni esperas por tiempo;
 - la red, con MockWebServer, salvo los tests del dispositivo contra la réplica;
@@ -136,12 +146,13 @@ En Kotlin, un test que usa una clase que no existe no compila, y si no compila n
 Los tests del dispositivo se corren con el emulador encendido y, si el plan lo dice, con la réplica levantada.
 
 - **Un test que pasa contra el esqueleto:** pará y decilo. Vuelve a `android-test-writer` para que le sume un control positivo, que solo pase con la funcionalidad real. Nunca se deja pasar.
+- **Las capturas nuevas** fallan contra el esqueleto y siguen en rojo hasta el cierre: la implementación no las pone en verde, porque les falta la referencia.
 - **Los tests que ya existían** siguen en verde. Si alguno estaba en rojo antes de empezar, anotalo para no atribuírselo a esta tarea.
 
 ## 5. Congelar
 
 ```bash
-git add -- <cada archivo de test nuevo o cambiado>
+git add -- <cada archivo de test o de @Preview nuevo o cambiado>
 sha256sum <los mismos archivos> | tee <scratchpad>/congelados.sha
 ```
 
@@ -171,16 +182,22 @@ Los tests los corre la sesión principal, no solo el subagente.
 
 ```bash
 sha256sum -c <scratchpad>/congelados.sha
-git diff --stat -- android/app/src/test android/app/src/androidTest   # vacío: nada sin stagear encima de lo congelado
-git status --short android/app/src/test android/app/src/androidTest   # nada nuevo fuera de lo congelado
+git diff --stat -- android/app/src/test android/app/src/androidTest android/app/src/debug   # vacío: nada sin stagear encima de lo congelado
+git status --short android/app/src/test android/app/src/androidTest android/app/src/debug   # nada nuevo fuera de lo congelado, tampoco referencias
 <tests locales>                                                         # todos, no solo los nuevos
 <tests en el dispositivo, si el plan los tiene>
 ```
+
+Verde son todos los tests menos las capturas nuevas, que fallan solo por falta de referencia hasta el cierre. Una captura que ya existía y ahora falla no se vuelve a grabar: o es un error de la implementación, o es un cambio del diseño que decide el humano.
 
 Si la huella no cuadra, la implementación no vale aunque esté en verde: decilo y pará.
 
 ## 8. Cierre
 
+- **Las capturas de referencia:**
+  1. Grabalas, con el comando de `android/CLAUDE.md`.
+  2. Mostrale al humano cada una al lado de su imagen de `docs/design/`, con las diferencias que veas, y **pará**. Si algo no coincide, vuelve al paso 6.
+  3. Con su OK, `git add` de las referencias y la verificación en verde.
 - **ktlint** sin errores, sobre todo `android/`. Si falla en un test congelado, vuelve a `android-test-writer`, y se repiten el rojo y el congelado de ese test.
 - **Sin `!!`:** `grep -rn --include='*.kt' '!!' android/` da vacío.
 - **Las reglas del cliente HTTP y de los registros** (`android/CLAUDE.md`):
@@ -203,7 +220,7 @@ Si la huella no cuadra, la implementación no vale aunque esté en verde: decilo
   - los bordes, con el caso de cada lado;
   - la huella: `sha256sum -c` en OK;
   - ktlint, la búsqueda de `!!` y las de las reglas del cliente;
-  - las capturas, con su ruta;
+  - las capturas, con su ruta, y las piezas nuevas de `comun/ui/componentes/`;
   - las disputas, las paradas del humano y lo que quedó fuera del plan.
 
 Esta skill **no hace commit**: eso es la skill `commit`.

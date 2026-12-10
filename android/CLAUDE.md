@@ -34,6 +34,18 @@ Los paquetes van por funcionalidad y, dentro de cada una, por capas: `sesion/`, 
 - **La hora entra como dato:** un `Clock` inyectado. Nada de `System.currentTimeMillis()` ni `Instant.now()` en el código que se prueba.
 - **Textos de la interfaz** en español, en `strings.xml`.
 
+## De dónde sale una pieza de interfaz
+
+1. **Primero, el tema y los componentes:** `comun/ui/tema/` y `comun/ui/componentes/`. Si a un componente le falta un estado, se agrega ahí, con su `@Preview`.
+2. **Si no está, se crea** en `comun/ui/componentes/`, con un `@Preview` y una captura por estado, y se declara en el plan y en el informe. Ninguna pantalla define la suya.
+
+- **Colores, siempre por nombre de rol** (`Colores.primario`): ni `Color(0xFF…)`, ni `Color.Red`, ni la escala.
+  - Un color nuevo entra primero en la guía y en `docs/design/tokens.css`. `ColoresDeTokensTest` falla si no coinciden.
+  - El hook `color-con-nombre` avisa si un `.kt` fuera del tema escribe un color literal.
+- **Cada pantalla implementa las imágenes de su estado** en `docs/design/`, las del campo "Diseño" del ticket (DP-105). Lo que la imagen no muestra lo dice la [guía](../docs/design/sistema-de-diseno.md); lo que tampoco está ahí es un hueco para el humano.
+- **Los `@Preview` van en `app/src/debug/`,** con el paquete de su pieza, dentro de `TabbieTheme`, uno por estado y con nombre único (DP-106). Los de una pantalla o un diálogo miden 960 × 600 dp. `CapturasTest` los encuentra solo.
+- **Las referencias** están en `app/src/test/capturas/`, con el nombre del `@Preview`. Se graban cuando el humano las vio, nunca para poner en verde una captura que falla.
+
 ## Los estados de cada pantalla
 
 Cada pantalla tiene, además del estado con datos, estos cuatro:
@@ -56,6 +68,7 @@ Cada pantalla tiene, además del estado con datos, estos cuatro:
 | ViewModels, repositorios y reglas | `app/src/test/` | JUnit, MockK, Turbine y `kotlinx-coroutines-test`, con el tiempo virtual de `runTest` |
 | Cliente HTTP, Eventos y Monitor de conexión | `app/src/test/` | MockWebServer: cuenta las peticiones (WS-c11) y corta o retiene las respuestas ([walking skeleton](../docs/architecture/walking-skeleton.md), sección 4) |
 | Pantallas | `app/src/test/` | Compose UI test sobre Robolectric, así la CI las corre sin emulador |
+| Cómo se ve cada estado | `app/src/debug/` (el `@Preview`) y `app/src/test/capturas/` (la referencia) | Roborazzi sobre Robolectric, sin tolerancia: cualquier píxel distinto falla (DP-106) |
 | Contra la réplica | `app/src/androidTest/` | En el emulador, con la réplica levantada (WS-c1, WS-c2, WS-c3) |
 
 - **Cada borde, un caso a cada lado.** Por ejemplo, con `yellowTicketSeconds` en 300, el cronómetro se prueba en 299 s y en 300 s.
@@ -84,7 +97,10 @@ Desde `android/`, en Bash (`./gradlew`) o en PowerShell (`.\gradlew.bat`). No in
 | Para qué | Comando |
 |---|---|
 | Compilar las tres variantes | `./gradlew assembleLocalDebug assembleDemoDebug assembleTabbieDebug` |
-| Tests locales (los de la CI) | `./gradlew testLocalDebugUnitTest` |
+| Tests locales, capturas incluidas | `./gradlew testLocalDebugUnitTest` |
+| Los mismos tests, con la verificación de las capturas explícita (la CI) | `./gradlew verifyRoborazziLocalDebug` |
+| Grabar las capturas de referencia, con el OK del humano | `./gradlew recordRoborazziLocalDebug --tests '*CapturasTest*'` |
+| Ver qué cambió en una captura que falla | `app/build/outputs/roborazzi/<nombre>_compare.png` |
 | ktlint: comprobar o formatear | `./gradlew spotlessCheck` o `./gradlew spotlessApply` |
 | Levantar el emulador (en segundo plano) | `"$LOCALAPPDATA/Android/Sdk/emulator/emulator" -avd tablet-8-1280x800 -no-snapshot-save` |
 | Esperar a que arranque | `adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'` |

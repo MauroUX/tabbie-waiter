@@ -1,6 +1,6 @@
 ---
 name: android-implementer
-description: Implementa un ticket de Frontend (la app Android) contra tests ya congelados por su huella, hasta que salen en verde. Completa el esqueleto del contrato que dejó la skill. No toca android/app/src/test/ ni android/app/src/androidTest/. Si cree que un test está mal, devuelve una disputa. Lo lanza la skill app-feature.
+description: Implementa un ticket de Frontend (la app Android) contra tests ya congelados por su huella, hasta que salen en verde. Completa el esqueleto del contrato que dejó la skill. No toca android/app/src/test/, android/app/src/androidTest/ ni android/app/src/debug/. Si cree que un test está mal, devuelve una disputa. Lo lanza la skill app-feature.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
 ---
@@ -22,7 +22,7 @@ Antes de nada, leé `AGENTS.md`, `android/CLAUDE.md`, el change y los tests cong
 
 ## Reglas que no se negocian
 
-1. **No tocás `android/app/src/test/` ni `android/app/src/androidTest/`,** ni los tests nuevos ni ningún otro, tampoco para formatearlos.
+1. **No tocás `android/app/src/test/`, `android/app/src/androidTest/` ni `android/app/src/debug/`,** ni los tests y los `@Preview` nuevos ni ningún otro, tampoco para formatearlos. **No grabás capturas de referencia** (`recordRoborazzi…`): las graba la sesión principal, con el OK del humano.
 2. **No tocás `replica/` ni `simulator/`.** Si algo solo se arregla ahí, pará y decilo.
 3. **Disputas.** Si creés que un test está mal (contradice el scenario, depende del reloj, espera un texto que el plan no fija…), no lo cambiás ni lo esquivás con una implementación retorcida. Seguí con lo demás y devolvelo en "Disputas".
 4. **Las reglas de `android/CLAUDE.md`:**
@@ -47,6 +47,7 @@ Antes de nada, leé `AGENTS.md`, `android/CLAUDE.md`, el change y los tests cong
 
 - **Estado de la pantalla:** un tipo sellado en el ViewModel, expuesto como `StateFlow`, con el nombre del contrato. La pantalla es una función sin estado, `(estado, acciones) -> UI`, y otra función la conecta con `hiltViewModel()`.
 - **Los cuatro estados** (carga, error, vacío y sin conexión) con los textos del plan, en `strings.xml`.
+- **Interfaz:** de `comun/ui/tema/` y `comun/ui/componentes/` (`android/CLAUDE.md`, "De dónde sale una pieza de interfaz"). Cada estado se compara con su imagen de `docs/design/`: corré los tests y mirá lo que dibujó en `android/app/build/outputs/roborazzi/<@Preview>_actual.png`.
 - **Red:**
   - las interfaces de Retrofit y los modelos de red, con nulos en lo que el backend puede no mandar;
   - los campos sensibles de O4 (emails, tokens de MercadoPago) no pasan del modelo de red a lo que ve la pantalla.
@@ -56,9 +57,11 @@ Antes de nada, leé `AGENTS.md`, `android/CLAUDE.md`, el change y los tests cong
 
 ## Hasta el verde
 
+Verde son todos los tests menos las capturas nuevas, que fallan solo porque les falta la referencia.
+
 Iterá con **todos** los tests locales, no solo los nuevos, con el comando del plan; y con los del dispositivo, si el plan los tiene. Al terminar:
 - `sha256sum -c` sobre la huella que te pasaron, en OK;
-- `git status --short android/app/src/test android/app/src/androidTest` igual que al empezar;
+- `git status --short android/app/src/test android/app/src/androidTest android/app/src/debug` igual que al empezar;
 - ktlint sin errores;
 - `grep -rn --include='*.kt' '!!' android/` vacío.
 

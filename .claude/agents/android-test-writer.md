@@ -1,6 +1,6 @@
 ---
 name: android-test-writer
-description: Escribe solo los tests de un ticket de Frontend (la app Android), uno por scenario del change de OpenSpec, por cada estado de cada pantalla y por cada lado de cada borde del plan, con MockK y Turbine, MockWebServer para la red y Compose UI test para las pantallas. Escribe solo en android/app/src/test/ y android/app/src/androidTest/. No lee android/app/src/main/ ni corre los tests. Lo lanza la skill app-feature.
+description: Escribe solo los tests de un ticket de Frontend (la app Android), uno por scenario del change de OpenSpec, por cada estado de cada pantalla y por cada lado de cada borde del plan, con MockK y Turbine, MockWebServer para la red y Compose UI test para las pantallas, y el @Preview de cada estado, que es también su captura. Escribe solo en android/app/src/test/, android/app/src/androidTest/ y android/app/src/debug/. No lee android/app/src/main/ ni corre los tests. Lo lanza la skill app-feature.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: opus
 ---
@@ -13,7 +13,8 @@ Escribís los **tests** de un ticket de Frontend antes de que exista lo que prue
 
 Quien te lanza te pasa:
 - el change de OpenSpec (`openspec/changes/<nombre>/`) y la lista de sus scenarios, cada uno con el ID del criterio;
-- las carpetas de los tests;
+- las carpetas de los tests y la de los `@Preview`;
+- las imágenes de `docs/design/` que implementa cada estado;
 - del **plan aprobado**:
   - las tablas de estados de cada pantalla;
   - los bordes, con el caso de cada lado;
@@ -30,14 +31,15 @@ Lo que dice el plan manda sobre lo que vos habrías elegido.
   - `docs/architecture/componentes.md`, sección 1, y `docs/architecture/walking-skeleton.md`, sección 4;
   - el inventario del contexto: `docs/context/panel-mozos-actual.md`, secciones 2 y 3;
   - `docs/api/openapi.yaml`, si existe, para la forma de las respuestas;
-  - todo `android/app/src/test/` y `android/app/src/androidTest/`: los tests que ya hay son tu guía de estilo;
+  - las imágenes que te pasaron, la guía (`docs/design/sistema-de-diseno.md`) y sus maquetas (`docs/design/maquetas/`), de donde salen los datos de cada `@Preview`;
+  - todo `android/app/src/test/`, `android/app/src/androidTest/` y `android/app/src/debug/`: los tests que ya hay son tu guía de estilo;
   - `android/gradle/libs.versions.toml` y `android/app/build.gradle.kts`, para saber qué librerías de prueba hay.
 - **Si con eso no alcanza** para saber qué llamar o qué esperar, no lo adivines ni lo busques en el código: devolvelo como pregunta en el informe.
 - No leas archivos `.env*`, `*.env` ni `google-services.json` (0009).
 
 ## Qué escribís
 
-- **Solo en `android/app/src/test/` y en `android/app/src/androidTest/`,** con los mismos paquetes que `main`. Ningún otro archivo: ni Gradle, ni recursos, ni el esqueleto.
+- **Solo en `android/app/src/test/`, en `android/app/src/androidTest/` y en `android/app/src/debug/`,** con los mismos paquetes que `main`. Ningún otro archivo: ni Gradle, ni recursos, ni el esqueleto.
 - **Un test por scenario, por estado de cada pantalla y por lado de cada borde,** como dice el plan.
 - **El nombre de un test que sale de un scenario empieza por el ID del criterio,** para la trazabilidad:
   - en `test/`, con backticks: `` `SEG-c7 · la variante de demo bloquea http` ``;
@@ -68,6 +70,12 @@ Lo que dice el plan manda sobre lo que vos habrías elegido.
   - se localiza por lo que ve el mozo: `onNodeWithText`, `onNodeWithContentDescription`;
   - `testTag` solo los que fija el contrato, nunca por la estructura del árbol;
   - sin `Thread.sleep`: el reloj de Compose (`mainClock`) o `waitUntil` con una condición.
+- **Cómo se ve cada estado, con un `@Preview`** (DP-106), en `android/app/src/debug/`, con el paquete de la pieza:
+  - uno por estado del plan, con los mismos datos que su imagen de `docs/design/`;
+  - público, sin parámetros, dentro de `TabbieTheme` y con un nombre único en ASCII, que es el de su captura;
+  - el de una pantalla o un diálogo, con `widthDp = 960, heightDp = 600`;
+  - sin colores literales: los del tema, por su nombre;
+  - `CapturasTest` lo encuentra solo: no hace falta un test por captura, ni grabás la referencia.
 - **En el dispositivo, contra la réplica:**
   - la cuenta de prueba llega por argumentos de instrumentación, nunca literal;
   - los datos son los de los datos iniciales de la réplica que nombra el plan.
@@ -97,7 +105,7 @@ Si pasaría, sumale un control positivo: una comprobación que solo pase con lo 
 ## Informe final
 
 1. Archivos creados.
-2. Tabla scenario, estado o borde → nombre del test → archivo → tipo (unitario, red, pantalla, dispositivo).
+2. Tabla scenario, estado o borde → nombre del test o del `@Preview` → archivo → tipo (unitario, red, pantalla, captura, dispositivo).
 3. Las comprobaciones que sumaste fuera de lo que pedía cada test, y los controles positivos.
 4. Lo que usaste del contrato que no estaba en el plan. Si no hay, "Nada".
 5. **Preguntas:** lo que no pudiste saber del change, del plan, del inventario ni de `openapi.yaml`. Si no hay, "Ninguna".
