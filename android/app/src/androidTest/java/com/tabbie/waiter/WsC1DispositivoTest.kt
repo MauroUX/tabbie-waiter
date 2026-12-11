@@ -1,4 +1,4 @@
-// Change tk-04-app-base (TK-04) · Scenario WS-c1 (en parte): la app arranca contra la réplica.
+// Change tk-04-app-base (TK-04) · Scenario WS-c1: la app arranca contra la réplica.
 // Corre en el emulador, en la variante local, contra la réplica con sus datos iniciales y Firebase
 // (perfil local.env), recién cargada, con las mesas 1 y 2 del restaurante 1 ocupadas por ESC-1.
 // Necesita la cuenta de prueba del primer mozo del restaurante 1 (no corre en la CI, DP-43).
@@ -8,6 +8,8 @@
 // escribe por su cuenta, con la etiqueta FirebaseAuth, el email con el que se inicia sesión, y la
 // app no controla esa línea (decisión del humano, opción a). Cualquier otra etiqueta que escriba
 // el email, incluida TabbieDiag, hace fallar el test.
+// Change tk-05-eventos-y-consulta-periodica (TK-05): WS-c1 entero. Se le suman la conexión de eventos
+// abierta, una sola, y la primera consulta de solicitudes y de cobros de las dos mesas.
 package com.tabbie.waiter
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -68,8 +70,14 @@ class WsC1DispositivoTest {
             lineaConsulta.orEmpty().matches(conHora)
         )
 
+        laConexionDeEventosYLosCobrosSeAnotan(
+            lineaIniciada = lineaIniciada.orEmpty(),
+            lineaMesas = lineaConsulta.orEmpty()
+        )
+
         // Ni el registro ni el resto del Logcat de la app tienen la contraseña ni un token en la URL.
-        val logcat = Dispositivo.logcatDeLaApp() + "\n" + lineas.joinToString("\n")
+        val todasLasLineas = Dispositivo.lineasDelRegistro()
+        val logcat = Dispositivo.logcatDeLaApp() + "\n" + todasLasLineas.joinToString("\n")
         assertFalse(
             "El Logcat de la app contiene la contraseña del mozo",
             logcat.contains(contrasena)
@@ -91,12 +99,44 @@ class WsC1DispositivoTest {
         )
         assertFalse(
             "El registro de diagnóstico contiene el email del mozo",
-            lineas.any { it.contains(email) }
+            todasLasLineas.any { it.contains(email) }
         )
         assertFalse(
             "El Logcat de la app, sin las etiquetas del SDK de Firebase, contiene el email del mozo",
             logcatSinFirebase.contains(email)
         )
+    }
+
+    /**
+     * El registro anota, con la hora, una sola conexión de eventos abierta, con el vencimiento del
+     * JWT de la sesión, y la primera consulta de solicitudes y la de cobros de cada mesa, sin nada.
+     */
+    private fun laConexionDeEventosYLosCobrosSeAnotan(lineaIniciada: String, lineaMesas: String) {
+        val sesiones = Regex("""sesiones=\[(\d+),(\d+)\]""").find(lineaMesas)
+            ?.groupValues?.drop(1).orEmpty()
+        assertTrue(
+            "La línea de las mesas no trae dos sesiones: $lineaMesas",
+            sesiones.distinct().size == 2
+        )
+        val abierta = "conexion de eventos abierta "
+        val esperadas = listOf(
+            "${abierta}origen=sesion respuesta=200 vence=${lineaIniciada.substringAfter("vence=")}",
+            "solicitudes actualizadas origen=consulta cantidad=0"
+        ) + sesiones.map { "cobros actualizados origen=consulta sesion=$it cantidad=0" }
+
+        for (esperada in esperadas) {
+            compose.esperarHasta("el registro anota: $esperada") {
+                Dispositivo.lineasDelRegistro().any { it.endsWith(" $esperada") }
+            }
+            val anotadas = Dispositivo.lineasDelRegistro().filter { it.endsWith(" $esperada") }
+            assertTrue("Se anotó más de una vez: $anotadas", anotadas.size == 1)
+            assertTrue(
+                "La línea no empieza por la hora: $anotadas",
+                anotadas.all { it.matches(conHora) }
+            )
+        }
+        val abiertas = Dispositivo.lineasDelRegistro().filter { it.contains(abierta) }
+        assertTrue("Se esperaba una sola conexión de eventos: $abiertas", abiertas.size == 1)
     }
 
     /**

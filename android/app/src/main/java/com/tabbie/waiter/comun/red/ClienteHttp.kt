@@ -4,6 +4,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
+import okhttp3.ConnectionPool
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -17,17 +18,45 @@ object ClienteHttp {
     val ESPERA_CONSULTA: Duration = 4.seconds
     val ESPERA_ACCION: Duration = 10.seconds
 
-    fun crearRetrofit(urlBase: String, proveedorDeJwt: ProveedorDeJwt): Retrofit {
-        val cliente = OkHttpClient.Builder()
-            .retryOnConnectionFailure(false)
-            .cache(null)
-            .callTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            .connectTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            .readTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            .writeTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            .addInterceptor(EsperaPorLlamada)
-            .addInterceptor(Autorizacion(proveedorDeJwt))
-            .build()
+    /**
+     * Menos de los 5 s en que el servidor cierra una conexión sin uso (DP-114): la consulta de cada 5 s
+     * no reusa una recién cerrada, que fallaría como un corte.
+     */
+    private val CONEXION_SIN_USO: Duration = 4.seconds
+    private const val CONEXIONES_SIN_USO = 5
+
+    /** El cliente base, único: de él salen Retrofit y la conexión de eventos. */
+    fun crear(proveedorDeJwt: ProveedorDeJwt): OkHttpClient = OkHttpClient.Builder()
+        .retryOnConnectionFailure(false)
+        .cache(null)
+        .connectionPool(
+            ConnectionPool(
+                CONEXIONES_SIN_USO,
+                CONEXION_SIN_USO.inWholeMilliseconds,
+                TimeUnit.MILLISECONDS
+            )
+        )
+        .callTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+        .connectTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+        .readTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+        .writeTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+        .addInterceptor(EsperaPorLlamada)
+        .addInterceptor(Autorizacion(proveedorDeJwt))
+        .build()
+
+    /**
+     * La conexión de eventos queda abierta horas: sin tope total ni de lectura (DP-108). Todo lo demás
+     * es del cliente base: despachador, pool, interceptores y la regla de no reintentar.
+     */
+    fun paraEventos(base: OkHttpClient): OkHttpClient = base.newBuilder()
+        .callTimeout(0, TimeUnit.MILLISECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .build()
+
+    fun crearRetrofit(urlBase: String, proveedorDeJwt: ProveedorDeJwt): Retrofit =
+        crearRetrofit(urlBase, crear(proveedorDeJwt))
+
+    fun crearRetrofit(urlBase: String, cliente: OkHttpClient): Retrofit {
         val json = Json { ignoreUnknownKeys = true }
         return Retrofit.Builder()
             .baseUrl(urlBase)

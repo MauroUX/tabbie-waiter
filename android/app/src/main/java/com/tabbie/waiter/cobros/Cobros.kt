@@ -1,0 +1,222 @@
+package com.tabbie.waiter.cobros
+
+import com.tabbie.waiter.comun.diagnostico.Origen
+import com.tabbie.waiter.comun.diagnostico.RegistroDiagnostico
+import com.tabbie.waiter.comun.eventos.EventoDeTabbie
+import com.tabbie.waiter.comun.red.ApiTabbie
+import com.tabbie.waiter.comun.red.ConsultaPeriodica
+import com.tabbie.waiter.comun.red.RespuestaDeConsulta
+import com.tabbie.waiter.comun.red.consultaConTope
+import com.tabbie.waiter.salon.EstadoSalon
+import com.tabbie.waiter.sesion.SesionEnMemoria
+import java.math.BigDecimal
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+data class SolicitudDeCobro(
+    val id: String,
+    val mesa: Int,
+    val sesionDeMesaId: Int,
+    val userId: String?,
+    val monto: BigDecimal,
+    val montoSinPropina: BigDecimal?,
+    val metodo: String
+)
+
+data class Cobro(val id: Int, val monto: BigDecimal, val metodo: String?, val userId: Int?)
+
+data class EstadoDeCobros(
+    val solicitudes: List<SolicitudDeCobro>? = null,
+    val cobros: Map<Int, List<Cobro>> = emptyMap()
+)
+
+/**
+ * Las solicitudes de cobro (T06) y los cobros de cada mesa (T07), cada 15 s (DP-109). T06 sale también
+ * en el momento si llega un evento de solicitud (DP-110). Se usa desde un solo hilo; solo la red va a
+ * [contextoDelTope].
+ */
+@Singleton
+class RepositorioDeCobros(
+    private val api: ApiTabbie,
+    private val sesionEnMemoria: SesionEnMemoria,
+    private val registro: RegistroDiagnostico,
+    private val contextoDelTope: CoroutineContext = Dispatchers.IO
+) {
+    @Inject
+    constructor(
+        api: ApiTabbie,
+        sesionEnMemoria: SesionEnMemoria,
+        registro: RegistroDiagnostico
+    ) : this(api, sesionEnMemoria, registro, Dispatchers.IO)
+
+    private val actual = MutableStateFlow(EstadoDeCobros())
+    private val solicitudesPeriodicas = ConsultaPeriodica(CADA_CUANTO) { consultarSolicitudes(it) }
+
+    /** Sube con cada evento de solicitud: una T06 que salió antes no pisa lo que cambió el evento. */
+    private var versionDeEventos = 0
+    private var solicitudesVistas = false
+
+    val estado: StateFlow<EstadoDeCobros> = actual.asStateFlow()
+
+    /** No vuelve: se cancela. T07 arranca cuando [mesas] tiene datos por primera vez. */
+    suspend fun mantenerAlDia(mesas: StateFlow<EstadoSalon>) {
+        coroutineScope {
+            launch { solicitudesPeriodicas.correr() }
+            launch {
+                mesas.first { it is EstadoSalon.ConMesas || it is EstadoSalon.SinMesas }
+                ConsultaPeriodica(CADA_CUANTO) { rondaDeCobros(mesas) }.correr()
+            }
+        }
+    }
+
+    fun alLlegar(evento: EventoDeTabbie) {
+        when (evento) {
+            is EventoDeTabbie.SolicitudPedida -> {
+                versionDeEventos++
+                agregar(evento.solicitud)
+                solicitudesPeriodicas.avisar()
+            }
+
+            is EventoDeTabbie.SolicitudQuitada -> {
+                versionDeEventos++
+                quitar(evento.solicitudId)
+                solicitudesPeriodicas.avisar()
+            }
+
+            EventoDeTabbie.SolicitudIlegible -> {
+                versionDeEventos++
+                registro.anotar("evento de solicitud ilegible", Origen.EVENTO.texto)
+                solicitudesPeriodicas.avisar()
+            }
+
+            else -> Unit
+        }
+    }
+
+    fun vaciar() {
+        versionDeEventos++
+        solicitudesVistas = false
+        actual.value = EstadoDeCobros()
+    }
+
+    private fun agregar(solicitud: SolicitudDeCobro) {
+        val actuales = actual.value.solicitudes.orEmpty()
+        if (actuales.any { it.id == solicitud.id }) return
+        actual.value = actual.value.copy(solicitudes = actuales + solicitud)
+        anotarSolicitud("solicitud agregada", Origen.EVENTO, solicitud)
+    }
+
+    private fun quitar(solicitudId: String) {
+        val actuales = actual.value.solicitudes.orEmpty()
+        val quitada = actuales.firstOrNull { it.id == solicitudId } ?: return
+        actual.value = actual.value.copy(solicitudes = actuales - quitada)
+        anotarSolicitud("solicitud quitada", Origen.EVENTO, quitada)
+    }
+
+    private fun anotarSolicitud(que: String, origen: Origen, solicitud: SolicitudDeCobro) {
+        registro.anotar(
+            que,
+            origen.texto,
+            "solicitud" to solicitud.id,
+            "mesa" to solicitud.mesa,
+            "sesion" to solicitud.sesionDeMesaId
+        )
+    }
+
+    private suspend fun consultarSolicitudes(origen: Origen) {
+        val version = versionDeEventos
+        val respuesta = consultar { api.solicitudes() }
+        if (respuesta is RespuestaDeConsulta.Fallo) {
+            registro.anotar(
+                "consulta de solicitudes fallida",
+                origen.texto,
+                *respuesta.paraElRegistro()
+            )
+            return
+        }
+        // Ya llegó otro evento, que pidió otra consulta: esta respuesta puede estar vieja.
+        if (version != versionDeEventos) return
+        val elementos = (respuesta as RespuestaDeConsulta.Datos).valor
+        val leidas = elementos.map { LectorDeSolicitudes.leer(it) }
+        val solicitudes = leidas.filterNotNull()
+        aplicar(solicitudes, ilegibles = leidas.size - solicitudes.size, origen = origen)
+    }
+
+    private fun aplicar(solicitudes: List<SolicitudDeCobro>, ilegibles: Int, origen: Origen) {
+        val antes = actual.value.solicitudes
+        if (!solicitudesVistas || antes != solicitudes) {
+            registro.anotar(
+                "solicitudes actualizadas",
+                origen.texto,
+                *buildList<Pair<String, Any>> {
+                    add("cantidad" to solicitudes.size)
+                    if (ilegibles > 0) add("ilegibles" to ilegibles)
+                }.toTypedArray()
+            )
+            val idsAntes = antes.orEmpty().map { it.id }.toSet()
+            val idsAhora = solicitudes.map { it.id }.toSet()
+            solicitudes.filter { it.id !in idsAntes }
+                .forEach { anotarSolicitud("solicitud agregada", origen, it) }
+            antes.orEmpty().filter { it.id !in idsAhora }
+                .forEach { anotarSolicitud("solicitud quitada", origen, it) }
+        }
+        solicitudesVistas = true
+        actual.value = actual.value.copy(solicitudes = solicitudes)
+    }
+
+    /** T07 de a una mesa por vez: el cliente deja 5 conexiones por host y el stream ya ocupa una. */
+    private suspend fun rondaDeCobros(mesas: StateFlow<EstadoSalon>) {
+        val sesiones = when (val ahora = mesas.value) {
+            is EstadoSalon.ConMesas -> ahora.mesas.map { it.sesionDeMesaId }
+            EstadoSalon.SinMesas -> emptyList()
+            else -> return
+        }
+        actual.value = actual.value.copy(cobros = actual.value.cobros.filterKeys { it in sesiones })
+        sesiones.forEach { consultarCobros(it) }
+    }
+
+    private suspend fun consultarCobros(sesionDeMesaId: Int) {
+        val origen = Origen.CONSULTA.texto
+        when (val respuesta = consultar { api.cobros(sesionDeMesaId) }) {
+            is RespuestaDeConsulta.Fallo -> registro.anotar(
+                "consulta de cobros fallida",
+                origen,
+                "sesion" to sesionDeMesaId,
+                *respuesta.paraElRegistro()
+            )
+
+            is RespuestaDeConsulta.Datos -> {
+                val cobros = respuesta.valor.map { Cobro(it.id, it.amount, it.method, it.userId) }
+                if (actual.value.cobros[sesionDeMesaId] == cobros) return
+                actual.value =
+                    actual.value.copy(cobros = actual.value.cobros + (sesionDeMesaId to cobros))
+                registro.anotar(
+                    "cobros actualizados",
+                    origen,
+                    "sesion" to sesionDeMesaId,
+                    "cantidad" to cobros.size
+                )
+            }
+        }
+    }
+
+    private suspend fun <T> consultar(bloque: suspend () -> T): RespuestaDeConsulta<T> =
+        if (sesionEnMemoria.sesion.value == null) {
+            RespuestaDeConsulta.Fallo(sinConexion = false, motivo = "sin-sesion")
+        } else {
+            consultaConTope(contextoDelTope, bloque)
+        }
+
+    private companion object {
+        val CADA_CUANTO = 15.seconds
+    }
+}

@@ -2,14 +2,19 @@
 // ejecución, las respuestas de T01 y T05 con la forma de docs/api/openapi.yaml y un registro de diagnóstico que
 // junta sus líneas en una lista. Todo es sintético: correos en example.com, nombres inventados y credenciales de
 // cobro que se reconocen como de mentira (PR-2, PR-3).
+// Change tk-05-eventos-y-consulta-periodica (TK-05): se le suman la sesión de prueba, las mesas de T05 con pedidos
+// elegidos, las respuestas de T06 y T07, y los eventos de /sse/waiters (con su formato en el stream).
 package com.tabbie.waiter
 
 import com.tabbie.waiter.comun.diagnostico.RegistroEnLogcat
+import com.tabbie.waiter.sesion.SesionActiva
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 object DatosDePrueba {
     val HORA_DE_REFERENCIA: Instant = Instant.parse("2026-11-19T22:00:00Z")
@@ -162,6 +167,123 @@ object DatosDePrueba {
 
     fun respuestaDeT05(vararg mesas: String): String =
         mesas.joinToString(separator = ",", prefix = "[", postfix = "]")
+
+    /** [HORA_DE_REFERENCIA] como la escribe el registro al principio de cada línea. */
+    const val HORA = "2026-11-19T22:00:00Z"
+
+    const val EVENTO_PEDIDO = "order-confirmed-notification"
+    const val EVENTO_SOLICITUD = "in-person-payment-request"
+    const val EVENTO_SOLICITUD_QUITADA = "in-person-payment-request-deleted"
+
+    /** La sesión del mozo del restaurante 1, con el JWT de prueba. */
+    fun sesion() = SesionActiva(
+        jwt = jwt(exp = VENCE),
+        vence = VENCE,
+        restaurantId = RESTAURANTE_1,
+        rol = "waiter"
+    )
+
+    /** Un pedido de T05, con el comensal que lo hizo. */
+    fun pedidoDeT05(id: Int, estado: String, numeroDeMesa: Int): String =
+        """
+        {
+          "id": $id,
+          "user": {
+            "id": ${100 + numeroDeMesa},
+            "email": "${emailDeComensal(numeroDeMesa)}",
+            "name": "${nombreDeComensal(numeroDeMesa)}"
+          },
+          "items": [],
+          "status": "$estado",
+          "confirmedAt": "2026-11-19T21:36:00.000Z",
+          "canceledAt": null
+        }
+        """.trimIndent()
+
+    /** Una mesa ocupada de T05 con exactamente [pedidos] (cada uno, de [pedidoDeT05]). */
+    fun mesaConPedidos(id: Int, numero: Int, sesionId: Int, vararg pedidos: String): String =
+        """
+        {
+          "id": $id,
+          "number": $numero,
+          "activeSessionId": $sesionId,
+          "activeSession": {
+            "id": $sesionId,
+            "tableId": $id,
+            "orders": ${pedidos.joinToString(",", "[", "]")}
+          },
+          "isBusy": true
+        }
+        """.trimIndent()
+
+    /**
+     * Una solicitud de cobro (esquema EventoSolicitudDeCobro), en una sola línea: es un elemento de T06 y también el
+     * data de su evento. [userId], [amount] y [noTipAmount] van como JSON (con comillas si son texto).
+     */
+    fun solicitud(
+        id: String,
+        numeroDeMesa: Int,
+        sesionId: Int,
+        userId: String = "101",
+        amount: String = "1500",
+        noTipAmount: String = "1400"
+    ): String = listOf(
+        "\"id\":\"$id\"",
+        "\"userId\":$userId",
+        "\"userName\":\"${nombreDeComensal(numeroDeMesa)}\"",
+        "\"restaurantId\":\"$RESTAURANTE_1\"",
+        "\"tableNumber\":$numeroDeMesa",
+        "\"tableSessionId\":$sesionId",
+        "\"amount\":$amount",
+        "\"noTipAmount\":$noTipAmount",
+        "\"method\":\"Cash\"",
+        "\"orderIds\":[501]",
+        "\"prepaid\":false"
+    ).joinToString(separator = ",", prefix = "{", postfix = "}")
+
+    /** El data de [EVENTO_SOLICITUD_QUITADA]. */
+    fun dataDeSolicitudQuitada(id: String): String =
+        "{\"requestId\":\"$id\",\"restaurantId\":\"$RESTAURANTE_1\"}"
+
+    /** El data de [EVENTO_PEDIDO]: un objeto con `body`, que es otro JSON en un string. */
+    fun dataDePedido(pedidoId: Int, numeroDeMesa: Int, sesionId: Int): String {
+        val body = buildJsonObject {
+            put("orderId", pedidoId)
+            put("tableNumber", numeroDeMesa)
+            put("tableSessionId", sesionId)
+            put("restaurantId", RESTAURANTE_1)
+            put("confirmedAt", HORA)
+        }
+        return buildJsonObject { put("body", body.toString()) }.toString()
+    }
+
+    /** Un cobro de T07 (esquema PagoDeSesion), con su comensal y el restaurante. [amount] va como JSON. */
+    fun cobroDeT07(id: Int, sesionId: Int, amount: String = "\"1500.00\""): String =
+        """
+        {
+          "id": $id,
+          "sessionId": $sesionId,
+          "amount": $amount,
+          "currency": "ARS",
+          "method": "POS",
+          "createdAt": "2026-11-19T21:50:00.000Z",
+          "prepaid": false,
+          "userId": 101,
+          "user": {
+            "id": 101,
+            "email": "${emailDeComensal(1)}",
+            "name": "${nombreDeComensal(1)}",
+            "restaurant": {
+              "id": "$RESTAURANTE_1",
+              "mercadoPagoToken": "$MP_TOKEN_FALSO",
+              "mercadoPagoRefreshToken": "$MP_REFRESH_FALSO"
+            }
+          }
+        }
+        """.trimIndent()
+
+    /** Un evento con el formato del stream. [data] va en una sola línea. */
+    fun eventoSse(tipo: String, data: String): String = "event: $tipo\ndata: $data\n\n"
 }
 
 /** Un registro de diagnóstico real, con el reloj fijo de la hora de referencia, que junta sus líneas en una lista. */
