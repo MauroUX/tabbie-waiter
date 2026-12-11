@@ -5,6 +5,8 @@
 // los emails y nombres de los comensales y las credenciales de cobro del restaurante (O4).
 // Change tk-05-eventos-y-consulta-periodica (TK-05): se le suma el flujo con la conexión de eventos,
 // T06 y T07, con nombres y emails en todo, y con eventos ilegibles que también los traen (WS-c2, WS-c3).
+// Change tk-06-aviso-y-reconexion (TK-06): la sincronización se arma con un Monitor de conexión
+// compartido por el Salón y Eventos (DP-123). Lo que afirma no cambia.
 package com.tabbie.waiter.comun.diagnostico
 
 import com.tabbie.waiter.DatosDePrueba
@@ -16,6 +18,7 @@ import com.tabbie.waiter.cobros.RepositorioDeCobros
 import com.tabbie.waiter.comun.eventos.Eventos
 import com.tabbie.waiter.comun.red.ApiTabbie
 import com.tabbie.waiter.comun.red.ClienteHttp
+import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.esperarHasta
 import com.tabbie.waiter.salon.RepositorioDeSalon
 import com.tabbie.waiter.salon.ResultadoMesas
@@ -202,11 +205,18 @@ class RegistroSinDatosSensiblesTest {
         val urlBase = servidor.url("/").toString()
         val api = ClienteHttp.crearRetrofit(urlBase, sesionEnMemoria)
             .create(ApiTabbie::class.java)
+        val monitor = MonitorDeConexion(registro.registro)
         val sincronizacion = Sincronizacion(
             sesionEnMemoria.sesion,
-            Eventos(ClienteHttp.crear(sesionEnMemoria), urlBase, registro.registro),
-            RepositorioDeSalon(api, sesionEnMemoria, registro.registro),
-            RepositorioDeCobros(api, sesionEnMemoria, registro.registro)
+            Eventos(
+                ClienteHttp.crear(sesionEnMemoria),
+                urlBase,
+                registro.registro,
+                monitor = monitor
+            ),
+            RepositorioDeSalon(api, sesionEnMemoria, registro.registro, monitor = monitor),
+            RepositorioDeCobros(api, sesionEnMemoria, registro.registro),
+            monitor
         )
 
         withTimeout(PLAZO) {

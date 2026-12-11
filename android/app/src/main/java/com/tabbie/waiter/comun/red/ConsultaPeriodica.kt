@@ -23,6 +23,7 @@ class ConsultaPeriodica(
     private var origenEnCurso = Origen.CONSULTA
     private var avisada = false
     private var adelantada = false
+    private var reconectada = false
 
     /** No vuelve: se cancela. */
     suspend fun correr() {
@@ -32,11 +33,12 @@ class ConsultaPeriodica(
             while (true) {
                 avisada = false
                 adelantada = false
+                reconectada = false
                 val consulta = launch { consultar(origen) }
                 val reloj = launch { delay(cada) }
                 enCurso = consulta
                 origenEnCurso = origen
-                while (!(consulta.isCompleted && (avisada || adelantada || reloj.isCompleted))) {
+                while (!(consulta.isCompleted && hayQueSalir(reloj))) {
                     select<Unit> {
                         if (!consulta.isCompleted) consulta.onJoin {}
                         if (!reloj.isCompleted) reloj.onJoin {}
@@ -44,15 +46,28 @@ class ConsultaPeriodica(
                     }
                 }
                 reloj.cancel()
-                origen = if (avisada) Origen.EVENTO else Origen.CONSULTA
+                origen = when {
+                    reconectada -> Origen.RECONEXION
+                    avisada -> Origen.EVENTO
+                    else -> Origen.CONSULTA
+                }
             }
         }
     }
+
+    private fun hayQueSalir(reloj: Job) = avisada || adelantada || reconectada || reloj.isCompleted
 
     /** Llegó un evento: corta la consulta periódica en curso, o espera a la de un evento. */
     fun avisar() {
         avisada = true
         if (origenEnCurso == Origen.CONSULTA) enCurso?.cancel()
+        senal.trySend(Unit)
+    }
+
+    /** Volvió la comunicación (TK-06): corta la que esté en curso y saca una con origen reconexión. */
+    fun reconectar() {
+        reconectada = true
+        enCurso?.cancel()
         senal.trySend(Unit)
     }
 
