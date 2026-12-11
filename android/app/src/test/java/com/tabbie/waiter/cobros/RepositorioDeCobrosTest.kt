@@ -4,6 +4,8 @@
 // (3999 y 4000 ms); qué se anota y cuándo; las consultas que fallan (DP-111); los elementos de T06
 // que no se pueden leer; la sesión de mesa que se va; vaciar(); y WS-c3: la solicitud que entra y
 // la que sale por evento, las consultas viejas que no lo pisan (DP-110) y el evento ilegible.
+// Por la revisión adversarial: T06 en otro orden, que no es un cambio, y el evento que llega antes
+// de la primera T06, que no hace de lista completa (DP-111).
 package com.tabbie.waiter.cobros
 
 import com.tabbie.waiter.DatosDePrueba
@@ -291,6 +293,83 @@ class RepositorioDeCobrosTest {
     }
 
     @Test
+    fun `Cobros · T06 en otro orden no cambia el estado ni anota nada`() = runTest {
+        t06Responde({ t06(jsonA, jsonB) }, { t06(jsonB, jsonA) })
+        val repositorio = repositorioAlDia()
+        assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+        val primeras = registro.lineas.toList()
+
+        avanzar(15_000)
+
+        assertEquals(listOf(0L, 15_000L), consultasT06)
+        assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+        assertEquals(primeras, registro.lineas)
+    }
+
+    @Test
+    fun `WS-c3 · la T06 que sigue a un evento no reordena las solicitudes`() = runTest {
+        t06Responde({ t06(jsonA) }, { t06(jsonB, jsonA) })
+        val repositorio = repositorioAlDia()
+        avanzar(2_000)
+        val antes = registro.lineas.size
+
+        repositorio.alLlegar(EventoDeTabbie.SolicitudPedida(solB))
+        assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+        runCurrent()
+
+        assertEquals(listOf(0L, 2_000L), consultasT06)
+        assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+        assertEquals(listOf(agregada("evento", solB)), registro.lineas.drop(antes))
+    }
+
+    @Test
+    fun `Cobros · T06 en otro orden y con cambios deja lo visto en su lugar y lo nuevo al final`() =
+        runTest {
+            val solC = solicitud("sol-c", mesa = 3, sesion = 13)
+            val jsonC = DatosDePrueba.solicitud("sol-c", numeroDeMesa = 3, sesionId = 13)
+            t06Responde({ t06(jsonA, jsonB) }, { t06(jsonC, jsonB) })
+            val repositorio = repositorioAlDia()
+            assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+            val antes = registro.lineas.size
+
+            avanzar(15_000)
+
+            assertEquals(listOf(solB, solC), repositorio.estado.value.solicitudes)
+            // Entre la agregada y la quitada no hay un orden fijado.
+            assertEquals(
+                listOf(
+                    solicitudes("consulta", 2),
+                    agregada("consulta", solC),
+                    quitada("consulta", solA)
+                ).sorted(),
+                registro.lineas.drop(antes).sorted()
+            )
+        }
+
+    @Test
+    fun `Cobros · una solicitud que cambia de monto se actualiza en su lugar`() = runTest {
+        val solAConOtroMonto = SolicitudDeCobro(
+            id = "sol-a",
+            mesa = 1,
+            sesionDeMesaId = 11,
+            userId = "101",
+            monto = BigDecimal("1800"),
+            montoSinPropina = BigDecimal("1400"),
+            metodo = "Cash"
+        )
+        val jsonAConOtroMonto = DatosDePrueba.solicitud("sol-a", 1, 11, amount = "1800")
+        t06Responde({ t06(jsonA, jsonB) }, { t06(jsonB, jsonAConOtroMonto) })
+        val repositorio = repositorioAlDia()
+        assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+        val antes = registro.lineas.size
+
+        avanzar(15_000)
+
+        assertEquals(listOf(solAConOtroMonto, solB), repositorio.estado.value.solicitudes)
+        assertEquals(listOf(solicitudes("consulta", 2)), registro.lineas.drop(antes))
+    }
+
+    @Test
     fun `WS-c3 · una solicitud que llega por evento entra en el momento y saca T06`() = runTest {
         t06Responde({ t06() }, { t06(jsonA) })
         val repositorio = repositorioAlDia()
@@ -521,6 +600,90 @@ class RepositorioDeCobrosTest {
             registro.lineas.drop(antes)
         )
     }
+
+    /** [lineas] son las de la primera lista, A y B: primero la consulta y después las agregadas. */
+    private fun comprobarPrimeraLista(origen: String, lineas: List<String>) {
+        assertEquals(solicitudes(origen, 2), lineas.firstOrNull())
+        // Entre las agregadas no hay un orden fijado.
+        assertEquals(
+            listOf(agregada(origen, solA), agregada(origen, solB)),
+            lineas.drop(1).sorted()
+        )
+    }
+
+    @Test
+    fun `WS-c3 · sin datos todavía, un evento no deja una lista parcial`() = runTest {
+        t06Responde({ sinRed() }, { sinRed() }, { t06(jsonA, jsonB) })
+        val repositorio = repositorioAlDia()
+        avanzar(2_000)
+
+        repositorio.alLlegar(EventoDeTabbie.SolicitudPedida(solA))
+        assertNull(repositorio.estado.value.solicitudes)
+        runCurrent()
+
+        assertNull(repositorio.estado.value.solicitudes)
+        assertEquals(listOf(0L, 2_000L), consultasT06)
+        assertEquals(
+            listOf("consulta", "evento").map {
+                "$hora consulta de solicitudes fallida origen=$it motivo=sin-conexion"
+            },
+            registro.lineas
+        )
+
+        avanzar(15_000)
+        assertEquals(listOf(0L, 2_000L, 17_000L), consultasT06)
+        assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+        comprobarPrimeraLista("consulta", registro.lineas.drop(2))
+    }
+
+    @Test
+    fun `WS-c3 · sin datos todavía, la T06 que saca el evento trae la lista entera`() = runTest {
+        t06Responde({ sinRed() }, { t06(jsonA, jsonB) })
+        val repositorio = repositorioAlDia()
+        avanzar(2_000)
+        val antes = registro.lineas.size
+
+        repositorio.alLlegar(EventoDeTabbie.SolicitudPedida(solA))
+        runCurrent()
+
+        assertEquals(listOf(0L, 2_000L), consultasT06)
+        assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+        comprobarPrimeraLista("evento", registro.lineas.drop(antes))
+    }
+
+    @Test
+    fun `WS-c3 · un evento durante la primera T06 la corta y la siguiente trae la lista entera`() =
+        runTest {
+            t06Responde(
+                {
+                    // Si no la cortan, a los 2000 ms deja la lista solo con B.
+                    delay(2_000)
+                    t06(jsonB)
+                },
+                {
+                    delay(300)
+                    t06(jsonA, jsonB)
+                }
+            )
+            val repositorio = repositorioAlDia()
+            avanzar(1_000)
+
+            repositorio.alLlegar(EventoDeTabbie.SolicitudPedida(solA))
+            assertNull(repositorio.estado.value.solicitudes)
+            runCurrent()
+            assertEquals(listOf(0L, 1_000L), consultasT06)
+            assertNull(repositorio.estado.value.solicitudes)
+
+            avanzar(300)
+            assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+            val lineas = registro.lineas.toList()
+            comprobarPrimeraLista("evento", lineas)
+
+            avanzar(700)
+            assertEquals(listOf(solA, solB), repositorio.estado.value.solicitudes)
+            assertEquals(lineas, registro.lineas)
+            assertEquals(listOf(0L, 1_000L), consultasT06)
+        }
 
     @Test
     fun `Cobros · los eventos de pedidos no sacan T06 ni se anotan`() = runTest {
