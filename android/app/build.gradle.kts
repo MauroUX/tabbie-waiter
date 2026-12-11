@@ -99,6 +99,18 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// Las repeticiones en tiempo real de los cortes (TK-06, DP-122) tardan minutos y no corren en la CI:
+// sin -PtiempoReal se excluyen; con -PtiempoReal corren solas, y siempre, aunque nada haya cambiado.
+val tiempoReal = providers.gradleProperty("tiempoReal").isPresent
+tasks.withType<Test>().configureEach {
+    if (tiempoReal) {
+        include("**/tiemporeal/**")
+        outputs.upToDateWhen { false }
+    } else {
+        exclude("**/tiemporeal/**")
+    }
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

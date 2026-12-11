@@ -3,9 +3,13 @@
 // Change tk-05-eventos-y-consulta-periodica (TK-05): el estado vive en el repositorio (DP-109), así
 // que las transiciones se prueban en EstadoDelSalonTest. Acá queda que el ViewModel muestra el
 // estado del repositorio sin consultar por su cuenta, y que "Volver a cargar" le delega una vez.
+// Change tk-06-aviso-y-reconexion (TK-06): se va EstadoSalon.SinConexion (DP-121), así que el
+// recorrido de los estados ya no lo pasa; y el ViewModel muestra el estado de la conexión del
+// Monitor, que lee del repositorio (WS-c5, design D6).
 package com.tabbie.waiter.salon
 
 import app.cash.turbine.test
+import com.tabbie.waiter.comun.red.Conexion
 import io.mockk.Runs
 import io.mockk.coVerify
 import io.mockk.every
@@ -53,10 +57,24 @@ class SalonViewModelTest {
             assertEquals(EstadoSalon.ConMesas(dosMesas), awaitItem())
             estadoDelRepositorio.value = EstadoSalon.SinMesas
             assertEquals(EstadoSalon.SinMesas, awaitItem())
-            estadoDelRepositorio.value = EstadoSalon.SinConexion
-            assertEquals(EstadoSalon.SinConexion, awaitItem())
             estadoDelRepositorio.value = EstadoSalon.Error
             assertEquals(EstadoSalon.Error, awaitItem())
+        }
+        coVerify(exactly = 0) { repositorio.consultarMesas(any()) }
+    }
+
+    @Test
+    fun `Salón · el ViewModel muestra el estado de la conexión del repositorio`() = runTest {
+        val conexion = MutableStateFlow(Conexion.CON_CONEXION)
+        every { repositorio.conexion } returns conexion
+        val viewModel = SalonViewModel(repositorio)
+
+        viewModel.conexion.test {
+            assertEquals(Conexion.CON_CONEXION, awaitItem())
+            conexion.value = Conexion.SIN_CONEXION
+            assertEquals(Conexion.SIN_CONEXION, awaitItem())
+            conexion.value = Conexion.CON_CONEXION
+            assertEquals(Conexion.CON_CONEXION, awaitItem())
         }
         coVerify(exactly = 0) { repositorio.consultarMesas(any()) }
     }

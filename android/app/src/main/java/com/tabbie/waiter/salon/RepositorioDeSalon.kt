@@ -4,8 +4,10 @@ import com.tabbie.waiter.comun.diagnostico.Origen
 import com.tabbie.waiter.comun.diagnostico.RegistroDiagnostico
 import com.tabbie.waiter.comun.eventos.EventoDeTabbie
 import com.tabbie.waiter.comun.red.ApiTabbie
+import com.tabbie.waiter.comun.red.Conexion
 import com.tabbie.waiter.comun.red.ConsultaPeriodica
 import com.tabbie.waiter.comun.red.MesaDeRed
+import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.comun.red.RespuestaDeConsulta
 import com.tabbie.waiter.comun.red.consultaConTope
 import com.tabbie.waiter.sesion.SesionEnMemoria
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * El estado del Salón (DP-109): T05 cada 5 s, y en el momento si llega un evento de pedido (DP-110).
+ * El estado del Salón (DP-109): T05 cada 1 s (el sondeo del Monitor de conexión, DP-115), y en el momento si llega un evento de pedido (DP-110).
  * Una sola instancia, usada desde un solo hilo; solo la red va a [contextoDelTope].
  */
 @Singleton
@@ -27,19 +29,24 @@ class RepositorioDeSalon(
     private val api: ApiTabbie,
     private val sesionEnMemoria: SesionEnMemoria,
     private val registro: RegistroDiagnostico,
-    private val contextoDelTope: CoroutineContext = Dispatchers.IO
+    private val contextoDelTope: CoroutineContext = Dispatchers.IO,
+    private val monitor: MonitorDeConexion = MonitorDeConexion(registro)
 ) {
     @Inject
     constructor(
         api: ApiTabbie,
         sesionEnMemoria: SesionEnMemoria,
-        registro: RegistroDiagnostico
-    ) : this(api, sesionEnMemoria, registro, Dispatchers.IO)
+        registro: RegistroDiagnostico,
+        monitor: MonitorDeConexion
+    ) : this(api, sesionEnMemoria, registro, Dispatchers.IO, monitor)
 
     private val actual = MutableStateFlow<EstadoSalon>(EstadoSalon.Cargando)
     private val periodica = ConsultaPeriodica(CADA_CUANTO) { consultarMesas(it) }
 
     val estado: StateFlow<EstadoSalon> = actual.asStateFlow()
+
+    /** El estado del Monitor de conexión, para el aviso (TK-06). */
+    val conexion: StateFlow<Conexion> get() = monitor.estado
 
     /** No vuelve: se cancela. */
     suspend fun mantenerAlDia() = periodica.correr()
@@ -66,9 +73,9 @@ class RepositorioDeSalon(
         }
     }
 
-    /** Solo con un error o sin conexión: vuelve a Cargando y consulta en el momento. */
+    /** Solo con un error: vuelve a Cargando y consulta en el momento. */
     fun volverACargar() {
-        if (actual.value != EstadoSalon.Error && actual.value != EstadoSalon.SinConexion) return
+        if (actual.value != EstadoSalon.Error) return
         actual.value = EstadoSalon.Cargando
         periodica.adelantar()
     }
@@ -81,18 +88,29 @@ class RepositorioDeSalon(
     suspend fun consultarMesas(origen: Origen = Origen.CONSULTA): ResultadoMesas {
         val restaurantId = sesionEnMemoria.sesion.value?.restaurantId
             ?: return fallo(ResultadoMesas.SinSesion, origen, "motivo" to "sin-sesion")
-        return when (
-            val respuesta = consultaConTope(contextoDelTope) {
-                api.mesasActivas(restaurantId)
-            }
+        val respuesta = consultaConTope(contextoDelTope) { api.mesasActivas(restaurantId) }
+        // Con el aviso a la vista, esta es la primera respuesta de la vuelta (DP-118).
+        val deLaVuelta = if (monitor.estado.value ==
+            Conexion.SIN_CONEXION
         ) {
-            is RespuestaDeConsulta.Datos -> aplicar(respuesta.valor, origen)
+            Origen.RECONEXION
+        } else {
+            origen
+        }
+        return when (respuesta) {
+            is RespuestaDeConsulta.Datos -> aplicar(respuesta.valor, deLaVuelta).also {
+                monitor.huboRespuesta()
+            }
 
-            is RespuestaDeConsulta.Fallo -> fallo(
-                if (respuesta.sinConexion) ResultadoMesas.SinConexion else ResultadoMesas.Fallida,
-                origen,
-                *respuesta.paraElRegistro()
-            )
+            is RespuestaDeConsulta.Fallo -> if (respuesta.sinConexion) {
+                fallo(ResultadoMesas.SinConexion, origen, *respuesta.paraElRegistro()).also {
+                    monitor.sinRespuesta()
+                }
+            } else {
+                fallo(ResultadoMesas.Fallida, deLaVuelta, *respuesta.paraElRegistro()).also {
+                    monitor.huboRespuesta()
+                }
+            }
         }
     }
 
@@ -109,7 +127,7 @@ class RepositorioDeSalon(
             }
         }
         val antes = mesasActuales()
-        if (antes != mesas) {
+        if (antes != mesas || origen == Origen.RECONEXION) {
             registro.anotar(
                 "mesas actualizadas",
                 origen.texto,
@@ -152,7 +170,7 @@ class RepositorioDeSalon(
         else -> null
     }
 
-    /** Anota la falla; sin datos, el estado pasa a Error o SinConexion, y con datos conserva lo que había. */
+    /** Anota la falla; sin datos y con respuesta fallida, el estado pasa a Error, y con datos conserva lo que había. */
     private fun fallo(
         resultado: ResultadoMesas,
         origen: Origen,
@@ -160,13 +178,13 @@ class RepositorioDeSalon(
     ): ResultadoMesas {
         registro.anotar("consulta de mesas fallida", origen.texto, *datos)
         if (mesasActuales() == null) {
-            val sinConexion = resultado == ResultadoMesas.SinConexion
-            actual.value = if (sinConexion) EstadoSalon.SinConexion else EstadoSalon.Error
+            // Sin respuesta y sin datos, el Salón sigue como estaba (cargando): el aviso es del Monitor.
+            if (resultado != ResultadoMesas.SinConexion) actual.value = EstadoSalon.Error
         }
         return resultado
     }
 
     private companion object {
-        val CADA_CUANTO = 5.seconds
+        val CADA_CUANTO = 1.seconds
     }
 }

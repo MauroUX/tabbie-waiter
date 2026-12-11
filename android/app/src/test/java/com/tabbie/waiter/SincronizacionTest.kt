@@ -3,11 +3,21 @@
 // Cubre: sin sesión no arranca nada; con sesión vacía y arranca; al irse o cambiar la sesión corta
 // todo y vacía; cada evento va a los dos repositorios; y si la conexión de eventos termina, las
 // consultas siguen (DP-111).
+// Change tk-06-aviso-y-reconexion (TK-06): la conexión de eventos se mantiene abierta con
+// Eventos.mantenerAbierta() (DP-119), que reemplaza a escuchar() en el armado y en los verify, y
+// Sincronizacion recibe el Monitor de conexión (DP-123), también de MockK. Lo que afirma cada test
+// de TK-05 no cambia.
+// Cubre además: con sesión vigila la conexión, y al cambiar o irse la sesión reinicia el Monitor
+// (design D7); la vuelta que quita el aviso reconecta Cobros una vez (WS-c7, DP-118); y una vuelta
+// sin aviso no lo reconecta.
 package com.tabbie.waiter
 
 import com.tabbie.waiter.cobros.RepositorioDeCobros
 import com.tabbie.waiter.comun.eventos.EventoDeTabbie
 import com.tabbie.waiter.comun.eventos.Eventos
+import com.tabbie.waiter.comun.red.Conexion
+import com.tabbie.waiter.comun.red.MonitorDeConexion
+import com.tabbie.waiter.comun.red.Vuelta
 import com.tabbie.waiter.salon.EstadoSalon
 import com.tabbie.waiter.salon.RepositorioDeSalon
 import com.tabbie.waiter.sesion.SesionActiva
@@ -19,6 +29,7 @@ import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
@@ -44,15 +55,18 @@ class SincronizacionTest {
     private val sesiones = MutableStateFlow<SesionActiva?>(null)
     private val mesas = MutableStateFlow<EstadoSalon>(EstadoSalon.Cargando)
     private val recibidos = Channel<EventoDeTabbie>(Channel.UNLIMITED)
+    private val vueltas = MutableSharedFlow<Vuelta>(extraBufferCapacity = 8)
 
     private val eventos = mockk<Eventos>()
     private val salon = mockk<RepositorioDeSalon>()
     private val cobros = mockk<RepositorioDeCobros>()
+    private val monitor = mockk<MonitorDeConexion>()
 
     /** Lo que le pasó a cada pieza, en orden. */
     private val pasosDeSalon = mutableListOf<String>()
     private val pasosDeCobros = mutableListOf<String>()
     private val pasosDeEventos = mutableListOf<String>()
+    private val pasosDelMonitor = mutableListOf<String>()
 
     @Before
     fun preparar() {
@@ -62,8 +76,9 @@ class SincronizacionTest {
         coEvery { salon.mantenerAlDia() } coAnswers { hastaQueLoCorten(pasosDeSalon) }
         every { cobros.vaciar() } answers { pasosDeCobros.add("vacía") }
         every { cobros.alLlegar(any()) } returns Unit
+        every { cobros.reconectar() } returns Unit
         coEvery { cobros.mantenerAlDia(any()) } coAnswers { hastaQueLoCorten(pasosDeCobros) }
-        every { eventos.escuchar(any()) } answers {
+        every { eventos.mantenerAbierta(any()) } answers {
             flow {
                 pasosDeEventos.add("arranca")
                 try {
@@ -73,9 +88,13 @@ class SincronizacionTest {
                 }
             }
         }
+        every { monitor.estado } returns MutableStateFlow(Conexion.CON_CONEXION)
+        every { monitor.vueltas } returns vueltas
+        every { monitor.reiniciar() } answers { pasosDelMonitor.add("reinicia") }
+        coEvery { monitor.vigilar() } coAnswers { hastaQueLoCorten(pasosDelMonitor) }
     }
 
-    private suspend fun hastaQueLoCorten(pasos: MutableList<String>) {
+    private suspend fun hastaQueLoCorten(pasos: MutableList<String>): Nothing {
         pasos.add("arranca")
         try {
             awaitCancellation()
@@ -85,7 +104,7 @@ class SincronizacionTest {
     }
 
     private fun TestScope.correr() {
-        val sincronizacion = Sincronizacion(sesiones, eventos, salon, cobros)
+        val sincronizacion = Sincronizacion(sesiones, eventos, salon, cobros, monitor)
         backgroundScope.launch { sincronizacion.correr() }
         runCurrent()
     }
@@ -94,6 +113,7 @@ class SincronizacionTest {
         pasosDeSalon.clear()
         pasosDeCobros.clear()
         pasosDeEventos.clear()
+        pasosDelMonitor.clear()
         sesiones.value = sesion
         runCurrent()
     }
@@ -124,7 +144,7 @@ class SincronizacionTest {
 
             coVerify(exactly = 1) { salon.mantenerAlDia() }
             coVerify(exactly = 1) { cobros.mantenerAlDia(refEq(mesas)) }
-            verify(exactly = 1) { eventos.escuchar(sesion) }
+            verify(exactly = 1) { eventos.mantenerAbierta(sesion) }
             assertEquals(listOf("arranca"), pasosDeEventos)
         }
 
@@ -151,7 +171,7 @@ class SincronizacionTest {
             assertEquals(listOf("corta", "vacía", "arranca"), pasosDeSalon.distinct())
             assertEquals(listOf("corta", "vacía", "arranca"), pasosDeCobros.distinct())
             assertEquals(listOf("corta", "arranca"), pasosDeEventos)
-            verify(exactly = 1) { eventos.escuchar(otraSesion) }
+            verify(exactly = 1) { eventos.mantenerAbierta(otraSesion) }
         }
 
     @Test
@@ -176,12 +196,12 @@ class SincronizacionTest {
 
     @Test
     fun `Sincronización · si la conexión de eventos termina, las consultas siguen`() = runTest {
-        every { eventos.escuchar(any()) } returns emptyFlow()
+        every { eventos.mantenerAbierta(any()) } returns emptyFlow()
         sesiones.value = sesion
 
         correr()
 
-        verify(exactly = 1) { eventos.escuchar(sesion) }
+        verify(exactly = 1) { eventos.mantenerAbierta(sesion) }
         assertEquals("arranca", pasosDeSalon.last())
         assertEquals("arranca", pasosDeCobros.last())
 
@@ -189,5 +209,52 @@ class SincronizacionTest {
         cambiarSesion(null)
         assertEquals(listOf("corta", "vacía"), pasosDeSalon.distinct())
         assertEquals(listOf("corta", "vacía"), pasosDeCobros.distinct())
+    }
+
+    // ---------- El Monitor de conexión (TK-06) ----------
+
+    @Test
+    fun `Sincronización · con sesión vigila la conexión y al cambiar o irse reinicia el Monitor`() =
+        runTest {
+            correr()
+            // Sin sesión lo reinicia, pero no lo pone a vigilar.
+            assertEquals(listOf("reinicia"), pasosDelMonitor)
+
+            cambiarSesion(sesion)
+            assertEquals(listOf("reinicia", "arranca"), pasosDelMonitor)
+
+            cambiarSesion(otraSesion)
+            assertEquals(listOf("corta", "reinicia", "arranca"), pasosDelMonitor)
+
+            cambiarSesion(null)
+            assertEquals(listOf("corta", "reinicia"), pasosDelMonitor)
+            coVerify(exactly = 2) { monitor.vigilar() }
+        }
+
+    @Test
+    fun `WS-c7 · la vuelta que quita el aviso reconecta Cobros una vez`() = runTest {
+        sesiones.value = sesion
+        correr()
+        verify(exactly = 0) { cobros.reconectar() }
+
+        vueltas.tryEmit(Vuelta(quitaElAviso = true))
+        runCurrent()
+
+        verify(exactly = 1) { cobros.reconectar() }
+    }
+
+    @Test
+    fun `Sincronización · una vuelta sin aviso no reconecta Cobros`() = runTest {
+        sesiones.value = sesion
+        correr()
+
+        vueltas.tryEmit(Vuelta(quitaElAviso = false))
+        runCurrent()
+        verify(exactly = 0) { cobros.reconectar() }
+
+        // Control positivo: la que quita el aviso, por el mismo camino, sí lo reconecta.
+        vueltas.tryEmit(Vuelta(quitaElAviso = true))
+        runCurrent()
+        verify(exactly = 1) { cobros.reconectar() }
     }
 }

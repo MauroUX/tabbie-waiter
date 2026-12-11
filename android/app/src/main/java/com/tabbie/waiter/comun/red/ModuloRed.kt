@@ -28,8 +28,11 @@ object ModuloRed {
 
     @Provides
     @Singleton
-    fun eventos(cliente: OkHttpClient, registro: RegistroDiagnostico): Eventos =
-        Eventos(cliente, BuildConfig.URL_BASE, registro)
+    fun eventos(
+        cliente: OkHttpClient,
+        registro: RegistroDiagnostico,
+        monitor: MonitorDeConexion
+    ): Eventos = Eventos(cliente, BuildConfig.URL_BASE, registro, monitor)
 
     @Provides
     @Singleton

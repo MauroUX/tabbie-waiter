@@ -16,7 +16,6 @@
     <string name="salon_mesa">Mesa %1$d</string>
     <string name="salon_vacio">No hay mesas ocupadas.</string>
     <string name="salon_error">No se pudieron cargar las mesas.</string>
-    <string name="salon_sin_conexion">No hay conexión. No se pudieron cargar las mesas.</string>
     <string name="boton_volver_a_cargar">Volver a cargar</string>
 
     <!-- Componentes genéricos (S-008) -->

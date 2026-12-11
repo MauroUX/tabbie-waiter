@@ -19,28 +19,36 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tabbie.waiter.R
+import com.tabbie.waiter.comun.red.Conexion
+import com.tabbie.waiter.comun.ui.componentes.AvisoSinConexion
 
 /** Conecta la pantalla con su ViewModel. */
 @Composable
 fun SalonConectado(viewModel: SalonViewModel = hiltViewModel()) {
     val estado = viewModel.estado.collectAsStateWithLifecycle()
-    PantallaSalon(estado = estado.value, alVolverACargar = viewModel::volverACargar)
+    val conexion = viewModel.conexion.collectAsStateWithLifecycle()
+    PantallaSalon(
+        estado = estado.value,
+        alVolverACargar = viewModel::volverACargar,
+        sinConexion = conexion.value == Conexion.SIN_CONEXION
+    )
 }
 
 @Composable
-fun PantallaSalon(estado: EstadoSalon, alVolverACargar: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        when (estado) {
-            EstadoSalon.Cargando -> Text(stringResource(R.string.salon_cargando))
-
-            is EstadoSalon.ConMesas -> ListaDeMesas(estado.mesas)
-
-            EstadoSalon.SinMesas -> Text(stringResource(R.string.salon_vacio))
-
-            EstadoSalon.Error -> Mensaje(stringResource(R.string.salon_error), alVolverACargar)
-
-            EstadoSalon.SinConexion ->
-                Mensaje(stringResource(R.string.salon_sin_conexion), alVolverACargar)
+fun PantallaSalon(estado: EstadoSalon, alVolverACargar: () -> Unit, sinConexion: Boolean = false) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        // El aviso del Monitor de conexión, sobre cualquier estado (DP-121).
+        if (sinConexion) AvisoSinConexion(Modifier.testTag("aviso-sin-conexion"))
+        Box(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            when (estado) {
+                EstadoSalon.Cargando -> Text(stringResource(R.string.salon_cargando))
+                is EstadoSalon.ConMesas -> ListaDeMesas(estado.mesas)
+                EstadoSalon.SinMesas -> Text(stringResource(R.string.salon_vacio))
+                EstadoSalon.Error -> Mensaje(stringResource(R.string.salon_error), alVolverACargar)
+            }
         }
     }
 }

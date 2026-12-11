@@ -28,6 +28,4 @@ sealed interface EstadoSalon {
     data object SinMesas : EstadoSalon
 
     data object Error : EstadoSalon
-
-    data object SinConexion : EstadoSalon
 }
