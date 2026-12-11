@@ -57,8 +57,8 @@ Cada pantalla tiene, además del estado con datos, estos cuatro:
 | Vacío | Un mensaje propio. Un salón sin mesas ocupadas es normal, no un error. |
 | Sin conexión | El aviso del Monitor de conexión: aparece a los 5 s y se quita solo, en 5 s, cuando vuelve la comunicación (RNF-4, 0006). La pantalla no tiene su propio manejo de los cortes. |
 
-- Hasta TK-06, que trae el Monitor, "sin conexión" es la consulta que falla por la red, y no se recupera sola.
-- El estado es un tipo sellado en el ViewModel, expuesto como `StateFlow`.
+- Hasta TK-06, que trae el Monitor, "sin conexión" es la consulta que falla por la red antes de tener datos, y se recupera sola en la próxima. Con datos, se conservan (DP-111).
+- El estado es un tipo sellado expuesto como `StateFlow`. El que cambia por un evento o por la consulta periódica vive en su repositorio, y el ViewModel solo lo lee (DP-109).
 - La pantalla es una función sin estado, `(estado, acciones) -> UI`, que lo dibuja con un `when` exhaustivo. Así cada estado se prueba poniéndolo directo.
 
 ## Pruebas
@@ -108,6 +108,8 @@ Desde `android/`, en Bash (`./gradlew`) o en PowerShell (`.\gradlew.bat`). No in
 | Instalar la variante local en el emulador | `./gradlew installLocalDebug` |
 | Tests en el dispositivo, variante local (WS-c1 y SEG-c7 local), con la réplica de `local.env` y ESC-1 en las mesas 1 y 2 | `bash scripts/pruebas-en-dispositivo.sh local` |
 | SEG-c7 de la demo, con la variante de demo apuntando por `http://` a la réplica local | `bash scripts/pruebas-en-dispositivo.sh demo com.tabbie.waiter.SegC7DispositivoTest -- -PurlBase=http://10.0.2.2:3000/` |
+| Medir WS-c2 y WS-c3 (20 repeticiones de cada uno), con la réplica de `local.env`, ESC-1 en las mesas 1 y 2 y el emulador | `bash scripts/medir-eventos.sh` |
+| Probar el cruce de los registros de la medición, sin emulador | `bash scripts/cruzar-eventos-prueba.sh` |
 | Una sola clase en el dispositivo | `bash scripts/pruebas-en-dispositivo.sh local com.tabbie.waiter.WsC1DispositivoTest` |
 | El E2E del flujo principal, desde cero (**hace `down -v`** y recrea la base con `local.env`) | `bash scripts/e2e.sh` |
 | Compilar `androidTest/` sin correrlo (la CI) | `./gradlew assembleLocalDebugAndroidTest` |

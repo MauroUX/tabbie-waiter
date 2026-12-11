@@ -66,7 +66,7 @@ Cada práctica dice qué hace, por qué y de dónde sale. El criterio que la pru
   - el JWT, ni en el encabezado `Authorization` ni en la URL del stream de eventos. El stream lo recibe en el encabezado (0008), pero la URL del stream tampoco se registra;
   - el ID token de Firebase ni la contraseña del mozo;
   - emails o nombres de comensales, ni credenciales del restaurante.
-- **Por qué:** los cuerpos traen lo de O4, y hasta que TK-05 compruebe 0008 la URL del stream puede llevar el JWT (RA-6). Un registro se copia, se adjunta a un reporte de error y se lee fuera de la tablet.
+- **Por qué:** los cuerpos traen lo de O4. Un registro se copia, se adjunta a un reporte de error y se lee fuera de la tablet.
 - **Evidencia:** RF-9, O4; 0004, 0006, 0008; walking skeleton, sección 4 ("Registro de diagnóstico").
 - **Riesgo conocido (DP-96):** el SDK `firebase-auth` 25.0.0 escribe en el registro del sistema de Android, con la etiqueta `FirebaseAuth`, el email del mozo al iniciar sesión con email y contraseña ("Logging in as … with empty reCAPTCHA token"). La app no controla esa línea. Las pruebas de la app buscan el email fuera de las etiquetas del SDK de Firebase; SEG-c6, que busca los emails de los datos iniciales en el registro del sistema, lo va a encontrar mientras el SDK lo escriba. Las salidas posibles, sin decidir: habilitar reCAPTCHA en el proyecto de Firebase de Tabbie, si con eso el SDK deja de escribir la línea, o iniciar sesión con la API REST de Firebase en lugar del SDK.
 
@@ -160,13 +160,14 @@ Antes de cada acción, la app actualiza el estado que la acción necesita y, si 
 - **Cuándo:** solo con dos o más tablets del mismo restaurante sobre la misma mesa o solicitud, o con un cobro del comensal que llega en el mismo instante. El margen va desde la revisión previa hasta que la petición llega al backend.
 - **Por qué se acepta:** el backend no se modifica, e inicialmente hay una sola tablet por restaurante (PRD, sección 9; backlog, "Riesgos aceptados").
 
-### RA-6 · El JWT viaja en la URL del stream de eventos
+### RA-6 · El JWT viaja en la URL del stream de eventos (cerrado en TK-05)
 
-- **Qué puede pasar:** la URL de `/sse/waiters?token=<jwt>` puede quedar en registros de acceso de servidores o proxies intermedios, o en registros de la app si alguien la escribe. Quien la lea tiene un JWT de mozo válido hasta su vencimiento (16 h por defecto).
-- **Cuándo:** cada vez que la app abre o reabre la conexión de eventos: al iniciar sesión, al renovar y después de cada corte (0006).
+- **Qué podía pasar:** la URL de `/sse/waiters?token=<jwt>` podía quedar en registros de acceso de servidores o proxies intermedios, o en registros de la app si alguien la escribe. Quien la lea tiene un JWT de mozo válido hasta su vencimiento (16 h por defecto).
+- **Cuándo:** cada vez que la app abría o reabría la conexión de eventos: al iniciar sesión, al renovar y después de cada corte (0006).
 - **Qué hace la app:** no registra la URL del stream (PA-6), la manda solo por HTTPS fuera de la réplica local (PA-7), y renueva el JWT antes de que venza (PA-8).
-- **Por qué se acepta:** así lo pedían 0004 y 0006, como lo hace el panel actual (contexto, sección 5).
-- **Decidido:** el stream recibe el JWT en el encabezado `Authorization: Bearer`, porque el backend lo lee antes que el query param (contexto, sección 0; [0008](../adr/0008-jwt-del-stream-en-el-encabezado.md); DP-28). Este riesgo se cierra cuando [TK-05](../backlog/tickets/TK-05-eventos-y-consulta-periodica.md) lo comprueba contra la réplica; está en los riesgos técnicos del [walking skeleton](walking-skeleton.md) (sección 6, "El JWT en la URL del stream").
+- **Por qué se aceptaba:** así lo pedían 0004 y 0006, como lo hace el panel actual (contexto, sección 5).
+- **Decidido:** el stream recibe el JWT en el encabezado `Authorization: Bearer`, porque el backend lo lee antes que el query param (contexto, sección 0; [0008](../adr/0008-jwt-del-stream-en-el-encabezado.md); DP-28). Está en los riesgos técnicos del [walking skeleton](walking-skeleton.md) (sección 6, "El JWT en la URL del stream").
+- **Cómo se comprobó, en [TK-05](../backlog/tickets/TK-05-eventos-y-consulta-periodica.md):** en el emulador, la app abre el stream de la réplica con el JWT en el encabezado y recibe 200 (WS-c1); un test local comprueba que la URL no lleva query; y `replica/tests/contrato/sse-waiters.test.ts` comprueba que un JWT vencido en el encabezado recibe 401 antes de abrirse el stream.
 
 ### RA-7 · Las cuentas de prueba existen en el proyecto de Firebase de Tabbie
 
@@ -211,7 +212,7 @@ Si el criterio ya existe en una historia o en el walking skeleton, se cita por s
 | RA-3 · O3 | SEG-c3 | HU-08.h4 |
 | RA-4 · O4 | SEG-c4 | HU-02.h5, HU-06.h6, HU-11.h7, SEG-c5, SEG-c6 |
 | RA-5 · Carreras entre tablets | — (no se cierra en la app) | HU-07.h2, HU-05.h1, HU-05.h8, HU-12.h3, HU-08.h4 |
-| RA-6 · JWT en la URL del stream | TK-05, con el JWT en el encabezado (0008) | SEG-c6, SEG-c7, WS-c10 |
+| RA-6 · JWT en la URL del stream (cerrado) | TK-05, con el JWT en el encabezado (0008) | SEG-c6, SEG-c7, WS-c10 |
 | RA-7 · Cuentas de prueba en Firebase de Tabbie | — (decisión de 0002 y 0009) | HU-01.c2, SEG-c11 |
 | RA-8 · Node 20 sin soporte | — (se cierra con un ADR que reemplace la versión de 0003) | — |
 
