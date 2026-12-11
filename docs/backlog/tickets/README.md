@@ -407,7 +407,8 @@ Fuente: decisión del humano sobre el change y el plan de `tk-05-eventos-y-consu
 - **DP-109 · El estado vive en los repositorios:** `RepositorioDeSalon` y `RepositorioDeCobros` son únicos en la app y exponen su estado. `Sincronizacion` observa la sesión: cuando la hay, abre los eventos y arranca las consultas; cuando se va o cambia, los corta y vacía el estado. Los ViewModels solo leen, así el contador de "Órdenes" anda con otra pantalla a la vista. Afecta a TK-09 y TK-14.
 - **DP-110 · Una consulta a la vez por tipo, y el evento gana:**
   - Un evento que llega durante una consulta periódica la cancela y saca otra, con origen "evento". Si la que está en curso ya la pidió otro evento, termina y sale una más.
-  - Un evento de solicitud cambia el estado en el momento, y ninguna T06 que salió antes lo pisa.
+  - Un evento de solicitud cambia el estado en el momento, y ninguna T06 que salió antes lo pisa. Si todavía no respondió ninguna T06, no lo cambia: solo saca la T06 que trae la lista entera (DP-111).
+  - T06 llega sin orden: lo que ya estaba conserva su lugar y lo nuevo va al final. Que venga en otro orden no es un cambio.
   - Si la consulta periódica trae el pedido antes que su evento, el origen es "consulta".
 - **DP-111 · Lo que falla, hasta TK-06:** una consulta que falla conserva lo que había y espera a la siguiente; si todavía no había datos, la pantalla muestra el error o "sin conexión" y se recupera sola en la próxima. La conexión de eventos que se cae o es rechazada se anota y no se reabre. Afecta a TK-06.
 - **DP-112 · T07 va de a una mesa por vez:** OkHttp admite 5 peticiones a la vez por host y la conexión de eventos ocupa una. Con seis mesas en paralelo, T05 esperaría en la cola hasta vencer sus 4 s: un corte falso.

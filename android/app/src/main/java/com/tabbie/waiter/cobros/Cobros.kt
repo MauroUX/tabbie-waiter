@@ -109,7 +109,8 @@ class RepositorioDeCobros(
     }
 
     private fun agregar(solicitud: SolicitudDeCobro) {
-        val actuales = actual.value.solicitudes.orEmpty()
+        // Sin la primera T06 no hay lista que completar (DP-111): la T06 que sale con el evento la trae.
+        val actuales = actual.value.solicitudes ?: return
         if (actuales.any { it.id == solicitud.id }) return
         actual.value = actual.value.copy(solicitudes = actuales + solicitud)
         anotarSolicitud("solicitud agregada", Origen.EVENTO, solicitud)
@@ -151,8 +152,13 @@ class RepositorioDeCobros(
         aplicar(solicitudes, ilegibles = leidas.size - solicitudes.size, origen = origen)
     }
 
-    private fun aplicar(solicitudes: List<SolicitudDeCobro>, ilegibles: Int, origen: Origen) {
+    private fun aplicar(recibidas: List<SolicitudDeCobro>, ilegibles: Int, origen: Origen) {
         val antes = actual.value.solicitudes
+        // T06 llega sin orden: lo que ya estaba conserva su lugar y lo nuevo va al final.
+        val porId = recibidas.associateBy { it.id }
+        val idsAntes = antes.orEmpty().map { it.id }.toSet()
+        val solicitudes = antes.orEmpty().mapNotNull { porId[it.id] } +
+            recibidas.filter { it.id !in idsAntes }
         if (!solicitudesVistas || antes != solicitudes) {
             registro.anotar(
                 "solicitudes actualizadas",
@@ -162,7 +168,6 @@ class RepositorioDeCobros(
                     if (ilegibles > 0) add("ilegibles" to ilegibles)
                 }.toTypedArray()
             )
-            val idsAntes = antes.orEmpty().map { it.id }.toSet()
             val idsAhora = solicitudes.map { it.id }.toSet()
             solicitudes.filter { it.id !in idsAntes }
                 .forEach { anotarSolicitud("solicitud agregada", origen, it) }

@@ -32,9 +32,10 @@ Van como DP en `docs/backlog/tickets/README.md`. El contrato de cada pieza, los 
 ### D3 · Una consulta a la vez por tipo, y el evento gana (DP-110)
 
 - T05 y T06 tienen, cada una, a lo sumo una consulta en curso.
-- Un evento que llega durante la consulta periódica la cancela. Con un pedido sale otra T05, con origen "evento". Con una solicitud, el cambio se aplica en el momento y sale otra T06.
+- Un evento que llega durante la consulta periódica la cancela. Con un pedido sale otra T05, con origen "evento". Con una solicitud, el cambio se aplica en el momento y sale otra T06; si todavía no respondió ninguna, solo sale la T06, para no mostrar una lista parcial.
 - Si el evento llega durante una consulta que ya pidió otro evento, esa termina y después sale una más. Así una ráfaga no la cancela sin fin.
 - **Lo que queda:** si la consulta periódica trae el pedido antes de que llegue su evento, el origen es "consulta" y así se anota. Son milisegundos: la réplica emite apenas confirma. Si pasa en la medición, esa repetición no cumple y la ve el humano.
+- **T06 no trae orden:** lo que ya estaba conserva su lugar y lo nuevo va al final, así un cambio de orden no se anota como un cambio.
 
 **Descartado:** numerar las consultas y tirar las viejas. Evita pisar lo nuevo, pero no resuelve el origen.
 
