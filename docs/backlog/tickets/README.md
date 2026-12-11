@@ -217,8 +217,8 @@ Fuente de cada una: decisión del humano después de la revisión de la Entrega 
 
 **De la app:**
 
-- **DP-25 · Intervalos de consulta y sondeo:** el sondeo corre cada 5 s con las mesas activas (T05) y hace también de consulta periódica de las mesas; las solicitudes (T06) y los cobros (T07) se consultan cada 15 s y siempre al reconectar. Afecta a TK-05, TK-06, TK-09 y TK-14.
-- **DP-26 · Tiempo de espera:** 4 s para las consultas, así un corte se detecta antes de los 5 s de RNF-4, y 10 s para las acciones. Afecta a TK-05, TK-06 y TK-07.
+- **DP-25 · Intervalos de consulta y sondeo:** el sondeo corre cada 1 s (DP-115; antes, cada 5 s) con las mesas activas (T05) y hace también de consulta periódica de las mesas; las solicitudes (T06) y los cobros (T07) se consultan cada 15 s y siempre al reconectar. Afecta a TK-05, TK-06, TK-09 y TK-14.
+- **DP-26 · Tiempo de espera:** 4 s para las consultas, así un corte se detecta antes de los 5 s de RNF-4, y 10 s para las acciones. Desde DP-115, el corte lo marca el Monitor a los 6,5 s sin respuesta del sondeo. Afecta a TK-05, TK-06 y TK-07.
 - **DP-27 · Reintentos de OkHttp:** un solo cliente HTTP, sin reintentos automáticos, para las consultas y las acciones; la próxima consulta periódica es el reintento. Afecta a TK-04, TK-05 y TK-07.
 - **DP-28 · JWT en el encabezado del stream:** `Authorization: Bearer`, porque `jwt.strategy.ts` lo lee antes que el query param; TK-05 lo comprueba contra la réplica ([0008](../../adr/0008-jwt-del-stream-en-el-encabezado.md)). Afecta a TK-05.
 - **DP-29 · Eventos de solicitud ilegibles:** siguen la regla de RF-12: no se muestra nada y se vuelven a consultar las solicitudes. Afecta a TK-05 y TK-14.
@@ -410,7 +410,7 @@ Fuente: decisión del humano sobre el change y el plan de `tk-05-eventos-y-consu
   - Un evento de solicitud cambia el estado en el momento, y ninguna T06 que salió antes lo pisa. Si todavía no respondió ninguna T06, no lo cambia: solo saca la T06 que trae la lista entera (DP-111).
   - T06 llega sin orden: lo que ya estaba conserva su lugar y lo nuevo va al final. Que venga en otro orden no es un cambio.
   - Si la consulta periódica trae el pedido antes que su evento, el origen es "consulta".
-- **DP-111 · Lo que falla, hasta TK-06:** una consulta que falla conserva lo que había y espera a la siguiente; si todavía no había datos, la pantalla muestra el error o "sin conexión" y se recupera sola en la próxima. La conexión de eventos que se cae o es rechazada se anota y no se reabre. Afecta a TK-06.
+- **DP-111 · Lo que falla, hasta TK-06:** una consulta que falla conserva lo que había y espera a la siguiente; si todavía no había datos, la pantalla muestra el error o "sin conexión" y se recupera sola en la próxima. La conexión de eventos que se cae o es rechazada se anota y no se reabre. Afecta a TK-06, que la reemplaza: la reapertura es DP-119 y la pantalla sin datos ni conexión, DP-121.
 - **DP-112 · T07 va de a una mesa por vez:** OkHttp admite 5 peticiones a la vez por host y la conexión de eventos ocupa una. Con seis mesas en paralelo, T05 esperaría en la cola hasta vencer sus 4 s: un corte falso.
 - **DP-113 · Cómo se miden WS-c2 y WS-c3:**
   - Se comparan los relojes del emulador, de la máquina y del contenedor antes y después de cada repetición. La demora se corrige con esa diferencia y se le suma el margen de la comparación: lo que no se sabe cuenta en contra.
@@ -419,6 +419,46 @@ Fuente: decisión del humano sobre el change y el plan de `tk-05-eventos-y-consu
   - Una repetición que pasa de 2 s o que no llegó por evento hace fallar la tanda. No se descarta ninguna.
   - Va en el paquete `com.tabbie.waiter.medicion`, que `pruebas-en-dispositivo.sh` excluye cuando corre todas las pruebas.
 - **DP-114 · La app guarda 4 s como máximo una conexión sin uso:** la réplica (Node) cierra a los 5 s la que no se usa, y OkHttp la guardaba 5 minutos. Con una consulta cada 5 s, a veces reusaba una recién cerrada y la consulta fallaba como si hubiera un corte, porque el cliente no reintenta (DP-27). Lo encontró la primera tanda de la medición. Afecta a TK-06: cada una de esas fallas podía mostrar el aviso de que no hay conexión.
+
+## Decisiones tomadas en TK-06 (2026-12-11)
+
+Fuente: decisión del humano sobre el change y el plan de `tk-06-aviso-y-reconexion`.
+
+- **DP-115 · El sondeo cada 1 s y el aviso a los 6,5 s de la última respuesta (cambia DP-25):** con T05 cada 5 s, WS-c5 no se puede cumplir. Si el sistema no responde, la última respuesta pudo llegar hasta 5 s antes del corte, y ningún umbral deja el aviso entre los 5 y los 7 s.
+  - **La cuenta con 1 s:** la última respuesta llega entre 1 s (más lo que tarda) antes del corte y el corte, así que el aviso, a 6,5 s de ella, sale entre 5,5 y 6,5 s después del corte.
+  - **Un corte de 3 s no lo muestra:** el sondeo colgado vence a los 4 s, el siguiente responde, y faltan 1,5 s para el aviso.
+  - **El vigilante:** el aviso lo marca un vigilante con su propio reloj, no el resultado de un sondeo, así un sondeo colgado no lo atrasa.
+  - **T06 y T07** siguen cada 15 s y siempre al reconectar.
+  - **Costo:** T05 sale 3600 veces por hora por tablet. El contrato no cambia.
+  - Afecta a TK-06, TK-09 y TK-14.
+- **DP-116 · Qué es un corte:** no recibir respuesta del sondeo, porque falló la red o venció el tope de 4 s.
+  - Cualquier respuesta HTTP es comunicación, también un 401, un 500 o un cuerpo ilegible.
+  - Solo cuenta el sondeo (T05, sea periódica, de un evento o de "volver a cargar"). T06, T07 y el stream no le hablan al Monitor.
+  - Una consulta sin sesión o cancelada no cuenta para ningún lado.
+- **DP-117 · Una consulta que falla no muestra el aviso:** el alcance de TK-06 decía "cuando falla una consulta", pero así un corte de 3 s lo mostraría, y WS-c6 lo prohíbe. Mandan los criterios: el aviso sale solo a los 6,5 s sin respuesta del sondeo.
+- **DP-118 · La recuperación:** la primera respuesta del sondeo con el aviso a la vista lo quita. Esa T05 es la actualización de mesas al reconectar. Cobros corta la T06 y la ronda de T07 en curso, aunque estén colgadas, y las saca en el momento. La conexión de eventos se reabre en el momento.
+  - Nada espera a una consulta colgada ni al próximo turno de 15 s.
+  - **El peor caso ("no responde"):** el sondeo colgado vence a los 4 s de restablecida la comunicación, y todo queda anotado a 4 s + (N + 1)·δ, con N las mesas activas y δ lo que tarda una petición. Con seis mesas, cumple si δ ≤ 140 ms.
+  - **"Sin red":** los sondeos fallan en el momento, así que la recuperación queda en 1 s + (N + 1)·δ.
+  - Solo consulta: ninguna acción que cambia datos.
+- **DP-119 · La conexión de eventos se reabre (ajusta DP-111):**
+  - **Al mostrarse el aviso:** se cierra aunque no haya dado error (`motivo=corte-detectado`) y no se reabre mientras dure.
+  - **Al volver la comunicación:** se reabre en el momento. "Volver" es la primera respuesta del sondeo después de uno sin respuesta, haya habido aviso o no.
+  - **Si se cae sola con comunicación:** se reabre con espera creciente de 500, 1000 y 2000 ms, y 4000 ms de tope. La espera vuelve a 500 ms con cada apertura que responde 200.
+  - **Con un 401:** no se reabre hasta que cambie la sesión, porque la renovación es de la ampliación.
+  - **Una apertura que no responde en 4 s** cuenta como caída (`motivo=sin-respuesta`).
+- **DP-120 · El registro al reconectar:** hay un origen nuevo, `reconexion`.
+  - Con ese origen, mesas, solicitudes y cobros (una línea por mesa) se anotan siempre, aunque no hayan cambiado. Sin mesas activas, la línea es `cobros actualizados origen=reconexion cantidad=0`.
+  - El aviso se anota con `aviso de sin conexion mostrado` y `aviso de sin conexion quitado`, con `origen=monitor`.
+  - La conexión de eventos anota cada espera (`conexion de eventos en espera … espera=<ms>ms`) y cada reapertura (`origen=reconexion`).
+- **DP-121 · `EstadoSalon.SinConexion` se va (cierra lo provisorio de DP-111):** sin datos y sin comunicación, el Salón sigue en "cargando", y el aviso del Monitor (`AvisoSinConexion`) aparece arriba, sobre cualquier estado. "Volver a cargar" queda solo para el error. Afecta a TK-09.
+- **DP-122 · Cómo se prueban los cortes:**
+  - **Sin red:** MockWebServer se cierra y se vuelve a levantar en el mismo puerto.
+  - **No responde:** MockWebServer acepta y lee cada petición y no contesta nunca (`SocketEffect.Stall`), y lo retenido no se contesta ni al volver, que es el peor caso.
+  - **En la suite (la CI):** la lógica y los bordes van con tiempo virtual, más dos pruebas cortas de punta a punta con el umbral acortado.
+  - **Las repeticiones de WS-c5, WS-c6, WS-c7 y WS-c9:** corren en tiempo real en `com.tabbie.waiter.tiemporeal`, que solo corre con `-PtiempoReal` y no en la CI. Van en paralelo, cada una con su MockWebServer, y el corte cae a 0, 200, 400, 600 u 800 ms de la última respuesta de T05.
+  - Una repetición que no cumple hace fallar la tanda. No se descarta ninguna.
+- **DP-123 · El Monitor va con la sesión:** `Sincronizacion` lo arranca con la sesión y lo reinicia, sin anotar, cuando la sesión cambia o se va. La cuenta empieza al arrancar: si la primera T05 no responde en 6,5 s, aparece el aviso.
 
 ## Decisiones pendientes
 
