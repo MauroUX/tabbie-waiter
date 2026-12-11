@@ -227,4 +227,13 @@ Esta skill **no hace commit**: eso es la skill `commit`.
 
 ## Lo que ya se aprendió haciéndolo
 
-(Vacía. Se completa al cerrar cada ticket de Frontend con lo que costó y no estaba escrito.)
+Se completa al cerrar cada ticket de Frontend con lo que costó y no estaba escrito.
+
+**TK-05**
+
+- **El esqueleto no lleva anotaciones con efecto.** `@Consulta` hizo pasar un test sin implementar nada.
+- **`docker compose run` va con `--no-deps`.** Sin eso puede recrear la réplica y cortar la conexión que se está midiendo.
+- **Para medir tiempos se comparan los relojes en cada repetición.** El de Docker Desktop se corrige de golpe cada unos 30 s.
+- **Una consulta que falla cada tanto, sin un corte, puede ser una conexión reusada.** Node cierra a los 5 s la que no se usa.
+- **La captura se saca mientras la prueba espera algo en pantalla.** Si la prueba duerme, Compose no dibuja.
+- **WS-c1 necesita la base recién cargada.** Se corre antes de medir, porque la medición deja pedidos y solicitudes.
