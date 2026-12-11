@@ -12,6 +12,12 @@ export const PETICION = {
   crearPedido: 'POST /orders',
   confirmarPedido: 'PUT /orders/:id/confirm',
   pedirCobro: 'POST /payments/in-person-request',
+  pedirAyuda: 'PUT /table-sessions/:id/request-help',
+  cancelarPedido: 'PUT /orders/:id/cancel',
+  // Las del segundo mozo (cobro de otra tablet, DP-134).
+  iniciarSesion: 'POST /auth/login',
+  mesasActivas: 'GET /restaurants/:id/tables/active',
+  cobroManual: 'POST /table-sessions/:id/add-payment',
 } as const;
 export type Peticion = (typeof PETICION)[keyof typeof PETICION];
 
@@ -31,10 +37,21 @@ export class ErrorDeEscenario extends Error {
 }
 
 export class Comensal {
-  readonly guestId = randomUUID();
+  readonly guestId: string;
   userId: number | null = null;
   jwt: string | null = null;
   tableSessionId: number | null = null;
+
+  /** Con `guestId`, el comensal entra por `/auth/guest` con ese invitado (DP-72, DP-133); sin él, uno nuevo. */
+  constructor(guestId?: string) {
+    this.guestId = guestId ?? randomUUID();
+  }
+}
+
+/** El segundo mozo del cobro de otra tablet (DP-132): su JWT nunca sale de acá. */
+export class Mozo {
+  userId: number | null = null;
+  constructor(public jwt: string | null = null) {}
 }
 
 export interface Turno {
@@ -47,7 +64,7 @@ export interface Turno {
 
 export interface Envio {
   peticion: Peticion;
-  metodo: 'POST' | 'PUT';
+  metodo: 'GET' | 'POST' | 'PUT';
   ruta: string;
   cuerpo?: unknown;
   /** El comensal manda su JWT (todas menos `/auth/guest` y `/join`). */
@@ -55,6 +72,8 @@ export interface Envio {
   /** Ids que se conocen antes de mandar la petición. */
   orderId?: number;
   monto?: number;
+  /** La sesión, si el que manda no es un comensal con sesión (el mozo). */
+  tableSessionId?: number;
 }
 
 export interface IdsDeLaRespuesta {
@@ -90,7 +109,7 @@ function motivoDeFallo(error: unknown): string {
  */
 export async function enviar(
   turno: Turno,
-  comensal: Comensal,
+  comensal: Comensal | Mozo,
   envio: Envio,
   extraer: (cuerpo: unknown) => IdsDeLaRespuesta = () => ({}),
 ): Promise<unknown> {
@@ -145,7 +164,7 @@ export async function enviar(
       mensaje = limpiar(`respuesta incompleta: ${(error as Error).message}`);
     }
   }
-  if (ids.tableSessionId !== undefined) {
+  if (ids.tableSessionId !== undefined && comensal instanceof Comensal) {
     comensal.tableSessionId = ids.tableSessionId;
   }
   turno.registro.anotar({
@@ -154,8 +173,10 @@ export async function enviar(
     peticion: envio.peticion,
     restaurantId: turno.restauranteId,
     mesa: turno.mesa,
-    comensal: { userId: comensal.userId, guestId: comensal.guestId },
-    tableSessionId: comensal.tableSessionId,
+    ...(comensal instanceof Comensal
+      ? { comensal: { userId: comensal.userId, guestId: comensal.guestId } }
+      : { comensal: null, mozo: { userId: comensal.userId } }),
+    tableSessionId: comensal instanceof Comensal ? comensal.tableSessionId : (ids.tableSessionId ?? envio.tableSessionId ?? null),
     orderId: ids.orderId ?? envio.orderId ?? null,
     requestId: ids.requestId ?? null,
     monto: envio.monto ?? null,
@@ -167,4 +188,140 @@ export async function enviar(
     throw new ErrorDeEscenario(turno.escenario, envio.peticion, estado, mensaje ?? 'sin detalle');
   }
   return cuerpo;
+}
+
+/** Las variables de Firebase y de la contraseña del segundo mozo (DP-132). */
+export const VARIABLES_DEL_MOZO = ['CONTRASENA_MOZO2_R1', 'FIREBASE_WEB_API_KEY'] as const;
+export const EMAIL_DEL_MOZO_2 = 'waiterapp.mozo2.r1@example.com';
+const BASE_IDENTITY_TOOLKIT = 'https://identitytoolkit.googleapis.com/v1';
+const METODO_DE_FIREBASE = 'accounts:signInWithPassword';
+
+/** El `userId` del payload de un JWT, sin verificarlo (solo para anotarlo en el registro); `null` si no lo trae. */
+function userIdDelJwt(jwt: string): number | null {
+  try {
+    const payload = JSON.parse(Buffer.from(jwt.split('.')[1] ?? '', 'base64url').toString('utf8')) as { userId?: unknown };
+    return typeof payload.userId === 'number' ? payload.userId : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * El segundo mozo (DP-132). Con `JWT_OTRA_TABLET`, la usa tal cual. Sin ella, inicia sesión en Firebase (REST,
+ * `accounts:signInWithPassword`) y en T01. Si falta una variable, falla nombrándola, sin valores. El JWT, el ID token,
+ * la contraseña, la API key y la URL con `?key=` no salen en ningún mensaje ni en el registro.
+ */
+export async function iniciarSesionDelMozo(turno: Turno, entorno: Record<string, string | undefined>): Promise<Mozo> {
+  const dada = entorno.JWT_OTRA_TABLET;
+  if (dada !== undefined && dada.trim() !== '') {
+    const mozo = new Mozo(dada.trim());
+    mozo.userId = userIdDelJwt(mozo.jwt as string);
+    return mozo;
+  }
+  const faltan = VARIABLES_DEL_MOZO.filter((nombre) => (entorno[nombre] ?? '') === '');
+  if (faltan.length > 0) {
+    throw new ErrorDeEscenario(
+      turno.escenario,
+      'inicio de sesión del segundo mozo',
+      null,
+      `falta ${faltan.join(' y ')} (o JWT_OTRA_TABLET): sin ellas no se inicia sesión como ${EMAIL_DEL_MOZO_2}`,
+    );
+  }
+
+  const mozo = new Mozo();
+  const hora = new Date().toISOString();
+  const linea = (peticion: string, estado: number | null, resultado: Resultado, mensaje: string | null, horaDeLinea: string) =>
+    turno.registro.anotar({
+      hora: horaDeLinea,
+      escenario: turno.escenario,
+      peticion,
+      restaurantId: turno.restauranteId,
+      mesa: turno.mesa,
+      comensal: null,
+      mozo: { userId: mozo.userId },
+      tableSessionId: null,
+      orderId: null,
+      requestId: null,
+      monto: null,
+      estado,
+      resultado,
+      mensaje,
+    });
+
+  // Firebase: solo el método y el código en los mensajes; la URL (con ?key=) y el cuerpo no salen.
+  let idToken: string | undefined;
+  let fallo: { estado: number | null; codigo: string } | undefined;
+  try {
+    const respuesta = await fetch(
+      `${BASE_IDENTITY_TOOLKIT}/${METODO_DE_FIREBASE}?key=${encodeURIComponent(entorno.FIREBASE_WEB_API_KEY as string)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: EMAIL_DEL_MOZO_2, password: entorno.CONTRASENA_MOZO2_R1, returnSecureToken: true }),
+        redirect: 'error',
+        signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+      },
+    );
+    let json: unknown = null;
+    try {
+      json = await respuesta.json();
+    } catch {
+      json = null;
+    }
+    const cuerpo = (json ?? {}) as { idToken?: unknown; error?: { message?: unknown } };
+    if (respuesta.ok && typeof cuerpo.idToken === 'string') {
+      idToken = cuerpo.idToken;
+    } else {
+      const crudo = typeof cuerpo.error?.message === 'string' ? cuerpo.error.message : '';
+      fallo = { estado: respuesta.status, codigo: /^[A-Z][A-Z0-9_]*/.exec(crudo)?.[0] ?? 'SIN_CODIGO' };
+    }
+  } catch {
+    fallo = { estado: null, codigo: 'SIN_RESPUESTA' };
+  }
+  const nombreDeFirebase = `POST ${METODO_DE_FIREBASE} (Firebase Auth)`;
+  if (idToken === undefined) {
+    const f = fallo as { estado: number | null; codigo: string };
+    linea(nombreDeFirebase, f.estado, f.estado === null ? 'sin respuesta' : 'rechazada', f.codigo, hora);
+    throw new ErrorDeEscenario(turno.escenario, nombreDeFirebase, f.estado, `Firebase ${METODO_DE_FIREBASE}: ${f.codigo}`);
+  }
+
+  // T01 con el ID token: la línea de Firebase se anota después, para que lleve el userId del mozo.
+  const horaT01 = new Date().toISOString();
+  let estadoT01: number | null = null;
+  let mensajeT01: string | null = null;
+  let resultadoT01: Resultado = 'rechazada';
+  try {
+    const respuesta = await fetch(`${turno.replicaUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ firebaseIdToken: idToken }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+    });
+    estadoT01 = respuesta.status;
+    const texto = await respuesta.text();
+    let cuerpo: unknown = null;
+    try {
+      cuerpo = texto === '' ? null : JSON.parse(texto);
+    } catch {
+      cuerpo = null;
+    }
+    const login = cuerpo as { access_token?: unknown; user?: { id?: unknown } } | null;
+    if (respuesta.ok && typeof login?.access_token === 'string' && typeof login.user?.id === 'number') {
+      mozo.jwt = login.access_token;
+      mozo.userId = login.user.id;
+      resultadoT01 = 'ok';
+    } else {
+      mensajeT01 = respuesta.ok ? 'respuesta incompleta: T01 no trae access_token y user.id' : limpiar(mensajeDe(cuerpo, texto));
+    }
+  } catch (error) {
+    resultadoT01 = 'sin respuesta';
+    mensajeT01 = limpiar(motivoDeFallo(error));
+  }
+  linea(nombreDeFirebase, 200, 'ok', null, hora);
+  linea(PETICION.iniciarSesion, estadoT01, resultadoT01, mensajeT01, horaT01);
+  if (resultadoT01 !== 'ok') {
+    throw new ErrorDeEscenario(turno.escenario, PETICION.iniciarSesion, estadoT01, mensajeT01 ?? 'sin detalle');
+  }
+  return mozo;
 }

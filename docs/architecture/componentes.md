@@ -149,7 +149,7 @@ La réplica es un **backend propio**, un proyecto NestJS en `replica/src/`, cons
 
 El simulador es un cliente HTTP por línea de comandos, en TypeScript sobre Node 20, que no comparte código con la app (0003). Hace lo que hace el comensal, contra la réplica y sin pasar por Toxiproxy (0003). Usa los endpoints del comensal que nombra el contexto ("Origen de los eventos" y sección 4), incluidos los tres que se sumaron con DP-17 a DP-19: `POST /auth/guest`, `POST /table-sessions/join/restaurant/:restaurantId/table/:tableNumber` y `PUT /orders/:id/cancel`.
 
-Para los cobros que llegan "desde otro lugar", el simulador inicia sesión con la cuenta del segundo mozo del restaurante 1 y registra el cobro como otra tablet, con T11 o T12 (HU-12.h3, DP-21).
+Para los cobros que llegan "desde otro lugar", el simulador inicia sesión con la cuenta del segundo mozo del restaurante 1 y registra el cobro como otra tablet, con T11 o T12 (HU-12.h3, DP-21). Desde TK-08, el escenario `cobro-otra-tablet` hace el cobro manual (T11): usa `JWT_OTRA_TABLET` si está definida o, si no, inicia sesión con Firebase y T01, sin mostrar nunca el JWT, la contraseña ni la API key (DP-132, DP-134). T12 llega con TK-13.
 
 ### Componentes
 
@@ -175,7 +175,7 @@ Salen de las métricas M-1 a M-3 (PRD, sección 8) y de los requisitos de prueba
 | **ESC-5 · Pedir un cobro presencial** | Pide pagar en persona, con `POS` o `Cash`, un monto con o sin propina. | `POST /payments/in-person-request` | HU-06 y HU-07 (RF-20 a RF-24; RNF-1), con dos tablets; M-2, M-3 |
 | **ESC-6 · Pedir un cobro sin comensal identificado** | Igual que ESC-5, con `userId: "guest"`, como lo hace la app del comensal cuando no encuentra a su usuario en la sesión (C11). | `POST /payments/in-person-request` | HU-06.h7, HU-07.h5 (RF-25); requisito de prueba del backlog |
 | **ESC-7 · Cancelar un pedido** | Cancela un pedido `pending` o `confirmed` desde su app. | `PUT /orders/:id/cancel` (DP-19) | HU-02.h8 (RNF-2) |
-| **ESC-8 · Pedido en el otro restaurante** | ESC-1 y ESC-2 en el segundo restaurante de los datos iniciales. | Los de ESC-1 y ESC-2 | HU-01.h6, HU-02.h7, HU-03.h7 (RNF-7) |
+| **ESC-8 · Pedido en el otro restaurante** | ESC-1 y ESC-2 en el segundo restaurante de los datos iniciales. No es un escenario aparte: es `esc-2 --restaurante 22222222-2222-4222-8222-222222222222 --productos 9` (DP-135). | Los de ESC-1 y ESC-2 | HU-01.h6, HU-02.h7, HU-03.h7 (RNF-7) |
 | **ESC-9 · Turno simulado** | Combina ESC-1 a ESC-5 en varias mesas a lo largo de un turno, mientras el mozo opera solo con la app. | Los de ESC-1 a ESC-5 | M-1 |
 | **ESC-10 · Cobros con cortes** | Repite ESC-5 mientras se provocan cortes de conexión entre la app y la réplica con Toxiproxy (0003). Los cortes los provoca el script de la prueba por la API de Toxiproxy; el simulador no controla Toxiproxy (DP-20). | Los de ESC-5 | M-2 (RNF-6) |
 | **ESC-11 · Conciliación** | No actúa como comensal: al terminar ESC-9 o ESC-10, corre la medición de M-2 y M-3. | Ninguno: consultas de solo lectura a MySQL (DP-24) | M-2, M-3 |

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -12,7 +12,8 @@ import {
 import { JwtAuthGuard } from '../guards/auth/jwt-auth.guard';
 import { Roles } from '../guards/roles/roles.decorator';
 import { ErrorHttp } from '../openapi/error-http';
-import { JoinDto, PagoDeSesion, SesionDeJoin } from './dto';
+import type { User } from '../users/user.entity';
+import { CobroManualDto, JoinDto, PagoDeSesion, SesionDeJoin, SesionSinRelaciones } from './dto';
 import { TableSessionsService } from './table-sessions.service';
 
 @ApiTags('table-sessions')
@@ -68,5 +69,66 @@ export class TableSessionsController {
       throw new BadRequestException('El id de la sesión tiene que ser un entero');
     }
     return this.sesiones.pagosDe(Number(id));
+  }
+
+  /**
+   * T11 (DP-127). O2, reproducido a propósito (DP-50): `@Roles` sin `RolesGuard` y sin chequeo de restaurante, así que
+   * cualquier JWT válido cobra en cualquier sesión.
+   */
+  @Post(':id/add-payment')
+  @UseGuards(JwtAuthGuard)
+  @Roles('admin', 'waiter', 'backoffice')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Cobro manual del mozo (T11, DP-127)',
+    description:
+      'amountPaid += noTipAmount y tips += amount - noTipAmount, con un payment en efectivo (UYU, sin usuario). 400 si ' +
+      'amountPaid + noTipAmount supera total. Si la sesión queda saldada, marca los pedidos como pagados y borra sus ' +
+      'solicitudes de Redis, sin evento (DP-128). Reproduce O2 a propósito: sin RolesGuard ni chequeo de restaurante.',
+  })
+  @ApiParam({ name: 'id', type: 'integer' })
+  @ApiBody({ type: CobroManualDto })
+  @ApiCreatedResponse({ type: SesionSinRelaciones })
+  @ApiResponse({ status: 400, description: 'Id o cuerpo inválidos, o el cobro supera el saldo.', type: ErrorHttp })
+  @ApiResponse({ status: 401, description: 'Sin JWT válido.', type: ErrorHttp })
+  @ApiResponse({ status: 404, description: 'La sesión no existe.', type: ErrorHttp })
+  @ApiResponse({ status: 409, description: 'La sesión está cerrada.', type: ErrorHttp })
+  cobrar(@Param('id') id: string, @Body() cuerpo: unknown): Promise<SesionSinRelaciones> {
+    return this.sesiones.cobroManual(id, cuerpo);
+  }
+
+  /** T14 (DP-129). O3, reproducido a propósito (DP-50): sin guard. */
+  @Patch('close/:id')
+  @ApiOperation({
+    summary: 'Cierra la sesión y libera la mesa (T14, DP-129)',
+    description:
+      'Sin guard (O3, a propósito). Fija closedAt, deja la mesa libre aunque tenga otra sesión activa (C13) y borra ' +
+      'las solicitudes de la sesión en Redis, sin evento (C9). Volver a cerrar reescribe closedAt.',
+  })
+  @ApiParam({ name: 'id', type: 'integer' })
+  @ApiOkResponse({ type: SesionSinRelaciones })
+  @ApiResponse({ status: 400, description: 'El id no es un entero.', type: ErrorHttp })
+  @ApiResponse({ status: 404, description: 'La sesión no existe.', type: ErrorHttp })
+  cerrar(@Param('id') id: string): Promise<SesionSinRelaciones> {
+    return this.sesiones.cerrar(id);
+  }
+
+  /** DP-130. J, sin body. */
+  @Put(':id/request-help')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Pide ayuda al mozo (DP-130)',
+    description: 'Sin body. requestingHelp pasa a true y ningún endpoint lo vuelve a false (O1). Volver a pedirlo no cambia nada.',
+  })
+  @ApiParam({ name: 'id', type: 'integer' })
+  @ApiOkResponse({ type: SesionSinRelaciones })
+  @ApiResponse({ status: 400, description: 'El id no es un entero.', type: ErrorHttp })
+  @ApiResponse({ status: 401, description: 'Sin JWT válido.', type: ErrorHttp })
+  @ApiResponse({ status: 403, description: 'El usuario no está en la sesión.', type: ErrorHttp })
+  @ApiResponse({ status: 404, description: 'La sesión no existe.', type: ErrorHttp })
+  @ApiResponse({ status: 409, description: 'La sesión está cerrada.', type: ErrorHttp })
+  pedirAyuda(@Req() peticion: { user: User }, @Param('id') id: string): Promise<SesionSinRelaciones> {
+    return this.sesiones.pedirAyuda(peticion.user, id);
   }
 }

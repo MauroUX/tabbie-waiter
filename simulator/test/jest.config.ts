@@ -10,6 +10,9 @@ const config: Config = {
   testMatch: ['<rootDir>/**/*.test.ts'],
   testPathIgnorePatterns: ['/node_modules/'],
   globalSetup: '<rootDir>/apoyo/base-recien-cargada.ts',
+  // TK-08: los archivos suponen un orden sobre la misma base (escenarios antes que ordenes, ordenes antes que
+  // restaurante-2); sin cache de tiempos, Jest ordena por tamaño. El orden está en apoyo/orden-de-archivos.js.
+  testSequencer: '<rootDir>/apoyo/orden-de-archivos.js',
   // Holgado: cada test corre el simulador como un proceso aparte contra la réplica.
   testTimeout: 120_000,
 };

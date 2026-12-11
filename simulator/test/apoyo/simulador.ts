@@ -1,6 +1,8 @@
 // Change tk-03-simulador-mesas-pedidos-y-cobros · apoyo de las pruebas del simulador: correr su línea de comandos
 // (`node $SIMULADOR_CLI <escenario> …`) como un proceso aparte, con el entorno de la prueba (hereda REPLICA_URL).
 // No cubre scenarios. No importa nada de simulator/src/ (design.md, D4).
+// TK-08 suma `entorno`: variables que se agregan (o, con `undefined`, se quitan) solo para esa corrida, como
+// JWT_OTRA_TABLET (DP-132). Sin `entorno`, la corrida hereda el entorno de la prueba igual que antes.
 import { spawn } from 'node:child_process';
 import { cliDelSimulador } from './entorno';
 
@@ -14,10 +16,21 @@ export interface ResultadoDeCorrida {
 /** Tope para una corrida: el simulador espera hasta 10 s por petición y ninguna corrida de la suite hace más de 8. */
 const TOPE_DE_CORRIDA_MS = 100_000;
 
-export function correrSimulador(argumentos: string[]): Promise<ResultadoDeCorrida> {
+export function correrSimulador(
+  argumentos: string[],
+  entorno: Record<string, string | undefined> = {},
+): Promise<ResultadoDeCorrida> {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const [nombre, valor] of Object.entries(entorno)) {
+    if (valor === undefined) {
+      delete env[nombre];
+    } else {
+      env[nombre] = valor;
+    }
+  }
   return new Promise((resolver, rechazar) => {
     const proceso = spawn('node', [cliDelSimulador(), ...argumentos], {
-      env: { ...process.env },
+      env,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';

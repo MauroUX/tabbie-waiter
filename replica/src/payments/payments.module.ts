@@ -10,6 +10,6 @@ import { PaymentsService } from './payments.service';
   imports: [TypeOrmModule.forFeature([Payment]), AuthGuardsModule, SseModule],
   controllers: [PaymentsController],
   providers: [PaymentsService],
-  exports: [TypeOrmModule],
+  exports: [TypeOrmModule, PaymentsService],
 })
 export class PaymentsModule {}

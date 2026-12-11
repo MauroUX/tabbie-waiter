@@ -30,7 +30,7 @@ async function main(): Promise<number> {
       replicaUrl: argumentos.replicaUrl,
       registro,
     };
-    const resumen = await correrEscenario(argumentos, turno);
+    const resumen = await correrEscenario(argumentos, turno, process.env);
     process.stdout.write(`${JSON.stringify(resumen)}\n`);
     return 0;
   } catch (error) {

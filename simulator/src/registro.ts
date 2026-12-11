@@ -12,7 +12,10 @@ export interface LineaDeRegistro {
   peticion: string;
   restaurantId: string;
   mesa: number;
-  comensal: { userId: number | null; guestId: string };
+  /** `null` en las líneas del mozo (cobro de otra tablet, DP-134): ahí va `mozo`. */
+  comensal: { userId: number | null; guestId: string } | null;
+  /** Solo en las líneas del mozo (DP-132, DP-134); nunca el JWT. */
+  mozo?: { userId: number | null };
   tableSessionId: number | null;
   orderId: number | null;
   requestId: string | null;

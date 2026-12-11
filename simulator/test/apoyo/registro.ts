@@ -13,6 +13,30 @@ export const PETICION = {
   pedirCobro: 'POST /payments/in-person-request',
 } as const;
 
+/**
+ * Los valores de `peticion` que suma TK-08 (ESC-4, ESC-7 y el cobro de otra tablet). Van aparte de `PETICION` para que
+ * la comprobación de TK-03 sobre su propio registro no cambie.
+ */
+export const PETICION_TK08 = {
+  pedirAyuda: 'PUT /table-sessions/:id/request-help',
+  cancelarPedido: 'PUT /orders/:id/cancel',
+  mesasActivas: 'GET /restaurants/:id/tables/active',
+  cobroManual: 'POST /table-sessions/:id/add-payment',
+  iniciarSesion: 'POST /auth/login',
+} as const;
+
+/** El método de Firebase que nombra la línea del inicio de sesión del segundo mozo (DP-132). */
+export const METODO_DE_FIREBASE = 'accounts:signInWithPassword';
+
+/**
+ * Una línea del registro leída sin suponer de quién es: las del comensal traen `comensal` y las del mozo,
+ * `comensal: null` y `mozo: {userId}` (DP-132, DP-134).
+ */
+export interface LineaConMozo extends Omit<LineaDelRegistro, 'comensal'> {
+  comensal: LineaDelRegistro['comensal'] | null;
+  mozo?: { userId: number } | null;
+}
+
 /** ISO 8601 en UTC con milisegundos. */
 export const HORA_ISO_UTC_CON_MS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
@@ -56,4 +80,9 @@ export function leerLineas(lineas: string[]): LineaDelRegistro[] {
 /** Un directorio temporal propio de la prueba, para su archivo de registro. */
 export function directorioTemporal(prefijo: string): string {
   return mkdtempSync(path.join(tmpdir(), `${prefijo}-`));
+}
+
+/** Cada línea leída como JSON, del comensal o del mozo; falla si alguna no lo es. */
+export function leerLineasConMozo(lineas: string[]): LineaConMozo[] {
+  return leerLineas(lineas) as unknown as LineaConMozo[];
 }

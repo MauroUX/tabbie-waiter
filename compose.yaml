@@ -178,12 +178,17 @@ services:
       PRUEBAS_LOCALES: ${PRUEBAS_LOCALES:-}
       FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
       SEGUNDA_CORRIDA_DESDE: ${SEGUNDA_CORRIDA_DESDE:-}
+      # DP-136: con EVIDENCIA_DIR (por ejemplo /evidencias) las pruebas de seguridad escriben su evidencia en
+      # docs/evidencias/tk-08/. Sin ella no escriben nada, como en la CI.
+      EVIDENCIA_DIR: ${EVIDENCIA_DIR:-}
     # Las contraseñas de las cuentas de prueba (solo las pruebas locales); en la CI el archivo no existe.
     env_file:
       - path: ./replica/entornos/cuentas.env
         required: false
     volumes:
       - .:/repo:ro
+      # DP-136: la única carpeta del repo con escritura; la evidencia de SEG-c1, SEG-c3 y SEG-c4 (EVIDENCIA_DIR).
+      - ./docs/evidencias:/evidencias
     depends_on:
       replica:
         condition: service_healthy
@@ -192,7 +197,7 @@ services:
 
   # Simulador de comensales (TK-03, D7). Perfil `simulador`: un escenario por corrida, contra la réplica ya cargada.
   #   docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-1 --mesa 1
-  # Los argumentos son los del escenario (esc-1, esc-2 o esc-5); el registro del turno queda en simulator/registros/.
+  # Los argumentos son los del escenario (esc-1, esc-2, esc-4, esc-5, esc-7 o cobro-otra-tablet); el registro del turno queda en simulator/registros/.
   # No necesita variables de la base ni de Redis: habla con la réplica solo por HTTP.
   simulador:
     profiles: ["simulador"]
@@ -201,6 +206,13 @@ services:
       target: runtime
     environment:
       REPLICA_URL: http://replica:3000
+      # DP-132: el segundo mozo del cobro de otra tablet. JWT_OTRA_TABLET, o Firebase con la API key y la contraseña
+      # (CONTRASENA_MOZO2_R1, de cuentas.env). Si falta una, el escenario termina con error y la nombra.
+      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
+      JWT_OTRA_TABLET: ${JWT_OTRA_TABLET:-}
+    env_file:
+      - path: ./replica/entornos/cuentas.env
+        required: false
     # En Linux, HOST_UID y HOST_GID (`id -u`, `id -g`) hacen que el registro no quede de root; sin ellos usa root,
     # como `openapi`, porque Docker Desktop en Windows no deja escribir en la carpeta montada a otro usuario.
     user: "${HOST_UID:-0}:${HOST_GID:-0}"
@@ -226,6 +238,12 @@ services:
       SIMULADOR_CLI: /simulador/dist/cli.js
       REPO_PATH: /repo
       OPENAPI_PATH: /repo/docs/api/openapi.yaml
+      # Solo la prueba local del segundo mozo (PRUEBAS_LOCALES=1, local.env, DP-43): Firebase REST.
+      PRUEBAS_LOCALES: ${PRUEBAS_LOCALES:-}
+      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
+    env_file:
+      - path: ./replica/entornos/cuentas.env
+        required: false
     volumes:
       - .:/repo:ro
     depends_on:
