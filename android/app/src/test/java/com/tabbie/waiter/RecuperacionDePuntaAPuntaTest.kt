@@ -35,7 +35,7 @@ import org.junit.Test
 
 class RecuperacionDePuntaAPuntaTest {
     private val cortes = ReplicaConCortes()
-    private var servidor = MockWebServer()
+    private lateinit var servidor: MockWebServer
     private val sesionEnMemoria = SesionEnMemoria()
     private val registro = RegistroEnLista()
     private val jwt = DatosDePrueba.jwt(exp = DatosDePrueba.VENCE)
@@ -53,8 +53,7 @@ class RecuperacionDePuntaAPuntaTest {
             DatosDePrueba.solicitud("sol-1", numeroDeMesa = 1, sesionId = 11) + "," +
             "{\"userName\":\"Comensal Inventado Ilegible\",\"email\":\"$emailIlegible\"}]"
         cortes.replica.cobros = "[${DatosDePrueba.cobroDeT07(id = 1, sesionId = 11)}]"
-        servidor.dispatcher = cortes
-        servidor.start()
+        servidor = cortes.levantar()
         sesionEnMemoria.guardar(DatosDePrueba.sesion())
         val urlBase = servidor.url("/").toString()
         val api = ClienteHttp.crearRetrofit(urlBase, sesionEnMemoria).create(ApiTabbie::class.java)
