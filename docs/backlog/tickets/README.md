@@ -399,6 +399,26 @@ Fuente: decisión del humano sobre el prompt del E2E y su plan.
 
   Afecta a TK-09, TK-11 y TK-12.
 
+## Decisiones tomadas en TK-05 (2026-12-10)
+
+Fuente: decisión del humano sobre el change y el plan de `tk-05-eventos-y-consulta-periodica`.
+
+- **DP-108 · El stream, sin tope de espera:** la conexión de eventos usa el cliente de DP-27 derivado con `newBuilder()`, con `callTimeout` y `readTimeout` en 0. No tiene heartbeat, así que el silencio no es un error, y con los 10 s del cliente base se cortaría sola. Comparte el despachador, las conexiones, el JWT y la falta de reintentos: no es otro cliente armado aparte. Conserva 10 s para conectarse.
+- **DP-109 · El estado vive en los repositorios:** `RepositorioDeSalon` y `RepositorioDeCobros` son únicos en la app y exponen su estado. `Sincronizacion` observa la sesión: cuando la hay, abre los eventos y arranca las consultas; cuando se va o cambia, los corta y vacía el estado. Los ViewModels solo leen, así el contador de "Órdenes" anda con otra pantalla a la vista. Afecta a TK-09 y TK-14.
+- **DP-110 · Una consulta a la vez por tipo, y el evento gana:**
+  - Un evento que llega durante una consulta periódica la cancela y saca otra, con origen "evento". Si la que está en curso ya la pidió otro evento, termina y sale una más.
+  - Un evento de solicitud cambia el estado en el momento, y ninguna T06 que salió antes lo pisa.
+  - Si la consulta periódica trae el pedido antes que su evento, el origen es "consulta".
+- **DP-111 · Lo que falla, hasta TK-06:** una consulta que falla conserva lo que había y espera a la siguiente; si todavía no había datos, la pantalla muestra el error o "sin conexión" y se recupera sola en la próxima. La conexión de eventos que se cae o es rechazada se anota y no se reabre. Afecta a TK-06.
+- **DP-112 · T07 va de a una mesa por vez:** OkHttp admite 5 peticiones a la vez por host y la conexión de eventos ocupa una. Con seis mesas en paralelo, T05 esperaría en la cola hasta vencer sus 4 s: un corte falso.
+- **DP-113 · Cómo se miden WS-c2 y WS-c3:**
+  - Se comparan los relojes del emulador, de la máquina y del contenedor antes y después de cada repetición. La demora se corrige con esa diferencia y se le suma el margen de la comparación: lo que no se sabe cuenta en contra.
+  - `MantenerAbiertaTest` inicia sesión y deja la app abierta; `android/scripts/medir-eventos.sh` corre los escenarios de a uno, con una pausa variable, y `cruzar-eventos.sh` cruza los dos registros por el ID.
+  - El reloj de Docker Desktop se adelanta y se corrige de golpe cada unos 30 s: el script espera a esa corrección antes de cada repetición, y una que la agarra en medio no vale.
+  - Una repetición que pasa de 2 s o que no llegó por evento hace fallar la tanda. No se descarta ninguna.
+  - Va en el paquete `com.tabbie.waiter.medicion`, que `pruebas-en-dispositivo.sh` excluye cuando corre todas las pruebas.
+- **DP-114 · La app guarda 4 s como máximo una conexión sin uso:** la réplica (Node) cierra a los 5 s la que no se usa, y OkHttp la guardaba 5 minutos. Con una consulta cada 5 s, a veces reusaba una recién cerrada y la consulta fallaba como si hubiera un corte, porque el cliente no reintenta (DP-27). Lo encontró la primera tanda de la medición. Afecta a TK-06: cada una de esas fallas podía mostrar el aviso de que no hay conexión.
+
 ## Decisiones pendientes
 
 Ninguna. Las que quedaban se cerraron con DP-36 a DP-44.
