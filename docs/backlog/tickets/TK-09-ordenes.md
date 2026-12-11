@@ -83,5 +83,5 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 ## Riesgos y decisiones
 
 - **Componentes, Salón:** la réplica "Descarta los pedidos `pending` y mantiene los `canceled`" en T05 ([componentes.md](../../architecture/componentes.md), sección 2). La app tiene que descartar los `canceled`.
-- **RNF-2:** HU-02.h1 y HU-02.h8 dependen del intervalo de la consulta periódica de las mesas: 5 s, con el sondeo del Monitor de conexión (DP-25). Con WS-c4 en la ampliación, HU-02.h1 es además la que comprueba la consulta periódica en el lote 1 ([walking-skeleton.md](../../architecture/walking-skeleton.md), sección 5).
+- **RNF-2:** HU-02.h1 y HU-02.h8 dependen del intervalo de la consulta periódica de las mesas: 1 s (DP-115; antes, 5 s), con el sondeo del Monitor de conexión (DP-25). Con WS-c4 en la ampliación, HU-02.h1 es además la que comprueba la consulta periódica en el lote 1 ([walking-skeleton.md](../../architecture/walking-skeleton.md), sección 5).
 - **Decidido (DP-30):** "Órdenes" va antes que el resto de HU-01, así la primera pantalla con diseño llega antes.
