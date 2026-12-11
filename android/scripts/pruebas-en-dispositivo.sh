@@ -7,7 +7,8 @@
 # muestra; en Windows, si la terminal no la ve, se toma de las variables de usuario.
 #
 # Sin clase corre todas las pruebas, menos las del paquete com.tabbie.waiter.e2e: el E2E necesita sus propios datos
-# y lo corre android/scripts/e2e.sh (DP-107).
+# y lo corre android/scripts/e2e.sh (DP-107). Tampoco corre com.tabbie.waiter.medicion, que deja la app abierta para
+# android/scripts/medir-eventos.sh (DP-113).
 #
 # Uso, desde la raíz del repo o desde android/:
 #   bash android/scripts/pruebas-en-dispositivo.sh <local|demo|tabbie> [clase de prueba] [-- <argumentos de Gradle>]
@@ -74,7 +75,7 @@ argumentos="-e emailMozo $(comillas "$email") -e contrasenaMozo $(comillas "$con
 if [ -n "$clase" ]; then
   argumentos="$argumentos -e class $(comillas "$clase")"
 else
-  argumentos="$argumentos -e notPackage com.tabbie.waiter.e2e"
+  argumentos="$argumentos -e notPackage com.tabbie.waiter.e2e,com.tabbie.waiter.medicion"
 fi
 # -r: un código por prueba, para distinguir la que pasó de la que se salteó. El resumen "OK (N tests)" cuenta las dos.
 salida=$(adb shell "am instrument -w -r $argumentos com.tabbie.waiter.test/androidx.test.runner.AndroidJUnitRunner" 2>&1)
