@@ -2,7 +2,7 @@
 
 ## Purpose
 
-La base de la app del mozo: arranca contra la réplica en una de sus tres variantes, inicia sesión con la cuenta de prueba del mozo (Firebase y canje en T01), consulta las mesas activas de su restaurante (T05) con un solo cliente HTTP sin reintentos, habla solo por HTTPS fuera de la réplica local y anota cada cambio de su estado en un registro de diagnóstico sin datos sensibles.
+La base de la app del mozo: arranca contra la réplica en una de sus tres variantes, inicia sesión con la cuenta de prueba del mozo (Firebase y canje en T01), mantiene al día las mesas activas (T05), las solicitudes de cobro (T06) y los cobros (T07) de su restaurante con los eventos y la consulta periódica, con un solo cliente HTTP sin reintentos, habla solo por HTTPS fuera de la réplica local y anota cada cambio de su estado en un registro de diagnóstico sin datos sensibles.
 
 ## Requirements
 
@@ -29,11 +29,11 @@ Criterio heredado, copiado tal cual de [seguridad.md](../../../docs/architecture
 - **AND**, con una compilación de la variante de réplica local, una petición del cliente HTTP de la app a una URL `http://` de un host que no es la máquina de desarrollo se bloquea antes de abrir la conexión, mientras que la misma petición hacia la máquina de desarrollo no se bloquea
 - Se prueba en el dispositivo (emulador). La parte de la demo necesita la configuración local de Firebase y la cuenta de prueba, así que no corre en la CI (DP-43); su evidencia va en el PR.
 
-### Requirement: WS-c1 · La app arranca contra la réplica (en parte)
+### Requirement: WS-c1 · La app arranca contra la réplica
 
-La app SHALL iniciar sesión con email y contraseña en Firebase (T19) y canjear el ID token por el JWT de la réplica en T01, sin `Authorization` en el canje. SHALL guardar en memoria el JWT, su vencimiento, el `restaurantId` y el rol, y SHALL usar ese `restaurantId` en la consulta de T05, con `Authorization: Bearer <JWT>` (PA-2). SHALL mostrar las mesas activas que devuelve T05 en una lista sin diseño, sin pasar a la pantalla los emails ni las credenciales de cobro que trae la respuesta (O4). El registro de diagnóstico SHALL anotar la sesión iniciada y la primera consulta de mesas, con la hora, qué cambió y de dónde vino, y MUST NOT anotar nada de lo que excluye PA-6.
+La app SHALL iniciar sesión con email y contraseña en Firebase (T19) y canjear el ID token por el JWT de la réplica en T01, sin `Authorization` en el canje. SHALL guardar en memoria el JWT, su vencimiento, el `restaurantId` y el rol, y SHALL usar ese `restaurantId` en las consultas, con `Authorization: Bearer <JWT>` (PA-2). Con la sesión iniciada, SHALL abrir una sola conexión a `/sse/waiters`, con el JWT en el encabezado `Authorization` y nunca en la URL (0008), y SHALL consultar las mesas (T05), las solicitudes de cobro (T06) y los cobros de cada mesa activa (T07): T05 cada 5 s, T06 y T07 cada 15 s (DP-25). SHALL mostrar las mesas activas que devuelve T05 en una lista sin diseño, sin pasar a la pantalla los emails ni las credenciales de cobro que trae la respuesta (O4). El registro de diagnóstico SHALL anotar la sesión iniciada, la conexión de eventos abierta, con la respuesta de la réplica y el vencimiento del JWT, y la primera consulta de mesas, de solicitudes y de cobros, con la hora, qué cambió y de dónde vino, y MUST NOT anotar nada de lo que excluye PA-6.
 
-Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08). **En parte:** este cambio prueba el inicio de sesión, la lista sin diseño con las mesas de T05 y la primera consulta de mesas en el registro (ticket TK-04). La conexión de eventos y la primera consulta de solicitudes y cobros son de TK-05, que completa el criterio.
+Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
 
 > **WS-c1 · La app arranca contra la réplica** (0002, 0004, 0006; HU-01 y HU-02, lo mínimo)
 >
@@ -49,6 +49,56 @@ Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../docs/archi
 - **WHEN** la app arranca e inicia sesión con la cuenta de prueba del primer mozo del restaurante 1
 - **THEN** la app muestra en su lista sin diseño exactamente las dos mesas que devuelve la réplica para el restaurante 1, la 1 y la 2
 - **AND** el registro de diagnóstico anota la sesión iniciada y la primera consulta de mesas, con la hora, el origen (la consulta) y la cantidad de mesas (2)
+- **AND** el registro de diagnóstico anota una sola conexión de eventos abierta, con la respuesta 200 de `GET /sse/waiters` y el vencimiento del JWT con que se abrió
+- **AND** el registro de diagnóstico anota la primera consulta de solicitudes (0) y la primera de cobros, de las dos mesas (0 cada una), con el origen (la consulta)
 - **AND** el Logcat del proceso de la app no contiene la contraseña ni el texto `token=`
 - **AND** el email del mozo no aparece en el registro de diagnóstico ni en lo que escribe la app en Logcat. Las líneas del SDK de Firebase (etiquetas que empiezan por `Firebase`) quedan fuera de esta comprobación: el SDK escribe el email al iniciar sesión y la app no lo controla (DP-96)
 - Se prueba en el dispositivo (emulador), contra la réplica local. Necesita Firebase, así que no corre en la CI (DP-43); su evidencia, con la captura a 1280×800, va en el PR.
+
+### Requirement: WS-c2 · Un pedido confirmado llega por evento
+
+Ante `order-confirmed-notification` (T16), la app SHALL consultar las mesas (T05) en el momento, sin esperar a la consulta periódica, y SHALL tener el pedido confirmado en su estado en 2 s o menos desde que el comensal lo confirmó (RNF-1). El evento se lee en dos pasos, `data` y después `data.body` (DP-78). Si no se puede leer, la conexión MUST seguir abierta y la app SHALL consultar las mesas igual (RF-12). Una consulta que salió antes del evento MUST NOT pisar lo que trajo la que salió después. El registro de diagnóstico SHALL anotar cada pedido confirmado que entra al estado, con su ID, su mesa y su origen (un evento o la consulta periódica).
+
+Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
+
+> **WS-c2 · Un pedido confirmado llega por evento** (RNF-1, 0006)
+>
+> - **Dado** que la app inició sesión y hay comunicación
+> - **Cuando** el simulador confirma un pedido en una mesa del restaurante 1 (ESC-2)
+> - **Entonces** el pedido está en el estado de la app en 2 s o menos desde que el simulador mandó la confirmación
+> - **Y** el registro indica que llegó por un evento, no por la consulta periódica
+> - Se repite 20 veces.
+
+#### Scenario: WS-c2 · El pedido que confirma ESC-2 llega por evento en 2 s o menos, 20 de 20 veces
+
+- **GIVEN** la app de la variante de réplica local abierta en el emulador, con la sesión del primer mozo del restaurante 1 y la conexión de eventos abierta
+- **WHEN** el simulador corre ESC-2 en una mesa ocupada del restaurante 1 (`esc-2 --mesa 1`), que manda `PUT /orders/:id/confirm`
+- **THEN** el registro de diagnóstico anota ese pedido, por su ID, en el estado de la app, y entre la hora en que el simulador mandó la confirmación (registro del turno) y esa anotación pasaron 2 s o menos, ya considerada la diferencia entre los relojes
+- **AND** la anotación dice que llegó por un evento
+- **AND** se repite 20 veces, separadas en el tiempo, y pasa solo si las 20 cumplen: no se promedia ni se descarta ninguna
+- Se prueba en el dispositivo (emulador), contra la réplica local y con el simulador; no corre en la CI (DP-43). La tabla de cada repetición y los registros quedan en `docs/evidencias/tk-05/`.
+
+### Requirement: WS-c3 · Una solicitud de cobro presencial llega por evento
+
+Ante `in-person-payment-request` (T17), la app SHALL agregar la solicitud a su estado sin esperar a la consulta periódica, en 2 s o menos desde que el comensal la pidió (RNF-1), y ante `in-person-payment-request-deleted` SHALL quitarla (RF-22). Si uno de los dos no se puede leer, la conexión MUST seguir abierta, la app MUST NOT mostrar nada de ese evento y SHALL volver a consultar las solicitudes (DP-29). Una consulta que salió antes del evento MUST NOT deshacer lo que cambió el evento. El registro de diagnóstico SHALL anotar cada solicitud que entra al estado o sale de él, con su ID, su mesa y su origen, y MUST NOT anotar el nombre del comensal, tampoco con un evento que no se puede leer (PA-6, DP-84).
+
+La réplica no emite `in-person-payment-request-deleted` hasta TK-13, así que en este cambio ese evento se prueba solo con MockWebServer.
+
+Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
+
+> **WS-c3 · Una solicitud de cobro presencial llega por evento** (RNF-1, 0006)
+>
+> - **Dado** que la app inició sesión y hay comunicación
+> - **Cuando** el simulador pide un cobro presencial en una mesa del restaurante 1 (ESC-5)
+> - **Entonces** la solicitud está en el estado de la app en 2 s o menos desde que el simulador la pidió
+> - **Y** el registro indica que llegó por un evento
+> - Se repite 20 veces.
+
+#### Scenario: WS-c3 · La solicitud que pide ESC-5 llega por evento en 2 s o menos, 20 de 20 veces
+
+- **GIVEN** la app de la variante de réplica local abierta en el emulador, con la sesión del primer mozo del restaurante 1 y la conexión de eventos abierta
+- **WHEN** el simulador corre ESC-5 en una mesa ocupada del restaurante 1 (`esc-5 --mesa 1 --monto <n>`), que manda `POST /payments/in-person-request`
+- **THEN** el registro de diagnóstico anota esa solicitud, por su ID, en el estado de la app, y entre la hora en que el simulador la pidió (registro del turno) y esa anotación pasaron 2 s o menos, ya considerada la diferencia entre los relojes
+- **AND** la anotación dice que llegó por un evento
+- **AND** se repite 20 veces, separadas en el tiempo, y pasa solo si las 20 cumplen: no se promedia ni se descarta ninguna
+- Se prueba en el dispositivo (emulador), contra la réplica local y con el simulador; no corre en la CI (DP-43). La tabla de cada repetición y los registros quedan en `docs/evidencias/tk-05/`.
