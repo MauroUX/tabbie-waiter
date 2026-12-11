@@ -1,0 +1,170 @@
+2026-12-10T23:54:33.467360Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-11T15:54:33Z
+2026-12-10T23:54:33.485904Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-11T15:54:33Z
+2026-12-10T23:54:33.558964Z solicitudes actualizadas origen=consulta cantidad=20
+2026-12-10T23:54:33.559289Z solicitud agregada origen=consulta solicitud=c3bcef17-a40d-477a-a2fd-a09353cc1d63 mesa=1 sesion=1
+2026-12-10T23:54:33.559378Z solicitud agregada origen=consulta solicitud=aa439806-3ab8-4d77-ba70-59e91eedf2aa mesa=1 sesion=1
+2026-12-10T23:54:33.559420Z solicitud agregada origen=consulta solicitud=0000e1a9-1d36-4b70-ab6f-22f597c94e42 mesa=1 sesion=1
+2026-12-10T23:54:33.559622Z solicitud agregada origen=consulta solicitud=d3788d22-5020-4b3e-8cb6-34d430082500 mesa=1 sesion=1
+2026-12-10T23:54:33.560093Z solicitud agregada origen=consulta solicitud=a43c44cb-fd00-455f-a580-61b385cb6b46 mesa=1 sesion=1
+2026-12-10T23:54:33.565511Z solicitud agregada origen=consulta solicitud=bc2f92c3-0f8c-45e2-a446-5413d8338227 mesa=1 sesion=1
+2026-12-10T23:54:33.565947Z solicitud agregada origen=consulta solicitud=8a45b766-345e-4c24-a23c-c998b9cf04f5 mesa=1 sesion=1
+2026-12-10T23:54:33.566089Z solicitud agregada origen=consulta solicitud=4a206e94-0ede-42b9-a8a0-0a5741b8bca7 mesa=1 sesion=1
+2026-12-10T23:54:33.566448Z solicitud agregada origen=consulta solicitud=bd48ae59-e064-4c8d-9bc5-17fcd3948770 mesa=1 sesion=1
+2026-12-10T23:54:33.566741Z solicitud agregada origen=consulta solicitud=4e22c7a3-5cab-4bb5-8a01-aff3022ebc5f mesa=1 sesion=1
+2026-12-10T23:54:33.566837Z solicitud agregada origen=consulta solicitud=c4757570-4235-4234-9b8d-6dbde37b4811 mesa=1 sesion=1
+2026-12-10T23:54:33.567278Z solicitud agregada origen=consulta solicitud=405d2a63-472b-4625-8523-21f01d5427eb mesa=1 sesion=1
+2026-12-10T23:54:33.567670Z solicitud agregada origen=consulta solicitud=9dd0dfdd-efdf-4db8-87ec-c4c66a1dc112 mesa=1 sesion=1
+2026-12-10T23:54:33.567760Z solicitud agregada origen=consulta solicitud=17190654-930e-4b52-b1dd-9a0ee46e927c mesa=1 sesion=1
+2026-12-10T23:54:33.567977Z solicitud agregada origen=consulta solicitud=8c1b525c-c451-4c23-acaf-f901404f8cfb mesa=1 sesion=1
+2026-12-10T23:54:33.568047Z solicitud agregada origen=consulta solicitud=aa6ab41e-7072-4494-b432-b86567ce242d mesa=1 sesion=1
+2026-12-10T23:54:33.568120Z solicitud agregada origen=consulta solicitud=19ee97a0-5935-4978-b2fd-11ee55c3716e mesa=1 sesion=1
+2026-12-10T23:54:33.568156Z solicitud agregada origen=consulta solicitud=1fdd47df-dd0a-4a67-ab23-d68c604693f7 mesa=1 sesion=1
+2026-12-10T23:54:33.568222Z solicitud agregada origen=consulta solicitud=0a46c960-4c47-4bb1-8c08-92affe2278c0 mesa=1 sesion=1
+2026-12-10T23:54:33.568293Z solicitud agregada origen=consulta solicitud=7389ffd5-2dee-418e-82ee-5f73a9679759 mesa=1 sesion=1
+2026-12-10T23:54:33.590563Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T23:54:33.590823Z pedido confirmado origen=consulta pedido=1 mesa=1 sesion=1
+2026-12-10T23:54:33.590924Z pedido confirmado origen=consulta pedido=2 mesa=1 sesion=1
+2026-12-10T23:54:33.590962Z pedido confirmado origen=consulta pedido=3 mesa=1 sesion=1
+2026-12-10T23:54:33.590994Z pedido confirmado origen=consulta pedido=4 mesa=1 sesion=1
+2026-12-10T23:54:33.591062Z pedido confirmado origen=consulta pedido=5 mesa=1 sesion=1
+2026-12-10T23:54:33.591135Z pedido confirmado origen=consulta pedido=6 mesa=1 sesion=1
+2026-12-10T23:54:33.591177Z pedido confirmado origen=consulta pedido=7 mesa=1 sesion=1
+2026-12-10T23:54:33.591626Z pedido confirmado origen=consulta pedido=8 mesa=1 sesion=1
+2026-12-10T23:54:33.591873Z pedido confirmado origen=consulta pedido=9 mesa=1 sesion=1
+2026-12-10T23:54:33.591907Z pedido confirmado origen=consulta pedido=10 mesa=1 sesion=1
+2026-12-10T23:54:33.591973Z pedido confirmado origen=consulta pedido=11 mesa=1 sesion=1
+2026-12-10T23:54:33.592004Z pedido confirmado origen=consulta pedido=12 mesa=1 sesion=1
+2026-12-10T23:54:33.592076Z pedido confirmado origen=consulta pedido=13 mesa=1 sesion=1
+2026-12-10T23:54:33.592108Z pedido confirmado origen=consulta pedido=14 mesa=1 sesion=1
+2026-12-10T23:54:33.592142Z pedido confirmado origen=consulta pedido=15 mesa=1 sesion=1
+2026-12-10T23:54:33.592173Z pedido confirmado origen=consulta pedido=16 mesa=1 sesion=1
+2026-12-10T23:54:33.592305Z pedido confirmado origen=consulta pedido=17 mesa=1 sesion=1
+2026-12-10T23:54:33.592356Z pedido confirmado origen=consulta pedido=18 mesa=1 sesion=1
+2026-12-10T23:54:33.592682Z pedido confirmado origen=consulta pedido=19 mesa=1 sesion=1
+2026-12-10T23:54:33.592883Z pedido confirmado origen=consulta pedido=20 mesa=1 sesion=1
+2026-12-10T23:54:33.626161Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-10T23:54:33.639646Z cobros actualizados origen=consulta sesion=2 cantidad=0
+2026-12-10T23:54:36.750505Z evento de pedido recibido origen=evento pedido=21 mesa=1 sesion=1
+2026-12-10T23:54:36.798568Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:54:36.798786Z pedido confirmado origen=evento pedido=21 mesa=1 sesion=1
+2026-12-10T23:54:46.760976Z evento de pedido recibido origen=evento pedido=22 mesa=1 sesion=1
+2026-12-10T23:54:47.288262Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:54:47.288481Z pedido confirmado origen=evento pedido=22 mesa=1 sesion=1
+2026-12-10T23:54:59.278491Z evento de pedido recibido origen=evento pedido=23 mesa=1 sesion=1
+2026-12-10T23:54:59.310291Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:54:59.310472Z pedido confirmado origen=evento pedido=23 mesa=1 sesion=1
+2026-12-10T23:55:09.268345Z evento de pedido recibido origen=evento pedido=24 mesa=1 sesion=1
+2026-12-10T23:55:09.788690Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:55:09.788812Z pedido confirmado origen=evento pedido=24 mesa=1 sesion=1
+2026-12-10T23:55:20.641764Z evento de pedido recibido origen=evento pedido=25 mesa=1 sesion=1
+2026-12-10T23:55:20.666623Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:55:20.666834Z pedido confirmado origen=evento pedido=25 mesa=1 sesion=1
+2026-12-10T23:55:28.698349Z evento de pedido recibido origen=evento pedido=26 mesa=1 sesion=1
+2026-12-10T23:55:28.731984Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:55:28.732316Z pedido confirmado origen=evento pedido=26 mesa=1 sesion=1
+2026-12-10T23:55:37.435985Z evento de pedido recibido origen=evento pedido=27 mesa=1 sesion=1
+2026-12-10T23:55:37.473191Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:55:37.473396Z pedido confirmado origen=evento pedido=27 mesa=1 sesion=1
+2026-12-10T23:55:49.718635Z evento de pedido recibido origen=evento pedido=28 mesa=1 sesion=1
+2026-12-10T23:55:49.743885Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:55:49.744095Z pedido confirmado origen=evento pedido=28 mesa=1 sesion=1
+2026-12-10T23:55:58.880504Z evento de pedido recibido origen=evento pedido=29 mesa=1 sesion=1
+2026-12-10T23:55:58.913401Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:55:58.913583Z pedido confirmado origen=evento pedido=29 mesa=1 sesion=1
+2026-12-10T23:56:11.695354Z evento de pedido recibido origen=evento pedido=30 mesa=1 sesion=1
+2026-12-10T23:56:11.722121Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:56:11.722269Z pedido confirmado origen=evento pedido=30 mesa=1 sesion=1
+2026-12-10T23:56:18.513938Z solicitudes actualizadas origen=consulta cantidad=19
+2026-12-10T23:56:18.514313Z solicitud quitada origen=consulta solicitud=8c1b525c-c451-4c23-acaf-f901404f8cfb mesa=1 sesion=1
+2026-12-10T23:56:22.573413Z evento de pedido recibido origen=evento pedido=31 mesa=1 sesion=1
+2026-12-10T23:56:22.602542Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:56:22.602704Z pedido confirmado origen=evento pedido=31 mesa=1 sesion=1
+2026-12-10T23:56:33.450198Z evento de pedido recibido origen=evento pedido=32 mesa=1 sesion=1
+2026-12-10T23:56:33.474738Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:56:33.474907Z pedido confirmado origen=evento pedido=32 mesa=1 sesion=1
+2026-12-10T23:56:33.514121Z solicitudes actualizadas origen=consulta cantidad=18
+2026-12-10T23:56:33.514251Z solicitud quitada origen=consulta solicitud=bc2f92c3-0f8c-45e2-a446-5413d8338227 mesa=1 sesion=1
+2026-12-10T23:56:41.253184Z evento de pedido recibido origen=evento pedido=33 mesa=1 sesion=1
+2026-12-10T23:56:41.281696Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:56:41.281843Z pedido confirmado origen=evento pedido=33 mesa=1 sesion=1
+2026-12-10T23:56:50.405552Z evento de pedido recibido origen=evento pedido=34 mesa=1 sesion=1
+2026-12-10T23:56:50.434147Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:56:50.434322Z pedido confirmado origen=evento pedido=34 mesa=1 sesion=1
+2026-12-10T23:57:01.226887Z evento de pedido recibido origen=evento pedido=35 mesa=1 sesion=1
+2026-12-10T23:57:01.252402Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:57:01.252565Z pedido confirmado origen=evento pedido=35 mesa=1 sesion=1
+2026-12-10T23:57:03.522441Z solicitudes actualizadas origen=consulta cantidad=16
+2026-12-10T23:57:03.522661Z solicitud quitada origen=consulta solicitud=8a45b766-345e-4c24-a23c-c998b9cf04f5 mesa=1 sesion=1
+2026-12-10T23:57:03.522890Z solicitud quitada origen=consulta solicitud=aa6ab41e-7072-4494-b432-b86567ce242d mesa=1 sesion=1
+2026-12-10T23:57:15.123650Z evento de pedido recibido origen=evento pedido=36 mesa=1 sesion=1
+2026-12-10T23:57:15.155773Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:57:15.156027Z pedido confirmado origen=evento pedido=36 mesa=1 sesion=1
+2026-12-10T23:57:28.539353Z evento de pedido recibido origen=evento pedido=37 mesa=1 sesion=1
+2026-12-10T23:57:28.569645Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:57:28.569818Z pedido confirmado origen=evento pedido=37 mesa=1 sesion=1
+2026-12-10T23:57:33.550749Z solicitudes actualizadas origen=consulta cantidad=15
+2026-12-10T23:57:33.551003Z solicitud quitada origen=consulta solicitud=4e22c7a3-5cab-4bb5-8a01-aff3022ebc5f mesa=1 sesion=1
+2026-12-10T23:57:37.316305Z evento de pedido recibido origen=evento pedido=38 mesa=1 sesion=1
+2026-12-10T23:57:37.345708Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:57:37.345862Z pedido confirmado origen=evento pedido=38 mesa=1 sesion=1
+2026-12-10T23:57:46.397064Z evento de pedido recibido origen=evento pedido=39 mesa=1 sesion=1
+2026-12-10T23:57:46.434186Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:57:46.434400Z pedido confirmado origen=evento pedido=39 mesa=1 sesion=1
+2026-12-10T23:57:48.531340Z solicitudes actualizadas origen=consulta cantidad=14
+2026-12-10T23:57:48.531496Z solicitud quitada origen=consulta solicitud=7389ffd5-2dee-418e-82ee-5f73a9679759 mesa=1 sesion=1
+2026-12-10T23:57:54.546198Z evento de pedido recibido origen=evento pedido=40 mesa=1 sesion=1
+2026-12-10T23:57:54.578158Z mesas actualizadas origen=evento cantidad=2 sesiones=[1,2]
+2026-12-10T23:57:54.578395Z pedido confirmado origen=evento pedido=40 mesa=1 sesion=1
+2026-12-10T23:58:03.313971Z solicitud agregada origen=evento solicitud=599cb636-45b5-4284-a435-44f67ca5f780 mesa=1 sesion=1
+2026-12-10T23:58:03.326435Z solicitudes actualizadas origen=evento cantidad=15
+2026-12-10T23:58:12.218594Z solicitud agregada origen=evento solicitud=aa4eb29b-492f-4415-9e54-39e6afbcf94f mesa=1 sesion=1
+2026-12-10T23:58:12.233211Z solicitudes actualizadas origen=evento cantidad=15
+2026-12-10T23:58:12.233372Z solicitud quitada origen=evento solicitud=1fdd47df-dd0a-4a67-ab23-d68c604693f7 mesa=1 sesion=1
+2026-12-10T23:58:25.227994Z solicitud agregada origen=evento solicitud=708d3060-f89a-450c-bb3e-ef9f4ed890d8 mesa=1 sesion=1
+2026-12-10T23:58:25.241385Z solicitudes actualizadas origen=evento cantidad=15
+2026-12-10T23:58:25.241601Z solicitud quitada origen=evento solicitud=0a46c960-4c47-4bb1-8c08-92affe2278c0 mesa=1 sesion=1
+2026-12-10T23:58:38.550702Z solicitud agregada origen=evento solicitud=a877a41f-74f2-4941-9f32-85053d528dcd mesa=1 sesion=1
+2026-12-10T23:58:38.567582Z solicitudes actualizadas origen=evento cantidad=15
+2026-12-10T23:58:38.567820Z solicitud quitada origen=evento solicitud=bd48ae59-e064-4c8d-9bc5-17fcd3948770 mesa=1 sesion=1
+2026-12-10T23:58:47.414085Z solicitud agregada origen=evento solicitud=cbdb4f5d-ea96-4712-9be7-7ba0065536ee mesa=1 sesion=1
+2026-12-10T23:58:47.431663Z solicitudes actualizadas origen=evento cantidad=16
+2026-12-10T23:59:01.669742Z solicitud agregada origen=evento solicitud=da38af8a-de72-4cc8-9fde-a13e7b8d9bca mesa=1 sesion=1
+2026-12-10T23:59:01.683423Z solicitudes actualizadas origen=evento cantidad=16
+2026-12-10T23:59:01.683634Z solicitud quitada origen=evento solicitud=d3788d22-5020-4b3e-8cb6-34d430082500 mesa=1 sesion=1
+2026-12-10T23:59:13.381958Z solicitud agregada origen=evento solicitud=224a0e36-3f9c-47dd-b01a-a36a9b19b723 mesa=1 sesion=1
+2026-12-10T23:59:28.402370Z solicitudes actualizadas origen=consulta cantidad=16
+2026-12-10T23:59:28.402847Z solicitud quitada origen=consulta solicitud=aa439806-3ab8-4d77-ba70-59e91eedf2aa mesa=1 sesion=1
+2026-12-10T23:59:28.552921Z solicitud agregada origen=evento solicitud=f4c12008-e25c-4d89-b2cf-287157190688 mesa=1 sesion=1
+2026-12-10T23:59:28.567525Z solicitudes actualizadas origen=evento cantidad=17
+2026-12-10T23:59:42.526254Z solicitud agregada origen=evento solicitud=da8144af-7ec7-492d-98ef-6782b38bd68f mesa=1 sesion=1
+2026-12-10T23:59:42.540731Z solicitudes actualizadas origen=evento cantidad=17
+2026-12-10T23:59:42.540906Z solicitud quitada origen=evento solicitud=a43c44cb-fd00-455f-a580-61b385cb6b46 mesa=1 sesion=1
+2026-12-10T23:59:54.349984Z solicitud agregada origen=evento solicitud=967a8a9e-a0e3-4a7f-8813-dcd23f43b586 mesa=1 sesion=1
+2026-12-10T23:59:54.651746Z solicitudes actualizadas origen=evento cantidad=18
+2026-12-11T00:00:04.139927Z solicitud agregada origen=evento solicitud=d628d3f3-b41c-4d63-b149-eeb1a495c756 mesa=1 sesion=1
+2026-12-11T00:00:04.153190Z solicitudes actualizadas origen=evento cantidad=18
+2026-12-11T00:00:04.153339Z solicitud quitada origen=evento solicitud=17190654-930e-4b52-b1dd-9a0ee46e927c mesa=1 sesion=1
+2026-12-11T00:00:19.292426Z solicitud agregada origen=evento solicitud=a8dad94e-e66e-4b9f-aa0c-6c47612ff50c mesa=1 sesion=1
+2026-12-11T00:00:19.306825Z solicitudes actualizadas origen=evento cantidad=19
+2026-12-11T00:00:28.690982Z solicitud agregada origen=evento solicitud=69c93689-074e-419c-aec0-6c0910b75dc9 mesa=1 sesion=1
+2026-12-11T00:00:28.706361Z solicitudes actualizadas origen=evento cantidad=19
+2026-12-11T00:00:28.706619Z solicitud quitada origen=evento solicitud=c4757570-4235-4234-9b8d-6dbde37b4811 mesa=1 sesion=1
+2026-12-11T00:00:40.851273Z solicitud agregada origen=evento solicitud=de4d1922-8e23-4c2d-b27b-4a2535c26ae8 mesa=1 sesion=1
+2026-12-11T00:00:40.866613Z solicitudes actualizadas origen=evento cantidad=20
+2026-12-11T00:00:54.741738Z solicitud agregada origen=evento solicitud=9cba7635-90f7-4a40-87db-eebcd05ab613 mesa=1 sesion=1
+2026-12-11T00:00:55.256196Z solicitudes actualizadas origen=evento cantidad=20
+2026-12-11T00:00:55.256436Z solicitud quitada origen=evento solicitud=c3bcef17-a40d-477a-a2fd-a09353cc1d63 mesa=1 sesion=1
+2026-12-11T00:01:02.953218Z solicitud agregada origen=evento solicitud=ed5d3bd9-8c3e-4140-951e-c7ce4bd7b9f6 mesa=1 sesion=1
+2026-12-11T00:01:02.967094Z solicitudes actualizadas origen=evento cantidad=21
+2026-12-11T00:01:15.895434Z solicitud agregada origen=evento solicitud=5291ec9a-ef56-446b-89d9-76df347b46f5 mesa=1 sesion=1
+2026-12-11T00:01:15.910239Z solicitudes actualizadas origen=evento cantidad=22
+2026-12-11T00:01:30.916486Z solicitudes actualizadas origen=consulta cantidad=21
+2026-12-11T00:01:30.916696Z solicitud quitada origen=consulta solicitud=0000e1a9-1d36-4b70-ab6f-22f597c94e42 mesa=1 sesion=1
+2026-12-11T00:01:31.259225Z solicitud agregada origen=evento solicitud=ac1dcad1-ccf7-4ef7-91cb-572b3fefd39e mesa=1 sesion=1
+2026-12-11T00:01:31.275756Z solicitudes actualizadas origen=evento cantidad=22
+2026-12-11T00:01:46.158663Z solicitud agregada origen=evento solicitud=cb4d6230-f24a-4689-a470-096517046402 mesa=1 sesion=1
+2026-12-11T00:01:46.173212Z solicitudes actualizadas origen=evento cantidad=22
+2026-12-11T00:01:46.173377Z solicitud quitada origen=evento solicitud=19ee97a0-5935-4978-b2fd-11ee55c3716e mesa=1 sesion=1
+2026-12-11T00:01:54.221999Z solicitud agregada origen=evento solicitud=6e6948a4-43bb-40e9-91c8-a89a76a2581c mesa=1 sesion=1
+2026-12-11T00:01:54.730633Z solicitudes actualizadas origen=evento cantidad=22
+2026-12-11T00:01:54.730801Z solicitud quitada origen=evento solicitud=4a206e94-0ede-42b9-a8a0-0a5741b8bca7 mesa=1 sesion=1

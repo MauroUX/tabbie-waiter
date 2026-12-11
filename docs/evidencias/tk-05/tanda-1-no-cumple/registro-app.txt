@@ -1,0 +1,114 @@
+2026-12-10T22:50:52.461373Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-11T14:50:52Z
+2026-12-10T22:50:52.538702Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-10T22:50:52.552825Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:50:52.610550Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-11T14:50:52Z
+2026-12-10T22:50:52.815381Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-10T22:50:52.844359Z cobros actualizados origen=consulta sesion=2 cantidad=0
+2026-12-10T22:50:57.464961Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-10T22:51:02.466189Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-10T22:51:06.550828Z conexion de eventos cerrada origen=eventos motivo=sin-conexion
+2026-12-10T22:51:07.982847Z consulta de solicitudes fallida origen=consulta motivo=sin-conexion
+2026-12-10T22:51:07.986565Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-10T22:51:08.100889Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:51:08.118803Z consulta de cobros fallida origen=consulta sesion=2 motivo=sin-conexion
+2026-12-10T22:51:17.561103Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:51:17.561418Z pedido confirmado origen=consulta pedido=1 mesa=1 sesion=1
+2026-12-10T22:51:32.518852Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:51:32.518991Z pedido confirmado origen=consulta pedido=2 mesa=1 sesion=1
+2026-12-10T22:51:52.526577Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:51:52.526755Z pedido confirmado origen=consulta pedido=3 mesa=1 sesion=1
+2026-12-10T22:52:07.542435Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:52:07.542625Z pedido confirmado origen=consulta pedido=4 mesa=1 sesion=1
+2026-12-10T22:52:22.539982Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:52:22.540358Z pedido confirmado origen=consulta pedido=5 mesa=1 sesion=1
+2026-12-10T22:52:37.578475Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:52:37.578715Z pedido confirmado origen=consulta pedido=6 mesa=1 sesion=1
+2026-12-10T22:52:47.590893Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:52:47.591259Z pedido confirmado origen=consulta pedido=7 mesa=1 sesion=1
+2026-12-10T22:53:07.601536Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:53:07.604832Z consulta de cobros fallida origen=consulta sesion=2 motivo=sin-conexion
+2026-12-10T22:53:07.610820Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:53:07.611428Z pedido confirmado origen=consulta pedido=8 mesa=1 sesion=1
+2026-12-10T22:53:22.595056Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:53:22.595290Z pedido confirmado origen=consulta pedido=9 mesa=1 sesion=1
+2026-12-10T22:53:42.615388Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:53:42.615544Z pedido confirmado origen=consulta pedido=10 mesa=1 sesion=1
+2026-12-10T22:53:52.607822Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-10T22:53:57.629027Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:53:57.629197Z pedido confirmado origen=consulta pedido=11 mesa=1 sesion=1
+2026-12-10T22:54:12.634283Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:54:12.634492Z pedido confirmado origen=consulta pedido=12 mesa=1 sesion=1
+2026-12-10T22:54:27.666858Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:54:27.667107Z pedido confirmado origen=consulta pedido=13 mesa=1 sesion=1
+2026-12-10T22:54:42.659392Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:54:42.659552Z pedido confirmado origen=consulta pedido=14 mesa=1 sesion=1
+2026-12-10T22:54:52.668381Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:54:52.668528Z pedido confirmado origen=consulta pedido=15 mesa=1 sesion=1
+2026-12-10T22:55:07.687681Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:55:07.687935Z pedido confirmado origen=consulta pedido=16 mesa=1 sesion=1
+2026-12-10T22:55:22.697509Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:55:22.697655Z pedido confirmado origen=consulta pedido=17 mesa=1 sesion=1
+2026-12-10T22:55:37.715953Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:55:37.716112Z pedido confirmado origen=consulta pedido=18 mesa=1 sesion=1
+2026-12-10T22:55:52.721053Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:55:52.721212Z pedido confirmado origen=consulta pedido=19 mesa=1 sesion=1
+2026-12-10T22:56:02.735547Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-10T22:56:02.735739Z pedido confirmado origen=consulta pedido=20 mesa=1 sesion=1
+2026-12-10T22:56:22.603347Z solicitudes actualizadas origen=consulta cantidad=1
+2026-12-10T22:56:22.603502Z solicitud agregada origen=consulta solicitud=8c1b525c-c451-4c23-acaf-f901404f8cfb mesa=1 sesion=1
+2026-12-10T22:56:37.619761Z solicitudes actualizadas origen=consulta cantidad=2
+2026-12-10T22:56:37.620030Z solicitud agregada origen=consulta solicitud=bc2f92c3-0f8c-45e2-a446-5413d8338227 mesa=1 sesion=1
+2026-12-10T22:56:52.615918Z solicitudes actualizadas origen=consulta cantidad=3
+2026-12-10T22:56:52.616036Z solicitud agregada origen=consulta solicitud=aa6ab41e-7072-4494-b432-b86567ce242d mesa=1 sesion=1
+2026-12-10T22:57:07.625146Z solicitudes actualizadas origen=consulta cantidad=4
+2026-12-10T22:57:07.625370Z solicitud agregada origen=consulta solicitud=8a45b766-345e-4c24-a23c-c998b9cf04f5 mesa=1 sesion=1
+2026-12-10T22:57:22.625979Z solicitudes actualizadas origen=consulta cantidad=5
+2026-12-10T22:57:22.626347Z solicitud agregada origen=consulta solicitud=4e22c7a3-5cab-4bb5-8a01-aff3022ebc5f mesa=1 sesion=1
+2026-12-10T22:57:37.629130Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:57:52.633931Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:57:52.640758Z solicitudes actualizadas origen=consulta cantidad=6
+2026-12-10T22:57:52.640906Z solicitud agregada origen=consulta solicitud=7389ffd5-2dee-418e-82ee-5f73a9679759 mesa=1 sesion=1
+2026-12-10T22:58:07.641218Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:58:07.648597Z solicitudes actualizadas origen=consulta cantidad=7
+2026-12-10T22:58:07.648701Z solicitud agregada origen=consulta solicitud=1fdd47df-dd0a-4a67-ab23-d68c604693f7 mesa=1 sesion=1
+2026-12-10T22:58:22.644832Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:58:22.652570Z solicitudes actualizadas origen=consulta cantidad=8
+2026-12-10T22:58:22.652699Z solicitud agregada origen=consulta solicitud=0a46c960-4c47-4bb1-8c08-92affe2278c0 mesa=1 sesion=1
+2026-12-10T22:58:37.655578Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:58:52.653569Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:58:52.663696Z solicitudes actualizadas origen=consulta cantidad=9
+2026-12-10T22:58:52.663847Z solicitud agregada origen=consulta solicitud=bd48ae59-e064-4c8d-9bc5-17fcd3948770 mesa=1 sesion=1
+2026-12-10T22:59:07.658227Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:59:07.668460Z solicitudes actualizadas origen=consulta cantidad=10
+2026-12-10T22:59:07.668654Z solicitud agregada origen=consulta solicitud=d3788d22-5020-4b3e-8cb6-34d430082500 mesa=1 sesion=1
+2026-12-10T22:59:22.667526Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T22:59:22.680002Z solicitudes actualizadas origen=consulta cantidad=11
+2026-12-10T22:59:22.680528Z solicitud agregada origen=consulta solicitud=aa439806-3ab8-4d77-ba70-59e91eedf2aa mesa=1 sesion=1
+2026-12-10T22:59:37.671226Z consulta de solicitudes fallida origen=consulta motivo=sin-conexion
+2026-12-10T22:59:52.685917Z solicitudes actualizadas origen=consulta cantidad=12
+2026-12-10T22:59:52.686022Z solicitud agregada origen=consulta solicitud=a43c44cb-fd00-455f-a580-61b385cb6b46 mesa=1 sesion=1
+2026-12-10T23:00:07.682774Z consulta de solicitudes fallida origen=consulta motivo=sin-conexion
+2026-12-10T23:00:22.700555Z solicitudes actualizadas origen=consulta cantidad=13
+2026-12-10T23:00:22.700857Z solicitud agregada origen=consulta solicitud=17190654-930e-4b52-b1dd-9a0ee46e927c mesa=1 sesion=1
+2026-12-10T23:00:37.694058Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T23:00:37.725262Z solicitudes actualizadas origen=consulta cantidad=14
+2026-12-10T23:00:37.725689Z solicitud agregada origen=consulta solicitud=c4757570-4235-4234-9b8d-6dbde37b4811 mesa=1 sesion=1
+2026-12-10T23:00:52.700691Z consulta de solicitudes fallida origen=consulta motivo=sin-conexion
+2026-12-10T23:01:07.719743Z solicitudes actualizadas origen=consulta cantidad=15
+2026-12-10T23:01:07.720024Z solicitud agregada origen=consulta solicitud=c3bcef17-a40d-477a-a2fd-a09353cc1d63 mesa=1 sesion=1
+2026-12-10T23:01:22.711597Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T23:01:22.719542Z solicitudes actualizadas origen=consulta cantidad=16
+2026-12-10T23:01:22.719706Z solicitud agregada origen=consulta solicitud=0000e1a9-1d36-4b70-ab6f-22f597c94e42 mesa=1 sesion=1
+2026-12-10T23:01:37.718240Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T23:01:37.728355Z solicitudes actualizadas origen=consulta cantidad=17
+2026-12-10T23:01:37.728519Z solicitud agregada origen=consulta solicitud=19ee97a0-5935-4978-b2fd-11ee55c3716e mesa=1 sesion=1
+2026-12-10T23:01:52.721670Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T23:01:52.734502Z solicitudes actualizadas origen=consulta cantidad=18
+2026-12-10T23:01:52.734639Z solicitud agregada origen=consulta solicitud=4a206e94-0ede-42b9-a8a0-0a5741b8bca7 mesa=1 sesion=1
+2026-12-10T23:02:07.733172Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T23:02:22.734755Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T23:02:22.752781Z solicitudes actualizadas origen=consulta cantidad=19
+2026-12-10T23:02:22.752909Z solicitud agregada origen=consulta solicitud=405d2a63-472b-4625-8523-21f01d5427eb mesa=1 sesion=1
+2026-12-10T23:02:37.745690Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-10T23:02:37.761650Z solicitudes actualizadas origen=consulta cantidad=20
+2026-12-10T23:02:37.761932Z solicitud agregada origen=consulta solicitud=9dd0dfdd-efdf-4db8-87ec-c4c66a1dc112 mesa=1 sesion=1
