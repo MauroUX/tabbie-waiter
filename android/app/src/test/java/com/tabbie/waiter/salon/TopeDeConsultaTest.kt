@@ -8,6 +8,7 @@
 // virtual de runTest el tope vencería mientras la petición espera la red. Este test lo prueba en el
 // tiempo virtual: construye el repositorio con contextoDelTope = EmptyCoroutineContext, y la
 // consulta corre en el contexto de runTest.
+// Change tk-05-eventos-y-consulta-periodica (TK-05): la mesa trae su pedido, y el registro lo anota.
 package com.tabbie.waiter.salon
 
 import com.tabbie.waiter.DatosDePrueba
@@ -110,9 +111,17 @@ class TopeDeConsultaTest {
         runTest {
             val resultado = repositorio().consultarMesas()
 
-            assertEquals(ResultadoMesas.Mesas(listOf(MesaActiva(1, 11))), resultado)
             assertEquals(
-                listOf("$hora mesas actualizadas origen=consulta cantidad=1 sesiones=[11]"),
+                ResultadoMesas.Mesas(
+                    listOf(MesaActiva(1, 11, listOf(Pedido(501, EstadoDePedido.CONFIRMADO))))
+                ),
+                resultado
+            )
+            assertEquals(
+                listOf(
+                    "$hora mesas actualizadas origen=consulta cantidad=1 sesiones=[11]",
+                    "$hora pedido confirmado origen=consulta pedido=501 mesa=1 sesion=11"
+                ),
                 registro.lineas
             )
             assertEquals(3_999L, currentTime)

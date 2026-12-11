@@ -4,6 +4,8 @@
 // T05 sin las que no tienen sesión activa, la línea "mesas actualizadas" del registro, la lista
 // vacía, el error HTTP, la respuesta ilegible, el corte sin repetir la petición y la consulta sin
 // sesión, que no sale.
+// Change tk-05-eventos-y-consulta-periodica (TK-05): las mesas traen sus pedidos, y el registro anota
+// cada pedido confirmado que entra al estado.
 package com.tabbie.waiter.salon
 
 import com.tabbie.waiter.DatosDePrueba
@@ -31,6 +33,7 @@ class RepositorioDeSalonTest {
     // Un restaurante distinto del de los datos iniciales: la ruta solo puede salir de la sesión.
     private val restaurante = "5a1a0000-0000-4000-8000-0000000000aa"
     private val actualizadas = "2026-11-19T22:00:00Z mesas actualizadas origen=consulta"
+    private val confirmado = "2026-11-19T22:00:00Z pedido confirmado origen=consulta"
     private val fallida = "2026-11-19T22:00:00Z consulta de mesas fallida origen=consulta"
 
     @Before
@@ -85,10 +88,22 @@ class RepositorioDeSalonTest {
         val resultado = repositorio().consultarMesas()
 
         assertEquals(
-            ResultadoMesas.Mesas(listOf(MesaActiva(1, 12), MesaActiva(2, 11))),
+            ResultadoMesas.Mesas(
+                listOf(
+                    MesaActiva(1, 12, listOf(Pedido(501, EstadoDePedido.CONFIRMADO))),
+                    MesaActiva(2, 11, listOf(Pedido(502, EstadoDePedido.CONFIRMADO)))
+                )
+            ),
             resultado
         )
-        assertEquals(listOf("$actualizadas cantidad=2 sesiones=[12,11]"), registro.lineas)
+        assertEquals(
+            listOf(
+                "$actualizadas cantidad=2 sesiones=[12,11]",
+                "$confirmado pedido=501 mesa=1 sesion=12",
+                "$confirmado pedido=502 mesa=2 sesion=11"
+            ),
+            registro.lineas
+        )
         val peticion = checkNotNull(servidor.takeRequest(1, TimeUnit.SECONDS))
         assertEquals("GET", peticion.method)
         assertEquals("/restaurants/$restaurante/tables/active", peticion.url.encodedPath)
@@ -109,10 +124,22 @@ class RepositorioDeSalonTest {
         val resultado = repositorio().consultarMesas()
 
         assertEquals(
-            ResultadoMesas.Mesas(listOf(MesaActiva(1, 11), MesaActiva(2, 12))),
+            ResultadoMesas.Mesas(
+                listOf(
+                    MesaActiva(1, 11, listOf(Pedido(501, EstadoDePedido.CONFIRMADO))),
+                    MesaActiva(2, 12, listOf(Pedido(502, EstadoDePedido.CONFIRMADO)))
+                )
+            ),
             resultado
         )
-        assertEquals(listOf("$actualizadas cantidad=2 sesiones=[11,12]"), registro.lineas)
+        assertEquals(
+            listOf(
+                "$actualizadas cantidad=2 sesiones=[11,12]",
+                "$confirmado pedido=501 mesa=1 sesion=11",
+                "$confirmado pedido=502 mesa=2 sesion=12"
+            ),
+            registro.lineas
+        )
     }
 
     @Test

@@ -19,30 +19,35 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import com.tabbie.waiter.R
+import com.tabbie.waiter.comun.diagnostico.Origen
 import com.tabbie.waiter.comun.diagnostico.RegistroDiagnostico
+import com.tabbie.waiter.comun.eventos.EventoDeTabbie
 import com.tabbie.waiter.comun.red.ApiTabbie
-import com.tabbie.waiter.comun.red.ClienteHttp
+import com.tabbie.waiter.comun.red.ConsultaPeriodica
+import com.tabbie.waiter.comun.red.MesaDeRed
+import com.tabbie.waiter.comun.red.RespuestaDeConsulta
+import com.tabbie.waiter.comun.red.consultaConTope
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.IOException
-import java.net.UnknownServiceException
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.SerializationException
-import retrofit2.HttpException
 
-data class MesaActiva(val numero: Int, val sesionDeMesaId: Int)
+enum class EstadoDePedido { CONFIRMADO, EN_COCINA, CANCELADO }
+
+data class Pedido(val id: Int, val estado: EstadoDePedido)
+
+data class MesaActiva(
+    val numero: Int,
+    val sesionDeMesaId: Int,
+    val pedidos: List<Pedido> = emptyList()
+)
 
 sealed interface ResultadoMesas {
     data class Mesas(val mesas: List<MesaActiva>) : ResultadoMesas
@@ -54,7 +59,11 @@ sealed interface ResultadoMesas {
     data object SinSesion : ResultadoMesas
 }
 
-/** Salón, lo mínimo: una consulta de T05 con el restaurantId de la sesión (PA-2). */
+/**
+ * El estado del Salón (DP-109): T05 cada 5 s, y en el momento si llega un evento de pedido (DP-110).
+ * Una sola instancia, usada desde un solo hilo; solo la red va a [contextoDelTope].
+ */
+@Singleton
 class RepositorioDeSalon(
     private val api: ApiTabbie,
     private val sesionEnMemoria: SesionEnMemoria,
@@ -68,53 +77,138 @@ class RepositorioDeSalon(
         registro: RegistroDiagnostico
     ) : this(api, sesionEnMemoria, registro, Dispatchers.IO)
 
-    suspend fun consultarMesas(): ResultadoMesas {
+    private val actual = MutableStateFlow<EstadoSalon>(EstadoSalon.Cargando)
+    private val periodica = ConsultaPeriodica(CADA_CUANTO) { consultarMesas(it) }
+
+    val estado: StateFlow<EstadoSalon> = actual.asStateFlow()
+
+    /** No vuelve: se cancela. */
+    suspend fun mantenerAlDia() = periodica.correr()
+
+    fun alLlegar(evento: EventoDeTabbie) {
+        when (evento) {
+            is EventoDeTabbie.PedidoConfirmado -> {
+                registro.anotar(
+                    "evento de pedido recibido",
+                    Origen.EVENTO.texto,
+                    "pedido" to evento.pedidoId,
+                    "mesa" to evento.mesa,
+                    "sesion" to evento.sesionDeMesaId
+                )
+                periodica.avisar()
+            }
+
+            EventoDeTabbie.PedidoIlegible -> {
+                registro.anotar("evento de pedido ilegible", Origen.EVENTO.texto)
+                periodica.avisar()
+            }
+
+            else -> Unit
+        }
+    }
+
+    /** Solo con un error o sin conexión: vuelve a Cargando y consulta en el momento. */
+    fun volverACargar() {
+        if (actual.value != EstadoSalon.Error && actual.value != EstadoSalon.SinConexion) return
+        actual.value = EstadoSalon.Cargando
+        periodica.adelantar()
+    }
+
+    fun vaciar() {
+        actual.value = EstadoSalon.Cargando
+    }
+
+    /** Una consulta de T05 con el restaurantId de la sesión (PA-2); anota y actualiza el estado. */
+    suspend fun consultarMesas(origen: Origen = Origen.CONSULTA): ResultadoMesas {
         val restaurantId = sesionEnMemoria.sesion.value?.restaurantId
-            ?: return fallo(ResultadoMesas.SinSesion, "sin-sesion")
-        val respuesta = try {
-            withContext(contextoDelTope) {
-                withTimeout(ClienteHttp.ESPERA_CONSULTA) { api.mesasActivas(restaurantId) }
+            ?: return fallo(ResultadoMesas.SinSesion, origen, "motivo" to "sin-sesion")
+        return when (
+            val respuesta = consultaConTope(contextoDelTope) {
+                api.mesasActivas(restaurantId)
             }
-        } catch (e: TimeoutCancellationException) {
-            return fallo(ResultadoMesas.SinConexion, "sin-respuesta")
-        } catch (e: UnknownServiceException) {
-            return fallo(ResultadoMesas.SinConexion, "http-sin-cifrar-bloqueado")
-        } catch (e: IOException) {
-            return fallo(ResultadoMesas.SinConexion, "sin-conexion")
-        } catch (e: HttpException) {
-            return fallo(ResultadoMesas.Fallida, "respuesta-http", "codigo" to e.code())
-        } catch (e: SerializationException) {
-            return fallo(ResultadoMesas.Fallida, "respuesta-invalida")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return fallo(ResultadoMesas.Fallida, "error-inesperado")
+        ) {
+            is RespuestaDeConsulta.Datos -> aplicar(respuesta.valor, origen)
+
+            is RespuestaDeConsulta.Fallo -> fallo(
+                if (respuesta.sinConexion) ResultadoMesas.SinConexion else ResultadoMesas.Fallida,
+                origen,
+                *respuesta.paraElRegistro()
+            )
         }
+    }
+
+    private fun aplicar(respuesta: List<MesaDeRed>, origen: Origen): ResultadoMesas.Mesas {
         val mesas = respuesta.mapNotNull { mesa ->
-            mesa.activeSession?.let { MesaActiva(numero = mesa.number, sesionDeMesaId = it.id) }
-        }
-        registro.anotar(
-            "mesas actualizadas",
-            ORIGEN,
-            "cantidad" to mesas.size,
-            "sesiones" to mesas.joinToString(separator = ",", prefix = "[", postfix = "]") {
-                it.sesionDeMesaId.toString()
+            mesa.activeSession?.let { sesion ->
+                MesaActiva(
+                    numero = mesa.number,
+                    sesionDeMesaId = sesion.id,
+                    pedidos = sesion.orders.mapNotNull { pedido ->
+                        estadoDe(pedido.status)?.let { Pedido(pedido.id, it) }
+                    }
+                )
             }
-        )
+        }
+        val antes = mesasActuales()
+        if (antes != mesas) {
+            registro.anotar(
+                "mesas actualizadas",
+                origen.texto,
+                "cantidad" to mesas.size,
+                "sesiones" to mesas.joinToString(separator = ",", prefix = "[", postfix = "]") {
+                    it.sesionDeMesaId.toString()
+                }
+            )
+            val conocidos = antes.orEmpty().flatMap { mesa -> mesa.pedidos.map { it.id } }.toSet()
+            mesas.forEach { mesa ->
+                mesa.pedidos
+                    .filter { it.estado == EstadoDePedido.CONFIRMADO && it.id !in conocidos }
+                    .forEach {
+                        registro.anotar(
+                            "pedido confirmado",
+                            origen.texto,
+                            "pedido" to it.id,
+                            "mesa" to mesa.numero,
+                            "sesion" to mesa.sesionDeMesaId
+                        )
+                    }
+            }
+        }
+        actual.value = if (mesas.isEmpty()) EstadoSalon.SinMesas else EstadoSalon.ConMesas(mesas)
         return ResultadoMesas.Mesas(mesas)
     }
 
+    /** Las mesas que ya se vieron, o null si todavía no hay datos. */
+    private fun mesasActuales(): List<MesaActiva>? = when (val ahora = actual.value) {
+        is EstadoSalon.ConMesas -> ahora.mesas
+        EstadoSalon.SinMesas -> emptyList()
+        else -> null
+    }
+
+    /** Un `status` que la app no conoce no entra: descarta el pedido, no la consulta. */
+    private fun estadoDe(status: String): EstadoDePedido? = when (status) {
+        "confirmed" -> EstadoDePedido.CONFIRMADO
+        "in_kitchen" -> EstadoDePedido.EN_COCINA
+        "canceled" -> EstadoDePedido.CANCELADO
+        else -> null
+    }
+
+    /** Anota la falla; sin datos, el estado pasa a Error o SinConexion, y con datos conserva lo que había. */
     private fun fallo(
         resultado: ResultadoMesas,
-        motivo: String,
-        vararg extra: Pair<String, Any>
+        origen: Origen,
+        vararg datos: Pair<String, Any>
     ): ResultadoMesas {
-        registro.anotar("consulta de mesas fallida", ORIGEN, "motivo" to motivo, *extra)
+        registro.anotar("consulta de mesas fallida", origen.texto, *datos)
+        if (mesasActuales() == null) {
+            val sinConexion = resultado == ResultadoMesas.SinConexion
+            actual.value = if (sinConexion) EstadoSalon.SinConexion else EstadoSalon.Error
+        }
         return resultado
     }
 
     private companion object {
-        const val ORIGEN = "consulta"
+        val CADA_CUANTO = 5.seconds
     }
 }
 
@@ -133,36 +227,9 @@ sealed interface EstadoSalon {
 @HiltViewModel
 class SalonViewModel @Inject constructor(private val repositorio: RepositorioDeSalon) :
     ViewModel() {
-    private val _estado = MutableStateFlow<EstadoSalon>(EstadoSalon.Cargando)
-    val estado: StateFlow<EstadoSalon> get() = _estado.asStateFlow()
+    val estado: StateFlow<EstadoSalon> get() = repositorio.estado
 
-    init {
-        consultar()
-    }
-
-    /** El mozo repite la consulta; mientras carga no hace nada, y la app nunca la repite sola (RNF-6). */
-    fun volverACargar() {
-        if (_estado.value == EstadoSalon.Cargando) return
-        _estado.value = EstadoSalon.Cargando
-        consultar()
-    }
-
-    private fun consultar() {
-        viewModelScope.launch {
-            _estado.value = when (val resultado = repositorio.consultarMesas()) {
-                is ResultadoMesas.Mesas ->
-                    if (resultado.mesas.isEmpty()) {
-                        EstadoSalon.SinMesas
-                    } else {
-                        EstadoSalon.ConMesas(resultado.mesas)
-                    }
-
-                ResultadoMesas.SinConexion -> EstadoSalon.SinConexion
-
-                ResultadoMesas.Fallida, ResultadoMesas.SinSesion -> EstadoSalon.Error
-            }
-        }
-    }
+    fun volverACargar() = repositorio.volverACargar()
 }
 
 /** Conecta la pantalla con su ViewModel. */

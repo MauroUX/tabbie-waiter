@@ -4,6 +4,8 @@
 // Logcat de la app se leen desde la instrumentación, y las esperas son siempre con una condición.
 // Para el email de WS-c1, el Logcat se lee con su etiqueta y se le quitan las líneas del SDK de
 // Firebase (decisión del humano, opción a).
+// Change tk-05-eventos-y-consulta-periodica (TK-05): se le suma saber si existe un archivo del
+// dispositivo, con el que la máquina avisa que terminó una medición (DP-113).
 package com.tabbie.waiter
 
 import android.os.ParcelFileDescriptor
@@ -38,6 +40,12 @@ object Dispositivo {
     fun limpiarLogcat() {
         shell("logcat -c")
     }
+
+    /**
+     * Si existe el archivo [ruta] del dispositivo. Lo mira el shell de la instrumentación: la app no
+     * puede leer /data/local/tmp. Si no existe, `ls` no escribe nada en la salida estándar.
+     */
+    fun existeArchivo(ruta: String): Boolean = shell("ls $ruta").trim() == ruta
 
     /** Las líneas del registro de diagnóstico, sin los separadores de Logcat. */
     fun lineasDelRegistro(): List<String> = shell("logcat -d -v raw -s $ETIQUETA_DEL_REGISTRO:I")
