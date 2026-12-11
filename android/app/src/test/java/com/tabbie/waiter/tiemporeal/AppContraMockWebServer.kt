@@ -72,7 +72,7 @@ class AppContraMockWebServer(val forma: Forma) {
     val cortes = ReplicaConCortes(alResponderMesas = { respuestasDeT05.trySend(reloj.instant()) })
 
     @Volatile
-    private var servidor = MockWebServer()
+    private var servidor: MockWebServer
     private val puerto: Int
     private val hilo = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val alcance = CoroutineScope(SupervisorJob() + hilo)
@@ -84,8 +84,7 @@ class AppContraMockWebServer(val forma: Forma) {
 
     init {
         cortes.replica.mesas = mesas(con601 = false)
-        servidor.dispatcher = cortes
-        servidor.start()
+        servidor = cortes.levantar()
         puerto = servidor.port
         val sesionEnMemoria = SesionEnMemoria()
         sesionEnMemoria.guardar(DatosDePrueba.sesion())

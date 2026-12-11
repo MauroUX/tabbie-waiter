@@ -4,6 +4,10 @@
 // - Sin red: cortarSinRed() suelta los streams y cierra el servidor, que rechaza las conexiones
 //   nuevas y cierra las abiertas; levantarDeNuevo() levanta otro en el mismo puerto, con esta misma
 //   réplica.
+// El primer servidor sale de levantar(), que elige un puerto libre y lo levanta con
+// levantarDeNuevo(), nunca de start() sin puerto: MockWebServer pone SO_REUSEADDR (reuseAddress)
+// solo cuando el puerto es explícito, y en Linux los sockets del primer servidor que quedan en
+// TIME_WAIT hacen fallar con BindException el bind del nuevo en el mismo puerto. En Windows no pasa.
 // - No responde: con cortado en true, el servidor lee cada petición y no la contesta nunca
 //   (SocketEffect.Stall), y el stream abierto deja de mandar. Lo retenido no se contesta ni al volver.
 // Cada apertura de /sse/waiters recibe su propio StreamAbierto, así una conexión vieja que el
@@ -11,6 +15,7 @@
 // RecuperacionDePuntaAPuntaTest y las repeticiones en tiempo real (paquete tiemporeal).
 package com.tabbie.waiter
 
+import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -58,6 +63,16 @@ class ReplicaConCortes(private val alResponderMesas: () -> Unit = {}) : Dispatch
     fun cortarSinRed(servidor: MockWebServer) {
         soltarLosStreams()
         servidor.close()
+    }
+
+    /**
+     * El primer servidor, con esta réplica, en un puerto libre elegido acá. Va con puerto explícito
+     * para que MockWebServer le ponga SO_REUSEADDR, que solo pone con un puerto distinto de 0: sin
+     * eso, en Linux, sus sockets en TIME_WAIT impiden que [levantarDeNuevo] vuelva a usar el puerto.
+     */
+    fun levantar(): MockWebServer {
+        val puerto = ServerSocket(0).use { it.localPort }
+        return levantarDeNuevo(puerto)
     }
 
     /** Vuelve la red: otro servidor en el mismo [puerto], con esta réplica. Bloquea. */
