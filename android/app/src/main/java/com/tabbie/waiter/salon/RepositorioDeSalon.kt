@@ -1,25 +1,5 @@
 package com.tabbie.waiter.salon
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.tabbie.waiter.R
 import com.tabbie.waiter.comun.diagnostico.Origen
 import com.tabbie.waiter.comun.diagnostico.RegistroDiagnostico
 import com.tabbie.waiter.comun.eventos.EventoDeTabbie
@@ -29,7 +9,6 @@ import com.tabbie.waiter.comun.red.MesaDeRed
 import com.tabbie.waiter.comun.red.RespuestaDeConsulta
 import com.tabbie.waiter.comun.red.consultaConTope
 import com.tabbie.waiter.sesion.SesionEnMemoria
-import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
@@ -38,26 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-
-enum class EstadoDePedido { CONFIRMADO, EN_COCINA, CANCELADO }
-
-data class Pedido(val id: Int, val estado: EstadoDePedido)
-
-data class MesaActiva(
-    val numero: Int,
-    val sesionDeMesaId: Int,
-    val pedidos: List<Pedido> = emptyList()
-)
-
-sealed interface ResultadoMesas {
-    data class Mesas(val mesas: List<MesaActiva>) : ResultadoMesas
-
-    data object SinConexion : ResultadoMesas
-
-    data object Fallida : ResultadoMesas
-
-    data object SinSesion : ResultadoMesas
-}
 
 /**
  * El estado del Salón (DP-109): T05 cada 5 s, y en el momento si llega un evento de pedido (DP-110).
@@ -209,79 +168,5 @@ class RepositorioDeSalon(
 
     private companion object {
         val CADA_CUANTO = 5.seconds
-    }
-}
-
-sealed interface EstadoSalon {
-    data object Cargando : EstadoSalon
-
-    data class ConMesas(val mesas: List<MesaActiva>) : EstadoSalon
-
-    data object SinMesas : EstadoSalon
-
-    data object Error : EstadoSalon
-
-    data object SinConexion : EstadoSalon
-}
-
-@HiltViewModel
-class SalonViewModel @Inject constructor(private val repositorio: RepositorioDeSalon) :
-    ViewModel() {
-    val estado: StateFlow<EstadoSalon> get() = repositorio.estado
-
-    fun volverACargar() = repositorio.volverACargar()
-}
-
-/** Conecta la pantalla con su ViewModel. */
-@Composable
-fun SalonConectado(viewModel: SalonViewModel = hiltViewModel()) {
-    val estado = viewModel.estado.collectAsStateWithLifecycle()
-    PantallaSalon(estado = estado.value, alVolverACargar = viewModel::volverACargar)
-}
-
-@Composable
-fun PantallaSalon(estado: EstadoSalon, alVolverACargar: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        when (estado) {
-            EstadoSalon.Cargando -> Text(stringResource(R.string.salon_cargando))
-
-            is EstadoSalon.ConMesas -> ListaDeMesas(estado.mesas)
-
-            EstadoSalon.SinMesas -> Text(stringResource(R.string.salon_vacio))
-
-            EstadoSalon.Error -> Mensaje(stringResource(R.string.salon_error), alVolverACargar)
-
-            EstadoSalon.SinConexion ->
-                Mensaje(stringResource(R.string.salon_sin_conexion), alVolverACargar)
-        }
-    }
-}
-
-@Composable
-private fun ListaDeMesas(mesas: List<MesaActiva>) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("lista-mesas"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        items(mesas, key = { it.numero }) { mesa ->
-            Text(
-                text = stringResource(R.string.salon_mesa, mesa.numero),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.testTag("mesa-${mesa.numero}")
-            )
-        }
-    }
-}
-
-@Composable
-private fun Mensaje(texto: String, alVolverACargar: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(texto)
-        Button(onClick = alVolverACargar, modifier = Modifier.testTag("boton-volver-a-cargar")) {
-            Text(stringResource(R.string.boton_volver_a_cargar))
-        }
     }
 }
