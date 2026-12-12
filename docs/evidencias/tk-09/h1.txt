@@ -1,0 +1,23 @@
+método: com.tabbie.waiter.ordenes.OrdenesDispositivoTest#HU_02_h1_laMesa6QueOcupaESC1ApareceEnPendientesConSinPedidosEn30sOMenos
+inicio: 2026-12-12T18:12:31Z
+fin: 2026-12-12T18:12:48Z
+resultado: pasó
+
+--- salida de la prueba
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      ordenes.OrdenesDispositivoTest#HU_02_h1_laMesa6QueOcupaESC1ApareceEnPendientesConSinPedidosEn30sOMenos
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+
+--- registro de diagnóstico (etiqueta TabbieDiag)
+--------- beginning of main
+2026-12-12T18:12:42.784872Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-13T10:12:43Z
+2026-12-12T18:12:42.812383Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-13T10:12:43Z
+2026-12-12T18:12:42.989655Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-12T18:12:42.994887Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
+2026-12-12T18:12:42.995057Z pedido confirmado origen=consulta pedido=1 mesa=1 sesion=1
+2026-12-12T18:12:43.210559Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-12T18:12:45.797716Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+
+--- tiempos medidos (etiqueta TabbiePrueba)

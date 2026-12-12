@@ -4,6 +4,8 @@
 // cobro que se reconocen como de mentira (PR-2, PR-3).
 // Change tk-05-eventos-y-consulta-periodica (TK-05): se le suman la sesión de prueba, las mesas de T05 con pedidos
 // elegidos, las respuestas de T06 y T07, y los eventos de /sse/waiters (con su formato en el stream).
+// Change tk-09-ordenes (TK-09): se le suman los ítems de T05 con su producto, su categoría y sus opciones
+// elegidas, los pedidos con ítems y las mesas con el total de la sesión (DP-140), con los campos de O4.
 package com.tabbie.waiter
 
 import com.tabbie.waiter.comun.diagnostico.RegistroEnLogcat
@@ -284,6 +286,155 @@ object DatosDePrueba {
 
     /** Un evento con el formato del stream. [data] va en una sola línea. */
     fun eventoSse(tipo: String, data: String): String = "event: $tipo\ndata: $data\n\n"
+
+    // ---------- Change tk-09-ordenes (TK-09): ítems, opciones y total de T05 ----------
+
+    /** Un valor elegido de una opción de un ítem (esquema ProductOptionValue). */
+    data class ValorDeT05(val id: Int, val descripcion: String)
+
+    /** Una opción elegida de un ítem (esquema OrderProductOption), con sus valores. */
+    data class OpcionDeT05(val id: Int, val valores: List<ValorDeT05>)
+
+    private fun textoJson(texto: String?): String = if (texto == null) "null" else "\"$texto\""
+
+    /**
+     * Un ítem de un pedido de T05 (esquema OrderProductDetails). Con [producto] nulo, el ítem llega sin
+     * producto; [categoria] es la `category` del producto, tal cual (nula, vacía o con espacios).
+     */
+    fun itemDeT05(
+        id: Int,
+        cantidad: Int,
+        producto: String?,
+        categoria: String? = null,
+        opciones: List<OpcionDeT05> = emptyList(),
+        precio: String = "1000"
+    ): String {
+        val productoJson = if (producto == null) {
+            "null"
+        } else {
+            listOf(
+                "\"id\":${8000 + id}",
+                "\"name\":\"$producto\"",
+                "\"description\":null",
+                "\"deletedSince\":null",
+                "\"imageUrl\":null",
+                "\"hide\":false",
+                "\"price\":\"$precio\"",
+                "\"acceptsNotes\":true",
+                "\"isVegan\":false",
+                "\"glutenFree\":false",
+                "\"category\":${textoJson(categoria)}"
+            ).joinToString(separator = ",", prefix = "{", postfix = "}")
+        }
+        val opcionesJson = opciones.joinToString(
+            separator = ",",
+            prefix = "[",
+            postfix = "]"
+        ) { elegida ->
+            val valores = elegida.valores.joinToString(
+                separator = ",",
+                prefix = "[",
+                postfix = "]"
+            ) { valor ->
+                "{\"id\":${valor.id},\"description\":\"${valor.descripcion}\",\"limit\":1,\"price\":\"0\"}"
+            }
+            val opcion =
+                "{\"id\":${elegida.id + 5000},\"name\":\"Opción inventada ${elegida.id}\"," +
+                    "\"description\":null,\"type\":\"single-choice\",\"limit\":1}"
+            "{\"id\":${elegida.id},\"productOption\":$opcion,\"values\":$valores}"
+        }
+        return listOf(
+            "\"id\":$id",
+            "\"note\":null",
+            "\"product\":$productoJson",
+            "\"quantity\":$cantidad",
+            "\"quantityPaid\":0",
+            "\"selectedOptions\":$opcionesJson"
+        ).joinToString(separator = ",", prefix = "{", postfix = "}")
+    }
+
+    /** Un pedido de T05 (esquema Order) con sus [items] (cada uno, de [itemDeT05]) y el comensal que lo hizo. */
+    fun pedidoConItemsDeT05(
+        id: Int,
+        estado: String,
+        numeroDeMesa: Int,
+        vararg items: String
+    ): String =
+        """
+        {
+          "id": $id,
+          "user": {
+            "id": ${100 + numeroDeMesa},
+            "email": "${emailDeComensal(numeroDeMesa)}",
+            "role": "user",
+            "isGuest": false,
+            "name": "${nombreDeComensal(numeroDeMesa)}"
+          },
+          "items": ${items.joinToString(separator = ",", prefix = "[", postfix = "]")},
+          "type": "main_course",
+          "status": "$estado",
+          "createdAt": "2026-11-19T21:35:00.000Z",
+          "confirmedAt": "2026-11-19T21:36:00.000Z",
+          "sentToKitchenAt": null,
+          "canceledAt": null,
+          "cancellationReason": null,
+          "isPaid": false,
+          "paidAt": null
+        }
+        """.trimIndent()
+
+    /**
+     * Una mesa ocupada de T05 (esquema Table) con exactamente [pedidos] (cada uno, de [pedidoConItemsDeT05]) y todo lo
+     * que trae la réplica por O4: el restaurante con sus credenciales de cobro y la sesión con sus comensales.
+     * [totalJson] va tal cual en el JSON (`"\"6000.00\""` como texto, `"1500"` como número); con null, la sesión
+     * llega sin el campo `total`.
+     */
+    fun mesaConOrdenesDeT05(
+        id: Int,
+        numero: Int,
+        sesionId: Int,
+        totalJson: String?,
+        vararg pedidos: String
+    ): String {
+        val restaurante = listOf(
+            "\"id\":\"$RESTAURANTE_1\"",
+            "\"name\":\"Restaurante Inventado Uno\"",
+            "\"mercadoPagoToken\":\"$MP_TOKEN_FALSO\"",
+            "\"mercadoPagoRefreshToken\":\"$MP_REFRESH_FALSO\"",
+            "\"mercadoPagoUserId\":\"1000000001\"",
+            "\"isActive\":true",
+            "\"paymentStyle\":\"after-order\"",
+            "\"yellowTicketSeconds\":300,\"redTicketSeconds\":600,\"redPulseTicketSeconds\":900"
+        ).joinToString(separator = ",", prefix = "{", postfix = "}")
+        val email = emailDeComensal(numero)
+        val nombre = nombreDeComensal(numero)
+        val usuario = "{\"id\":${100 + numero},\"email\":\"$email\",\"role\":\"user\"," +
+            "\"isGuest\":false,\"name\":\"$nombre\",\"restaurant\":null}"
+        val total = if (totalJson == null) "" else "\"total\": $totalJson,"
+        return """
+            {
+              "id": $id,
+              "number": $numero,
+              "seats": 4,
+              "qrCode": "qr-sintetico-mesa-$numero",
+              "restaurant": $restaurante,
+              "activeSessionId": $sesionId,
+              "activeSession": {
+                "id": $sesionId,
+                "tableId": $id,
+                "amountPaid": "0.00",
+                "tips": "0.00",
+                $total
+                "requestingHelp": false,
+                "createdAt": "2026-11-19T21:30:00.000Z",
+                "closedAt": null,
+                "users": [$usuario],
+                "orders": ${pedidos.joinToString(separator = ",", prefix = "[", postfix = "]")}
+              },
+              "isBusy": true
+            }
+        """.trimIndent()
+    }
 }
 
 /** Un registro de diagnóstico real, con el reloj fijo de la hora de referencia, que junta sus líneas en una lista. */
