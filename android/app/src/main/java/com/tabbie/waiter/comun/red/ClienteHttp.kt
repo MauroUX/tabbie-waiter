@@ -19,8 +19,8 @@ object ClienteHttp {
     val ESPERA_ACCION: Duration = 10.seconds
 
     /**
-     * Menos de los 5 s en que el servidor cierra una conexión sin uso (DP-114): la consulta de cada 5 s
-     * no reusa una recién cerrada, que fallaría como un corte.
+     * Menos de los 5 s en que el servidor cierra una conexión sin uso (DP-114): una consulta no reusa
+     * una recién cerrada, que fallaría como un corte.
      */
     private val CONEXION_SIN_USO: Duration = 4.seconds
     private const val CONEXIONES_SIN_USO = 5

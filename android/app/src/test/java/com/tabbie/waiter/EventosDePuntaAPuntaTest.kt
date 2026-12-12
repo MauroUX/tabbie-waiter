@@ -3,6 +3,10 @@
 // réplica. Los 2 s y las 20 repeticiones se miden en el emulador, contra la réplica.
 // Cubre: el pedido que llega por un evento y entra al estado por T05, con origen evento; el evento
 // ilegible, que no corta la conexión; y la solicitud de cobro que entra y sale por evento.
+// Change tk-06-aviso-y-reconexion (TK-06): el armado comparte un Monitor de conexión entre el Salón,
+// Eventos y la sincronización (DP-123). Con T05 cada 1 s (DP-115), en el pedido que llega por evento
+// y en el evento ilegible la réplica agrega cada pedido a T05 justo antes de escribir su evento, así
+// la T05 que el evento dispara ya lo ve y la periódica no lo trae antes.
 package com.tabbie.waiter
 
 import com.tabbie.waiter.cobros.RepositorioDeCobros
@@ -10,6 +14,7 @@ import com.tabbie.waiter.cobros.SolicitudDeCobro
 import com.tabbie.waiter.comun.eventos.Eventos
 import com.tabbie.waiter.comun.red.ApiTabbie
 import com.tabbie.waiter.comun.red.ClienteHttp
+import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.salon.EstadoDePedido
 import com.tabbie.waiter.salon.EstadoSalon
 import com.tabbie.waiter.salon.MesaActiva
@@ -47,10 +52,16 @@ class EventosDePuntaAPuntaTest {
         sesionEnMemoria.guardar(DatosDePrueba.sesion())
         val urlBase = servidor.url("/").toString()
         val api = ClienteHttp.crearRetrofit(urlBase, sesionEnMemoria).create(ApiTabbie::class.java)
-        val eventos = Eventos(ClienteHttp.crear(sesionEnMemoria), urlBase, registro.registro)
-        salon = RepositorioDeSalon(api, sesionEnMemoria, registro.registro)
+        val monitor = MonitorDeConexion(registro.registro)
+        val eventos = Eventos(
+            ClienteHttp.crear(sesionEnMemoria),
+            urlBase,
+            registro.registro,
+            monitor = monitor
+        )
+        salon = RepositorioDeSalon(api, sesionEnMemoria, registro.registro, monitor = monitor)
         cobros = RepositorioDeCobros(api, sesionEnMemoria, registro.registro)
-        sincronizacion = Sincronizacion(sesionEnMemoria.sesion, eventos, salon, cobros)
+        sincronizacion = Sincronizacion(sesionEnMemoria.sesion, eventos, salon, cobros, monitor)
     }
 
     @After
@@ -111,11 +122,13 @@ class EventosDePuntaAPuntaTest {
     fun `WS-c2 · un pedido confirmado llega por evento y queda en el estado`() = conLaAppAbierta {
         // Control positivo: antes del evento, el pedido no estaba.
         assertEquals(0, cuantasDicen("pedido confirmado"))
-        replica.mesas = mesaCon(601)
 
+        // T05 trae el pedido justo antes de que se escriba el evento: si no, la periódica lo traería
+        // antes, y si fuera después, la T05 del evento todavía no lo vería.
         replica.stream.emitir(
             DatosDePrueba.EVENTO_PEDIDO,
-            DatosDePrueba.dataDePedido(601, numeroDeMesa = 1, sesionId = 11)
+            DatosDePrueba.dataDePedido(601, numeroDeMesa = 1, sesionId = 11),
+            antesDeEscribir = { replica.mesas = mesaCon(601) }
         )
 
         esperarHasta("el pedido en el estado") { salon.estado.value == estadoCon(601) }
@@ -126,17 +139,20 @@ class EventosDePuntaAPuntaTest {
 
     @Test
     fun `WS-c2 · un evento ilegible consulta las mesas y la conexión sigue`() = conLaAppAbierta {
-        replica.mesas = mesaCon(601)
-        replica.stream.emitir(DatosDePrueba.EVENTO_PEDIDO, "esto no es JSON")
+        replica.stream.emitir(
+            DatosDePrueba.EVENTO_PEDIDO,
+            "esto no es JSON",
+            antesDeEscribir = { replica.mesas = mesaCon(601) }
+        )
 
         esperarHasta("el primer pedido en el estado") { salon.estado.value == estadoCon(601) }
         seAnotaUnaVez("evento de pedido ilegible origen=evento")
         seAnotaUnaVez("pedido confirmado origen=evento pedido=601 mesa=1 sesion=11")
 
-        replica.mesas = mesaCon(601, 602)
         replica.stream.emitir(
             DatosDePrueba.EVENTO_PEDIDO,
-            DatosDePrueba.dataDePedido(602, numeroDeMesa = 1, sesionId = 11)
+            DatosDePrueba.dataDePedido(602, numeroDeMesa = 1, sesionId = 11),
+            antesDeEscribir = { replica.mesas = mesaCon(601, 602) }
         )
 
         esperarHasta("el segundo pedido en el estado") {

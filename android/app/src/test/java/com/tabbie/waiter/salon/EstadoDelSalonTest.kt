@@ -5,6 +5,15 @@
 // datos y sin datos, y que se recupera sola (DP-111); volverACargar() y vaciar(); qué pedidos se
 // anotan y cuántas veces; y WS-c2: el evento, la consulta vieja que no pisa, la consulta que se
 // adelantó al evento y el evento ilegible.
+// Change tk-06-aviso-y-reconexion (TK-06): T05 pasa a cada 1 s, desde que empezó la anterior
+// (DP-115), así que los tiempos de cada test se cuentan con 1000 ms en vez de 5000; lo que cada uno
+// afirma no cambia. Se va EstadoSalon.SinConexion (DP-121): sin datos, una consulta sin respuesta
+// deja el Salón en Cargando, y "volver a cargar" queda solo para Error.
+// Cubre además: WS-c5, el sondeo sin red o con el tope vencido le avisa al Monitor que no hubo
+// respuesta; WS-c6, un 401, un 500 y un cuerpo ilegible le avisan que hubo; sin sesión, o cortada por
+// un evento, no le avisa nada; y WS-c7, la T05 que quita el aviso anota las mesas con origen
+// reconexion aunque no cambien, antes del aviso quitado, y después todo vuelve a anotarse solo si
+// cambia.
 package com.tabbie.waiter.salon
 
 import app.cash.turbine.test
@@ -13,23 +22,33 @@ import com.tabbie.waiter.RegistroEnLista
 import com.tabbie.waiter.cobros.SolicitudDeCobro
 import com.tabbie.waiter.comun.eventos.EventoDeTabbie
 import com.tabbie.waiter.comun.red.ApiTabbie
+import com.tabbie.waiter.comun.red.ClienteHttp
+import com.tabbie.waiter.comun.red.Conexion
 import com.tabbie.waiter.comun.red.MesaDeRed
+import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.comun.red.PedidoDeRed
 import com.tabbie.waiter.comun.red.SesionDeMesaDeRed
 import com.tabbie.waiter.sesion.SesionEnMemoria
+import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verify
 import java.io.IOException
 import java.math.BigDecimal
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -50,6 +69,8 @@ class EstadoDelSalonTest {
     private val evento601 = EventoDeTabbie.PedidoConfirmado(601, mesa = 1, sesionDeMesaId = 11)
     private val recibido601 =
         "$hora evento de pedido recibido origen=evento pedido=601 mesa=1 sesion=11"
+    private val mostrado = "$hora aviso de sin conexion mostrado origen=monitor"
+    private val quitado = "$hora aviso de sin conexion quitado origen=monitor"
 
     private val mesaSinPedidos = listOf(mesaDeRed(1, 11))
     private val mesaCon601 = listOf(mesaDeRed(1, 11, PedidoDeRed(601, "confirmed")))
@@ -57,6 +78,9 @@ class EstadoDelSalonTest {
     private val estadoCon601 = EstadoSalon.ConMesas(
         listOf(MesaActiva(1, 11, listOf(Pedido(601, EstadoDePedido.CONFIRMADO))))
     )
+
+    /** El estado de un Monitor de MockK (ver [monitorDeMockK]). */
+    private val conexionDelMonitor = MutableStateFlow(Conexion.CON_CONEXION)
 
     @Before
     fun iniciarSesion() {
@@ -83,19 +107,39 @@ class EstadoDelSalonTest {
         }
     }
 
-    private fun repositorio() = RepositorioDeSalon(
-        api,
-        sesionEnMemoria,
-        registro.registro,
-        contextoDelTope = EmptyCoroutineContext
-    )
+    /** Un Monitor de MockK, con el estado de [conexionDelMonitor], para contar lo que le avisan. */
+    private fun monitorDeMockK(): MonitorDeConexion {
+        val monitor = mockk<MonitorDeConexion>()
+        every { monitor.estado } returns conexionDelMonitor
+        every { monitor.huboRespuesta() } just Runs
+        every { monitor.sinRespuesta() } just Runs
+        return monitor
+    }
+
+    private fun repositorio(monitor: MonitorDeConexion = MonitorDeConexion(registro.registro)) =
+        RepositorioDeSalon(
+            api,
+            sesionEnMemoria,
+            registro.registro,
+            contextoDelTope = EmptyCoroutineContext,
+            monitor = monitor
+        )
 
     /** Un repositorio que ya se mantiene al día. */
-    private fun TestScope.repositorioAlDia(): RepositorioDeSalon {
-        val repositorio = repositorio()
+    private fun TestScope.repositorioAlDia(
+        monitor: MonitorDeConexion = MonitorDeConexion(registro.registro)
+    ): RepositorioDeSalon {
+        val repositorio = repositorio(monitor)
         backgroundScope.launch { repositorio.mantenerAlDia() }
         runCurrent()
         return repositorio
+    }
+
+    /** Un Monitor real, con el umbral de la app, que vigila desde ahora y anota en el registro. */
+    private fun TestScope.monitorQueVigila(): MonitorDeConexion {
+        val monitor = MonitorDeConexion(registro.registro)
+        backgroundScope.launch { monitor.vigilar() }
+        return monitor
     }
 
     private fun TestScope.avanzar(milisegundos: Long) {
@@ -134,14 +178,34 @@ class EstadoDelSalonTest {
     fun `Salón · cargando → vacío`() = transicion(EstadoSalon.SinMesas) { emptyList() }
 
     @Test
-    fun `Salón · cargando → sin conexión`() = transicion(EstadoSalon.SinConexion) { sinRed() }
+    fun `Salón · cargando · sin red sigue en cargando`() = runTest {
+        t05Responde({ sinRed() })
+        val repositorio = repositorioAlDia()
+
+        assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
+        assertEquals(listOf(0L), consultas)
+        assertEquals(listOf(fallida("sin-conexion")), registro.lineas)
+
+        avanzar(999)
+        assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
+    }
 
     @Test
-    fun `Salón · cargando → sin conexión si vence el tope de 4 s`() =
-        transicion(EstadoSalon.SinConexion) {
-            delay(3_000)
+    fun `Salón · cargando · con el tope de 4 s vencido sigue en cargando`() = runTest {
+        t05Responde({
+            delay(4_000)
             mesaSinPedidos
-        }
+        })
+        val repositorio = repositorioAlDia()
+
+        avanzar(3_999)
+        assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
+        assertEquals(emptyList<String>(), registro.lineas)
+
+        avanzar(1)
+        assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
+        assertEquals(listOf(fallida("sin-respuesta")), registro.lineas)
+    }
 
     @Test
     fun `Salón · cargando → error si la consulta falla`() =
@@ -167,31 +231,31 @@ class EstadoDelSalonTest {
     }
 
     @Test
-    fun `Salón · T05 sale al arrancar y a los 5000 ms, no a los 4999`() = runTest {
+    fun `Salón · T05 sale al arrancar y a los 1000 ms, no a los 999`() = runTest {
         t05Responde({ mesaSinPedidos })
         val repositorio = repositorioAlDia()
         assertEquals(listOf(0L), consultas)
 
-        avanzar(4_999)
+        avanzar(999)
         assertEquals(listOf(0L), consultas)
         avanzar(1)
-        assertEquals(listOf(0L, 5_000L), consultas)
+        assertEquals(listOf(0L, 1_000L), consultas)
         assertEquals(estadoSinPedidos, repositorio.estado.value)
     }
 
     @Test
-    fun `Salón · sin conexión · se recupera solo en la consulta de los 5 s`() = runTest {
+    fun `Salón · cargando · sin red se recupera solo en la consulta de 1 s`() = runTest {
         t05Responde({ sinRed() }, { mesaSinPedidos })
         val repositorio = repositorioAlDia()
-        assertEquals(EstadoSalon.SinConexion, repositorio.estado.value)
+        assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
 
-        avanzar(4_999)
-        assertEquals(EstadoSalon.SinConexion, repositorio.estado.value)
+        avanzar(999)
+        assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
         assertEquals(listOf(0L), consultas)
 
         avanzar(1)
         assertEquals(estadoSinPedidos, repositorio.estado.value)
-        assertEquals(listOf(0L, 5_000L), consultas)
+        assertEquals(listOf(0L, 1_000L), consultas)
         assertEquals(
             listOf(fallida("sin-conexion"), mesas("consulta", 1, "11")),
             registro.lineas
@@ -199,12 +263,12 @@ class EstadoDelSalonTest {
     }
 
     @Test
-    fun `Salón · error · se recupera solo en la consulta de los 5 s`() = runTest {
+    fun `Salón · error · se recupera solo en la consulta de 1 s`() = runTest {
         t05Responde({ errorHttp() }, { emptyList() })
         val repositorio = repositorioAlDia()
         assertEquals(EstadoSalon.Error, repositorio.estado.value)
 
-        avanzar(5_000)
+        avanzar(1_000)
         assertEquals(EstadoSalon.SinMesas, repositorio.estado.value)
         assertEquals(
             listOf(fallida("respuesta-http codigo=500"), mesas("consulta", 0, "")),
@@ -218,11 +282,11 @@ class EstadoDelSalonTest {
         val repositorio = repositorioAlDia()
         assertEquals(estadoCon601, repositorio.estado.value)
 
-        avanzar(5_000)
+        avanzar(1_000)
         assertEquals(estadoCon601, repositorio.estado.value)
-        avanzar(5_000)
+        avanzar(1_000)
         assertEquals(estadoCon601, repositorio.estado.value)
-        avanzar(5_000)
+        avanzar(1_000)
         assertEquals(estadoCon601, repositorio.estado.value)
 
         // La última trae lo mismo que había antes de las fallas: no se anota otra vez.
@@ -244,9 +308,9 @@ class EstadoDelSalonTest {
         val repositorio = repositorioAlDia()
         assertEquals(EstadoSalon.SinMesas, repositorio.estado.value)
 
-        avanzar(5_000)
+        avanzar(1_000)
         assertEquals(EstadoSalon.SinMesas, repositorio.estado.value)
-        avanzar(5_000)
+        avanzar(1_000)
         assertEquals(EstadoSalon.SinMesas, repositorio.estado.value)
         assertEquals(3, consultas.size)
     }
@@ -256,55 +320,54 @@ class EstadoDelSalonTest {
         t05Responde(
             { errorHttp() },
             {
-                delay(1_000)
+                delay(300)
                 mesaSinPedidos
             }
         )
         val repositorio = repositorioAlDia()
         assertEquals(EstadoSalon.Error, repositorio.estado.value)
-        avanzar(2_000)
+        avanzar(500)
 
         repositorio.volverACargar()
         assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
         runCurrent()
-        assertEquals(listOf(0L, 2_000L), consultas)
+        assertEquals(listOf(0L, 500L), consultas)
 
-        avanzar(1_000)
+        avanzar(300)
         assertEquals(estadoSinPedidos, repositorio.estado.value)
-        avanzar(3_999)
+        avanzar(699)
         assertEquals(2, consultas.size)
         avanzar(1)
-        assertEquals(listOf(0L, 2_000L, 7_000L), consultas)
+        assertEquals(listOf(0L, 500L, 1_500L), consultas)
     }
 
     @Test
-    fun `Salón · sin conexión · volver a cargar con una consulta en curso no saca otra`() =
-        runTest {
-            t05Responde(
-                { sinRed() },
-                {
-                    delay(1_000)
-                    mesaSinPedidos
-                }
-            )
-            val repositorio = repositorioAlDia()
-            avanzar(5_200)
-            assertEquals(EstadoSalon.SinConexion, repositorio.estado.value)
+    fun `Salón · error · volver a cargar con una consulta en curso no saca otra`() = runTest {
+        t05Responde(
+            { errorHttp() },
+            {
+                delay(500)
+                mesaSinPedidos
+            }
+        )
+        val repositorio = repositorioAlDia()
+        avanzar(1_200)
+        assertEquals(EstadoSalon.Error, repositorio.estado.value)
 
-            repositorio.volverACargar()
-            runCurrent()
-            assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
+        repositorio.volverACargar()
+        runCurrent()
+        assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
 
-            avanzar(800)
-            assertEquals(estadoSinPedidos, repositorio.estado.value)
-            assertEquals(listOf(0L, 5_000L), consultas)
-        }
+        avanzar(300)
+        assertEquals(estadoSinPedidos, repositorio.estado.value)
+        assertEquals(listOf(0L, 1_000L), consultas)
+    }
 
     @Test
     fun `Salón · cargando y con datos · volver a cargar no hace nada`() = runTest {
         t05Responde(
             {
-                delay(1_000)
+                delay(500)
                 mesaSinPedidos
             },
             { emptyList() }
@@ -314,17 +377,17 @@ class EstadoDelSalonTest {
         runCurrent()
         assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
 
-        avanzar(2_000)
+        avanzar(600)
         repositorio.volverACargar()
         runCurrent()
         assertEquals(estadoSinPedidos, repositorio.estado.value)
         assertEquals(listOf(0L), consultas)
 
-        avanzar(4_000)
+        avanzar(400)
         repositorio.volverACargar()
         runCurrent()
         assertEquals(EstadoSalon.SinMesas, repositorio.estado.value)
-        assertEquals(listOf(0L, 5_000L), consultas)
+        assertEquals(listOf(0L, 1_000L), consultas)
     }
 
     @Test
@@ -337,7 +400,7 @@ class EstadoDelSalonTest {
         assertEquals(EstadoSalon.Cargando, repositorio.estado.value)
 
         // Lo mismo, visto otra vez, se anota como la primera.
-        avanzar(5_000)
+        avanzar(1_000)
         assertEquals(estadoCon601, repositorio.estado.value)
         val primera = listOf(mesas("consulta", 1, "11"), confirmado("consulta", 601))
         assertEquals(primera + primera, registro.lineas)
@@ -348,8 +411,8 @@ class EstadoDelSalonTest {
         t05Responde({ mesaCon601 })
         repositorioAlDia()
 
-        avanzar(5_000)
-        avanzar(5_000)
+        avanzar(1_000)
+        avanzar(1_000)
 
         assertEquals(3, consultas.size)
         assertEquals(
@@ -367,7 +430,7 @@ class EstadoDelSalonTest {
             )
             val repositorio = repositorioAlDia()
 
-            avanzar(5_000)
+            avanzar(1_000)
 
             assertEquals(
                 EstadoSalon.ConMesas(
@@ -402,8 +465,8 @@ class EstadoDelSalonTest {
         )
         repositorioAlDia()
 
-        avanzar(5_000)
-        avanzar(5_000)
+        avanzar(1_000)
+        avanzar(1_000)
 
         assertEquals(
             listOf(
@@ -467,13 +530,13 @@ class EstadoDelSalonTest {
     fun `WS-c2 · un evento saca T05 en el momento y el pedido queda con origen evento`() = runTest {
         t05Responde({ mesaSinPedidos }, { mesaCon601 })
         val repositorio = repositorioAlDia()
-        avanzar(2_000)
+        avanzar(500)
         assertEquals(estadoSinPedidos, repositorio.estado.value)
 
         repositorio.alLlegar(evento601)
         runCurrent()
 
-        assertEquals(listOf(0L, 2_000L), consultas)
+        assertEquals(listOf(0L, 500L), consultas)
         assertEquals(estadoCon601, repositorio.estado.value)
         assertEquals(
             listOf(
@@ -484,10 +547,10 @@ class EstadoDelSalonTest {
             ),
             registro.lineas
         )
-        avanzar(4_999)
+        avanzar(999)
         assertEquals(2, consultas.size)
         avanzar(1)
-        assertEquals(listOf(0L, 2_000L, 7_000L), consultas)
+        assertEquals(listOf(0L, 500L, 1_500L), consultas)
         assertEquals(4, registro.lineas.size)
     }
 
@@ -505,13 +568,13 @@ class EstadoDelSalonTest {
             }
         )
         val repositorio = repositorioAlDia()
-        // A los 5000 ms sale la periódica, que tarda 2 s y trae lo de antes del evento.
-        avanzar(5_500)
-        assertEquals(listOf(0L, 5_000L), consultas)
+        // A los 1000 ms sale la periódica, que tarda 2 s y trae lo de antes del evento.
+        avanzar(1_500)
+        assertEquals(listOf(0L, 1_000L), consultas)
 
         repositorio.alLlegar(evento601)
         runCurrent()
-        assertEquals(listOf(0L, 5_000L, 5_500L), consultas)
+        assertEquals(listOf(0L, 1_000L, 1_500L), consultas)
         avanzar(300)
         assertEquals(estadoCon601, repositorio.estado.value)
 
@@ -533,12 +596,12 @@ class EstadoDelSalonTest {
     fun `WS-c2 · si la consulta trajo antes el pedido, su evento no lo anota otra vez`() = runTest {
         t05Responde({ mesaCon601 })
         val repositorio = repositorioAlDia()
-        avanzar(1_000)
+        avanzar(500)
 
         repositorio.alLlegar(evento601)
         runCurrent()
 
-        assertEquals(listOf(0L, 1_000L), consultas)
+        assertEquals(listOf(0L, 500L), consultas)
         assertEquals(estadoCon601, repositorio.estado.value)
         assertEquals(
             listOf(mesas("consulta", 1, "11"), confirmado("consulta", 601), recibido601),
@@ -550,12 +613,12 @@ class EstadoDelSalonTest {
     fun `WS-c2 · un evento ilegible se anota y saca T05 en el momento`() = runTest {
         t05Responde({ mesaSinPedidos }, { mesaCon601 })
         val repositorio = repositorioAlDia()
-        avanzar(1_000)
+        avanzar(500)
 
         repositorio.alLlegar(EventoDeTabbie.PedidoIlegible)
         runCurrent()
 
-        assertEquals(listOf(0L, 1_000L), consultas)
+        assertEquals(listOf(0L, 500L), consultas)
         assertEquals(estadoCon601, repositorio.estado.value)
         assertEquals(
             listOf(
@@ -572,14 +635,14 @@ class EstadoDelSalonTest {
     fun `WS-c2 · si falla la consulta que pidió el evento, se anota con origen evento`() = runTest {
         t05Responde({ mesaSinPedidos }, { sinRed() }, { mesaCon601 })
         val repositorio = repositorioAlDia()
-        avanzar(1_000)
+        avanzar(500)
 
         repositorio.alLlegar(evento601)
         runCurrent()
         assertEquals(estadoSinPedidos, repositorio.estado.value)
         assertEquals(fallida("sin-conexion", origen = "evento"), registro.lineas.last())
 
-        avanzar(5_000)
+        avanzar(1_000)
         assertEquals(estadoCon601, repositorio.estado.value)
         assertEquals(confirmado("consulta", 601), registro.lineas.last())
     }
@@ -588,7 +651,7 @@ class EstadoDelSalonTest {
     fun `Salón · los eventos de solicitudes no sacan T05 ni se anotan`() = runTest {
         t05Responde({ mesaSinPedidos })
         val repositorio = repositorioAlDia()
-        avanzar(1_000)
+        avanzar(500)
         val solicitud = SolicitudDeCobro(
             id = "sol-1",
             mesa = 1,
@@ -609,6 +672,207 @@ class EstadoDelSalonTest {
         // Control positivo: uno de pedido, en el mismo momento, sí la saca.
         repositorio.alLlegar(evento601)
         runCurrent()
-        assertEquals(listOf(0L, 1_000L), consultas)
+        assertEquals(listOf(0L, 500L), consultas)
+    }
+
+    // ---------- El Salón y el Monitor de conexión (TK-06) ----------
+
+    @Test
+    fun `WS-c5 · un sondeo sin red o con el tope vencido avisa al Monitor que no hubo respuesta`() =
+        runTest {
+            t05Responde(
+                { sinRed() },
+                {
+                    delay(4_000)
+                    mesaSinPedidos
+                },
+                { mesaSinPedidos }
+            )
+            val monitor = monitorDeMockK()
+            repositorioAlDia(monitor)
+            verify(exactly = 1) { monitor.sinRespuesta() }
+            verify(exactly = 0) { monitor.huboRespuesta() }
+
+            // La segunda sale a los 1000 ms y no responde: su tope vence a los 5000.
+            avanzar(4_999)
+            verify(exactly = 1) { monitor.sinRespuesta() }
+            avanzar(1)
+            verify(exactly = 2) { monitor.sinRespuesta() }
+
+            // Control positivo: la tercera responde, y eso sí es una respuesta.
+            assertEquals(listOf(0L, 1_000L, 5_000L), consultas)
+            verify(exactly = 1) { monitor.huboRespuesta() }
+            assertEquals(
+                listOf(
+                    fallida("sin-conexion"),
+                    fallida("sin-respuesta"),
+                    mesas("consulta", 1, "11")
+                ),
+                registro.lineas
+            )
+        }
+
+    @Test
+    fun `WS-c6 · un 401, un 500 y un cuerpo ilegible le avisan al Monitor que hubo respuesta`() =
+        runTest {
+            val monitor = monitorDeMockK()
+            MockWebServer().use { servidor ->
+                servidor.start()
+                listOf(
+                    401 to """{"statusCode":401,"message":"Unauthorized"}""",
+                    500 to """{"statusCode":500,"message":"Internal error"}""",
+                    200 to "esto no es JSON"
+                ).forEach { (codigo, cuerpo) ->
+                    servidor.enqueue(
+                        MockResponse.Builder()
+                            .code(codigo)
+                            .addHeader("Content-Type", "application/json")
+                            .body(cuerpo)
+                            .build()
+                    )
+                }
+                val apiReal = ClienteHttp
+                    .crearRetrofit(servidor.url("/").toString(), sesionEnMemoria)
+                    .create(ApiTabbie::class.java)
+                val repositorio =
+                    RepositorioDeSalon(
+                        apiReal,
+                        sesionEnMemoria,
+                        registro.registro,
+                        monitor = monitor
+                    )
+
+                repeat(3) { repositorio.consultarMesas() }
+
+                assertEquals(3, servidor.requestCount)
+            }
+
+            verify(exactly = 3) { monitor.huboRespuesta() }
+            verify(exactly = 0) { monitor.sinRespuesta() }
+            assertEquals(
+                listOf(
+                    fallida("respuesta-http codigo=401"),
+                    fallida("respuesta-http codigo=500"),
+                    fallida("respuesta-invalida")
+                ),
+                registro.lineas
+            )
+        }
+
+    @Test
+    fun `Salón · sin sesión no le avisa nada al Monitor`() = runTest {
+        t05Responde({ mesaSinPedidos })
+        val monitor = monitorDeMockK()
+        val sinSesion = SesionEnMemoria()
+        val repositorio = RepositorioDeSalon(
+            api,
+            sinSesion,
+            registro.registro,
+            contextoDelTope = EmptyCoroutineContext,
+            monitor = monitor
+        )
+
+        val resultado = repositorio.consultarMesas()
+
+        assertEquals(ResultadoMesas.SinSesion, resultado)
+        assertEquals(listOf(fallida("sin-sesion")), registro.lineas)
+        verify(exactly = 0) { monitor.huboRespuesta() }
+        verify(exactly = 0) { monitor.sinRespuesta() }
+
+        // Control positivo: con sesión, la misma T05 sí le avisa al Monitor que hubo respuesta.
+        sinSesion.guardar(DatosDePrueba.sesion())
+        repositorio.consultarMesas()
+
+        verify(exactly = 1) { monitor.huboRespuesta() }
+        verify(exactly = 0) { monitor.sinRespuesta() }
+    }
+
+    @Test
+    fun `Salón · una T05 cortada por un evento no le avisa nada al Monitor`() = runTest {
+        t05Responde(
+            { mesaSinPedidos },
+            {
+                delay(2_000)
+                mesaSinPedidos
+            },
+            { mesaCon601 }
+        )
+        val monitor = monitorDeMockK()
+        val repositorio = repositorioAlDia(monitor)
+        avanzar(1_500)
+        verify(exactly = 1) { monitor.huboRespuesta() }
+
+        // El evento corta la periódica de los 1000 ms, que no respondió ni falló.
+        repositorio.alLlegar(evento601)
+        runCurrent()
+
+        assertEquals(listOf(0L, 1_000L, 1_500L), consultas)
+        assertEquals(estadoCon601, repositorio.estado.value)
+        verify(exactly = 2) { monitor.huboRespuesta() }
+        verify(exactly = 0) { monitor.sinRespuesta() }
+    }
+
+    /** Responde a los 0 ms; de los 1000 a los 6000, sin red; desde los 7000, [alVolver]. */
+    private fun TestScope.t05ConUnCorteDeSeisSondeos(alVolver: List<MesaDeRed>) {
+        val sinRespuesta = Array<suspend () -> List<MesaDeRed>>(6) { { sinRed() } }
+        t05Responde({ mesaCon601 }, *sinRespuesta, { alVolver })
+    }
+
+    /** Lo que anotó el registro hasta el aviso: la primera consulta, los seis fallos y el aviso. */
+    private fun hastaElAviso() = listOf(mesas("consulta", 1, "11"), confirmado("consulta", 601)) +
+        List(6) { fallida("sin-conexion") } + mostrado
+
+    @Test
+    fun `WS-c7 · la T05 que quita el aviso anota las mesas sin cambios con origen reconexion`() =
+        runTest {
+            t05ConUnCorteDeSeisSondeos(alVolver = mesaCon601)
+            val monitor = monitorQueVigila()
+            val repositorio = repositorioAlDia(monitor)
+
+            avanzar(6_500)
+            assertEquals(Conexion.SIN_CONEXION, repositorio.conexion.value)
+            avanzar(499)
+            assertEquals(hastaElAviso(), registro.lineas)
+
+            // A los 7000 ms responde lo mismo que había: igual se anota, con origen reconexion.
+            avanzar(1)
+            assertEquals(8, consultas.size)
+            assertEquals(Conexion.CON_CONEXION, repositorio.conexion.value)
+            assertEquals(estadoCon601, repositorio.estado.value)
+            assertEquals(
+                listOf(mesas("reconexion", 1, "11"), quitado),
+                registro.lineas.drop(hastaElAviso().size)
+            )
+        }
+
+    @Test
+    fun `WS-c7 · un pedido nuevo en la T05 de la vuelta se anota con origen reconexion`() =
+        runTest {
+            val con602 = listOf(
+                mesaDeRed(1, 11, PedidoDeRed(601, "confirmed"), PedidoDeRed(602, "confirmed"))
+            )
+            t05ConUnCorteDeSeisSondeos(alVolver = con602)
+            repositorioAlDia(monitorQueVigila())
+
+            avanzar(7_000)
+
+            assertEquals(
+                listOf(mesas("reconexion", 1, "11"), confirmado("reconexion", 602), quitado),
+                registro.lineas.drop(hastaElAviso().size)
+            )
+        }
+
+    @Test
+    fun `WS-c7 · después de la vuelta, una T05 sin cambios no se anota`() = runTest {
+        t05ConUnCorteDeSeisSondeos(alVolver = mesaCon601)
+        repositorioAlDia(monitorQueVigila())
+        avanzar(7_000)
+        val conLaVuelta = registro.lineas.toList()
+        assertEquals(listOf(mesas("reconexion", 1, "11"), quitado), conLaVuelta.takeLast(2))
+
+        avanzar(1_000)
+
+        assertEquals(9, consultas.size)
+        assertEquals(conLaVuelta, registro.lineas)
     }
 }

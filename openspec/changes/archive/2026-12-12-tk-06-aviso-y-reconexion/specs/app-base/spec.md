@@ -1,0 +1,131 @@
+## MODIFIED Requirements
+
+### Requirement: WS-c1 · La app arranca contra la réplica
+
+La app SHALL iniciar sesión con email y contraseña en Firebase (T19) y canjear el ID token por el JWT de la réplica en T01, sin `Authorization` en el canje. SHALL guardar en memoria el JWT, su vencimiento, el `restaurantId` y el rol, y SHALL usar ese `restaurantId` en las consultas, con `Authorization: Bearer <JWT>` (PA-2). Con la sesión iniciada, SHALL abrir una sola conexión a `/sse/waiters`, con el JWT en el encabezado `Authorization` y nunca en la URL (0008), y SHALL consultar las mesas (T05), las solicitudes de cobro (T06) y los cobros de cada mesa activa (T07): T05 cada 1 s, que es también el sondeo del Monitor de conexión, y T06 y T07 cada 15 s (DP-25, DP-115). SHALL mostrar las mesas activas que devuelve T05 en una lista sin diseño, sin pasar a la pantalla los emails ni las credenciales de cobro que trae la respuesta (O4). El registro de diagnóstico SHALL anotar la sesión iniciada, la conexión de eventos abierta, con la respuesta de la réplica y el vencimiento del JWT, y la primera consulta de mesas, de solicitudes y de cobros, con la hora, qué cambió y de dónde vino, y MUST NOT anotar nada de lo que excluye PA-6.
+
+Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
+
+> **WS-c1 · La app arranca contra la réplica** (0002, 0004, 0006; HU-01 y HU-02, lo mínimo)
+>
+> - **Dado** que la réplica corre con sus datos iniciales, y el restaurante 1 tiene dos mesas ocupadas
+> - **Cuando** la app arranca e inicia sesión con la cuenta de prueba del primer mozo del restaurante 1
+> - **Entonces** la app muestra en su lista sin diseño las dos mesas que devuelve la réplica para el restaurante 1
+> - **Y** el registro anota la conexión de eventos abierta y la primera consulta de mesas, solicitudes y cobros
+
+#### Scenario: WS-c1 · El primer mozo del restaurante 1 inicia sesión y ve las dos mesas que ocupó ESC-1
+
+- **GIVEN** que la réplica corre con sus datos iniciales y con Firebase activado (perfil `local.env`), recién cargada, y el simulador ocupó las mesas 1 y 2 del restaurante 1 con ESC-1
+- **AND** una compilación de la variante de réplica local instalada en el emulador
+- **WHEN** la app arranca e inicia sesión con la cuenta de prueba del primer mozo del restaurante 1
+- **THEN** la app muestra en su lista sin diseño exactamente las dos mesas que devuelve la réplica para el restaurante 1, la 1 y la 2
+- **AND** el registro de diagnóstico anota la sesión iniciada y la primera consulta de mesas, con la hora, el origen (la consulta) y la cantidad de mesas (2)
+- **AND** el registro de diagnóstico anota una sola conexión de eventos abierta, con la respuesta 200 de `GET /sse/waiters` y el vencimiento del JWT con que se abrió
+- **AND** el registro de diagnóstico anota la primera consulta de solicitudes (0) y la primera de cobros, de las dos mesas (0 cada una), con el origen (la consulta)
+- **AND** el Logcat del proceso de la app no contiene la contraseña ni el texto `token=`
+- **AND** el email del mozo no aparece en el registro de diagnóstico ni en lo que escribe la app en Logcat. Las líneas del SDK de Firebase (etiquetas que empiezan por `Firebase`) quedan fuera de esta comprobación: el SDK escribe el email al iniciar sesión y la app no lo controla (DP-96)
+- Se prueba en el dispositivo (emulador), contra la réplica local. Necesita Firebase, así que no corre en la CI (DP-43); su evidencia, con la captura a 1280×800, va en el PR.
+
+## ADDED Requirements
+
+### Requirement: WS-c5 · Aviso de que no hay conexión
+
+El Monitor de conexión SHALL tomar como sondeo la consulta de las mesas (T05), cada 1 s (DP-115). Un corte es no recibir respuesta del sondeo: falló la red o venció el tope de 4 s (DP-26). Cualquier respuesta HTTP, también un 401 o un 500, MUST contar como comunicación (DP-116). El Monitor SHALL mostrar el aviso de que no hay conexión a los 6,5 s de la última respuesta del sondeo, o del arranque de la sesión si todavía no hubo ninguna, aunque haya un sondeo colgado. Al mostrarlo, SHALL cerrar la conexión de eventos, aunque no haya dado error, y MUST NOT reabrirla mientras el aviso esté a la vista (DP-119). El registro de diagnóstico SHALL anotar la aparición del aviso, una vez, y el cierre de la conexión de eventos por el corte.
+
+Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
+
+> **WS-c5 · Aviso de que no hay conexión** (RNF-4, 0006)
+>
+> - **Dado** que la app inició sesión y hay comunicación
+> - **Cuando** Toxiproxy corta la comunicación, de cualquiera de las dos formas (sección 4)
+> - **Entonces** el aviso de que no hay conexión aparece no antes de los 5 s ni después de los 7 s desde el corte
+> - Se repite 5 veces con cada forma de corte.
+
+#### Scenario: WS-c5 · Con cualquiera de las dos formas de corte, el aviso aparece entre los 5 y los 7 s, 10 de 10 veces
+
+- **GIVEN** la app con la sesión iniciada contra MockWebServer, que hace de réplica: la sincronización, el Monitor, el Salón, Cobros y la conexión de eventos reales, con el cliente HTTP de la app, T05 respondiendo y la conexión de eventos abierta
+- **WHEN** la prueba corta la comunicación en MockWebServer, de una de las dos formas (DP-122):
+  - **sin red:** MockWebServer se cierra, así rechaza las conexiones nuevas y cierra las abiertas;
+  - **el sistema no responde:** MockWebServer acepta las conexiones y lee las peticiones, pero no devuelve datos, y el stream abierto deja de mandar
+- **AND** el corte cae a 0, 200, 400, 600 u 800 ms de la última respuesta de T05, uno distinto en cada repetición
+- **THEN** el registro de diagnóstico anota `aviso de sin conexion mostrado` no antes de los 5 s ni después de los 7 s desde la hora en que la prueba cortó
+- **AND** lo anota una sola vez mientras dura el corte
+- **AND** el registro anota la conexión de eventos cerrada con `motivo=corte-detectado`, si seguía abierta
+- **AND** se repite 5 veces con cada forma de corte, en paralelo, cada repetición con su MockWebServer, y pasa solo si las 10 cumplen: no se promedia ni se descarta ninguna
+- La lógica y los bordes (el aviso a los 6500 ms y no a los 6499; la cuenta que se reinicia con una respuesta; un sondeo sin respuesta que no lo muestra) se prueban en la suite, con tiempo virtual. Las 10 repeticiones corren en tiempo real, fuera de la CI (DP-122); la tabla y los registros quedan en `docs/evidencias/tk-06/`.
+
+### Requirement: WS-c6 · Un corte corto no muestra el aviso
+
+Una consulta que falla, por la red o por el tope de 4 s, MUST NOT mostrar el aviso por sí misma: solo lo muestra el Monitor, a los 6,5 s sin respuesta del sondeo (DP-117). La primera respuesta del sondeo después de uno sin respuesta SHALL reiniciar esa cuenta y, si la conexión de eventos está cerrada esperando para reabrirse, SHALL reabrirla en el momento (DP-119).
+
+Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
+
+> **WS-c6 · Un corte corto no muestra el aviso** (RNF-4)
+>
+> - **Dado** que la app inició sesión y hay comunicación
+> - **Cuando** Toxiproxy corta la comunicación durante 3 s, de cualquiera de las dos formas, y la restablece
+> - **Entonces** el aviso de que no hay conexión no aparece
+> - Se repite 5 veces con cada forma de corte.
+
+#### Scenario: WS-c6 · Un corte de 3 s, de cualquiera de las dos formas, no muestra el aviso, 10 de 10 veces
+
+- **GIVEN** la app con la sesión iniciada contra MockWebServer, como en WS-c5, con T05 respondiendo y la conexión de eventos abierta
+- **WHEN** la prueba corta la comunicación en MockWebServer durante 3 s, de una de las dos formas de WS-c5, y la restablece (con "sin red", MockWebServer vuelve a levantarse en el mismo puerto)
+- **AND** el corte cae a 0, 200, 400, 600 u 800 ms de la última respuesta de T05, uno distinto en cada repetición
+- **THEN** el registro de diagnóstico no anota `aviso de sin conexion mostrado` desde el corte hasta 10 s después de restablecida la comunicación
+- **AND** el registro anota al menos una `consulta de mesas fallida` durante el corte (control positivo: el corte existió)
+- **AND** después del corte, el registro anota la conexión de eventos abierta, si se había cerrado
+- **AND** se repite 5 veces con cada forma de corte, en paralelo, y pasa solo si las 10 cumplen
+- Los bordes (una respuesta a los 6499 ms de la anterior, que reinicia la cuenta; un 401, un 500 y un cuerpo ilegible, que cuentan como respuesta) se prueban en la suite, con tiempo virtual. Las 10 repeticiones corren en tiempo real, fuera de la CI; la tabla y los registros quedan en `docs/evidencias/tk-06/`.
+
+### Requirement: WS-c7 · Recuperación después de un corte
+
+Con el aviso a la vista, la primera respuesta del sondeo SHALL quitarlo y, sin que nadie toque la app, en 5 s o menos desde que volvió la comunicación: el Salón SHALL tomar esa T05 como la actualización de mesas al reconectar; Cobros SHALL cortar la T06 y la ronda de T07 que estén en curso, aunque estén colgadas, y sacarlas en el momento; y la conexión de eventos SHALL reabrirse en el momento (DP-118). Nada MUST esperar a una consulta colgada ni al próximo turno de 15 s. La recuperación MUST hacer solo consultas: ninguna acción que cambia datos (RNF-6). El registro de diagnóstico SHALL anotar mesas, solicitudes y cobros con el origen `reconexion`, siempre, aunque no hayan cambiado, la conexión de eventos abierta con `origen=reconexion` y el aviso quitado (DP-120).
+
+Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
+
+> **WS-c7 · Recuperación después de un corte** (RNF-4, 0006)
+>
+> - **Dado** que la app muestra el aviso de que no hay conexión, después de un corte de 20 s de cualquiera de las dos formas
+> - **Cuando** Toxiproxy restablece la comunicación
+> - **Entonces** en 5 s o menos desde que se restableció, el registro anota mesas, solicitudes y cobros actualizados, la conexión de eventos abierta y el aviso quitado
+> - **Y** nadie tocó la app
+> - Se repite 5 veces con cada forma de corte.
+
+#### Scenario: WS-c7 · Después de un corte de 20 s, la app se recupera sola en 5 s o menos, 10 de 10 veces
+
+- **GIVEN** la app con la sesión iniciada contra MockWebServer, como en WS-c5, con dos mesas activas
+- **AND** la prueba cortó la comunicación durante 20 s, de una de las dos formas de WS-c5, y el registro anotó `aviso de sin conexion mostrado`
+- **AND** el corte cayó a 0, 200, 400, 600 u 800 ms de la última respuesta de T05, uno distinto en cada repetición
+- **WHEN** la prueba restablece la comunicación (con "sin red", MockWebServer vuelve a levantarse en el mismo puerto; con "no responde", lo retenido no se contesta nunca)
+- **THEN** en 5 s o menos desde que se restableció, el registro anota `mesas actualizadas origen=reconexion`, `solicitudes actualizadas origen=reconexion`, `cobros actualizados origen=reconexion` de las dos mesas, `conexion de eventos abierta origen=reconexion respuesta=200` y `aviso de sin conexion quitado`
+- **AND** ningún método de la app fue llamado por la prueba entre el corte y la recuperación
+- **AND** todas las peticiones que recibió MockWebServer desde el corte son GET
+- **AND** se repite 5 veces con cada forma de corte, en paralelo, y pasa solo si las 10 cumplen
+- La lógica (cortar lo colgado, anotar siempre con `reconexion`, la ronda de T07 con cero mesas, los 15 s desde la reconexión) se prueba en la suite, con tiempo virtual, y la recuperación entera con las dos formas, en una prueba corta con MockWebServer y el umbral del Monitor acortado. Las 10 repeticiones corren en tiempo real, fuera de la CI; la tabla y los registros quedan en `docs/evidencias/tk-06/`.
+
+### Requirement: WS-c9 · La app se reconecta sola después de un reinicio de la réplica
+
+Si la conexión de eventos se cae sola mientras hay comunicación, SHALL reabrirse con espera creciente, de 500 ms, 1000, 2000 y 4000 ms de tope, que vuelve a 500 ms cuando una apertura responde 200; y en cuanto vuelve la comunicación, SHALL reabrirse en el momento, sin esperar su turno (DP-119). Una apertura que no responde en 4 s SHALL contar como caída. Con un 401, la conexión MUST NOT reabrirse hasta que cambie la sesión. El registro de diagnóstico SHALL anotar cada espera y cada reapertura.
+
+Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
+
+> **WS-c9 · La app se reconecta sola después de un reinicio de la réplica** (RNF-1, RNF-4, 0006; contexto, sección 5)
+>
+> - **Dado** que la app inició sesión y tiene la conexión de eventos abierta
+> - **Cuando** la réplica se detiene, queda detenida 60 s y vuelve a arrancar
+> - **Entonces** la app muestra el aviso de que no hay conexión mientras la réplica está detenida
+> - **Y** en 5 s o menos desde que la réplica terminó de arrancar, el registro anota mesas, solicitudes y cobros actualizados, la conexión de eventos abierta y el aviso quitado
+> - **Y** un pedido que el simulador confirma después llega por evento en 2 s o menos
+> - Se repite 3 veces.
+
+#### Scenario: WS-c9 · MockWebServer detenido 60 s y vuelto a levantar en el mismo puerto: la app se reconecta sola, 3 de 3 veces
+
+- **GIVEN** la app con la sesión iniciada contra MockWebServer, como en WS-c5, con la conexión de eventos abierta y dos mesas activas
+- **WHEN** la prueba cierra MockWebServer, lo deja cerrado 60 s y lo vuelve a levantar en el mismo puerto
+- **AND** el cierre cae a 0, 333 o 667 ms de la última respuesta de T05, uno distinto en cada repetición
+- **THEN** el registro anota `aviso de sin conexion mostrado` mientras MockWebServer está cerrado
+- **AND** en 5 s o menos desde que MockWebServer volvió a aceptar conexiones, el registro anota `mesas actualizadas origen=reconexion`, `solicitudes actualizadas origen=reconexion`, `cobros actualizados origen=reconexion` de las dos mesas, `conexion de eventos abierta origen=reconexion respuesta=200` y `aviso de sin conexion quitado`
+- **AND** un pedido que MockWebServer agrega a T05 y emite por la conexión reabierta, después de la recuperación, está en el estado de la app, anotado con origen evento, en 2 s o menos desde que se emitió
+- **AND** se repite 3 veces, en paralelo, y pasa solo si las 3 cumplen
+- La espera creciente y su tope (500, 1000, 2000, 4000 y 4000 ms), la vuelta a 500 ms después de una apertura 200, la reapertura en el momento con la vuelta de la comunicación, el 401 que no reabre y la apertura sin respuesta se prueban en la suite, con MockWebServer y las esperas inyectadas. Las 3 repeticiones corren en tiempo real, fuera de la CI; la tabla y los registros quedan en `docs/evidencias/tk-06/`.

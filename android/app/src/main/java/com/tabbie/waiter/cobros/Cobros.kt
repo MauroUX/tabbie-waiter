@@ -65,6 +65,12 @@ class RepositorioDeCobros(
     private var versionDeEventos = 0
     private var solicitudesVistas = false
 
+    /** La ronda de T07, desde que arranca; null antes (todavía no hay mesas) y después de cortarse. */
+    private var rondas: ConsultaPeriodica? = null
+
+    /** Se reconectó antes de la primera ronda de T07: esa primera sale con origen reconexión. */
+    private var primeraRondaConReconexion = false
+
     val estado: StateFlow<EstadoDeCobros> = actual.asStateFlow()
 
     /** No vuelve: se cancela. T07 arranca cuando [mesas] tiene datos por primera vez. */
@@ -73,7 +79,17 @@ class RepositorioDeCobros(
             launch { solicitudesPeriodicas.correr() }
             launch {
                 mesas.first { it is EstadoSalon.ConMesas || it is EstadoSalon.SinMesas }
-                ConsultaPeriodica(CADA_CUANTO) { rondaDeCobros(mesas) }.correr()
+                val periodica = ConsultaPeriodica(CADA_CUANTO) { origen ->
+                    val deLaRonda = if (primeraRondaConReconexion) Origen.RECONEXION else origen
+                    primeraRondaConReconexion = false
+                    rondaDeCobros(mesas, deLaRonda)
+                }
+                rondas = periodica
+                try {
+                    periodica.correr()
+                } finally {
+                    rondas = null
+                }
             }
         }
     }
@@ -102,9 +118,16 @@ class RepositorioDeCobros(
         }
     }
 
+    /** Volvió la comunicación (TK-06): corta T06 y T07 en curso y las saca con origen reconexión. */
+    fun reconectar() {
+        solicitudesPeriodicas.reconectar()
+        rondas?.reconectar() ?: run { primeraRondaConReconexion = true }
+    }
+
     fun vaciar() {
         versionDeEventos++
         solicitudesVistas = false
+        primeraRondaConReconexion = false
         actual.value = EstadoDeCobros()
     }
 
@@ -159,7 +182,7 @@ class RepositorioDeCobros(
         val idsAntes = antes.orEmpty().map { it.id }.toSet()
         val solicitudes = antes.orEmpty().mapNotNull { porId[it.id] } +
             recibidas.filter { it.id !in idsAntes }
-        if (!solicitudesVistas || antes != solicitudes) {
+        if (!solicitudesVistas || antes != solicitudes || origen == Origen.RECONEXION) {
             registro.anotar(
                 "solicitudes actualizadas",
                 origen.texto,
@@ -179,34 +202,37 @@ class RepositorioDeCobros(
     }
 
     /** T07 de a una mesa por vez: el cliente deja 5 conexiones por host y el stream ya ocupa una. */
-    private suspend fun rondaDeCobros(mesas: StateFlow<EstadoSalon>) {
+    private suspend fun rondaDeCobros(mesas: StateFlow<EstadoSalon>, origen: Origen) {
         val sesiones = when (val ahora = mesas.value) {
             is EstadoSalon.ConMesas -> ahora.mesas.map { it.sesionDeMesaId }
             EstadoSalon.SinMesas -> emptyList()
             else -> return
         }
         actual.value = actual.value.copy(cobros = actual.value.cobros.filterKeys { it in sesiones })
-        sesiones.forEach { consultarCobros(it) }
+        if (sesiones.isEmpty() && origen == Origen.RECONEXION) {
+            registro.anotar("cobros actualizados", origen.texto, "cantidad" to 0)
+        }
+        sesiones.forEach { consultarCobros(it, origen) }
     }
 
-    private suspend fun consultarCobros(sesionDeMesaId: Int) {
-        val origen = Origen.CONSULTA.texto
+    private suspend fun consultarCobros(sesionDeMesaId: Int, origen: Origen) {
         when (val respuesta = consultar { api.cobros(sesionDeMesaId) }) {
             is RespuestaDeConsulta.Fallo -> registro.anotar(
                 "consulta de cobros fallida",
-                origen,
+                origen.texto,
                 "sesion" to sesionDeMesaId,
                 *respuesta.paraElRegistro()
             )
 
             is RespuestaDeConsulta.Datos -> {
                 val cobros = respuesta.valor.map { Cobro(it.id, it.amount, it.method, it.userId) }
-                if (actual.value.cobros[sesionDeMesaId] == cobros) return
+                val cambio = actual.value.cobros[sesionDeMesaId] != cobros
+                if (!cambio && origen != Origen.RECONEXION) return
                 actual.value =
                     actual.value.copy(cobros = actual.value.cobros + (sesionDeMesaId to cobros))
                 registro.anotar(
                     "cobros actualizados",
-                    origen,
+                    origen.texto,
                     "sesion" to sesionDeMesaId,
                     "cantidad" to cobros.size
                 )

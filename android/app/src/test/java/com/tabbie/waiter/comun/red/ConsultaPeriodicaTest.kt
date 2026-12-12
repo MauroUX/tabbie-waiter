@@ -3,11 +3,16 @@
 // Cubre: la primera en el momento y el borde de la siguiente (4999 y 5000 ms desde que empezó la
 // última); una sola a la vez; avisar() en la espera, con una consulta en curso (la cancela) y con un
 // evento en curso (espera a que termine y sale una sola más); adelantar(); y la cancelación.
+// Change tk-06-aviso-y-reconexion (TK-06) · reconectar() (DP-118, WS-c7): en la espera saca una en
+// el momento con origen reconexion; corta la que está en curso, periódica o de un evento; la
+// siguiente cuenta desde la de reconexión (4999 y 5000 ms); y un aviso con la de reconexión en curso
+// no la corta.
 package com.tabbie.waiter.comun.red
 
 import com.tabbie.waiter.comun.diagnostico.Origen
 import com.tabbie.waiter.comun.diagnostico.Origen.CONSULTA
 import com.tabbie.waiter.comun.diagnostico.Origen.EVENTO
+import com.tabbie.waiter.comun.diagnostico.Origen.RECONEXION
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -229,5 +234,99 @@ class ConsultaPeriodicaTest {
 
             assertEquals(listOf(CONSULTA to 6_000L), cortadas)
             assertEquals(2, empezadas.size)
+        }
+
+    // ---------- reconectar() (TK-06) ----------
+
+    @Test
+    fun `Consulta periódica · reconectar en la espera saca una ya, con origen reconexion`() =
+        runTest {
+            val consulta = consulta()
+            correr(consulta)
+            avanzar(2_000)
+
+            consulta.reconectar()
+            runCurrent()
+
+            assertEquals(listOf(CONSULTA to 0L, RECONEXION to 2_000L), empezadas)
+            assertEquals(emptyList<Pair<Origen, Long>>(), cortadas)
+        }
+
+    @Test
+    fun `Consulta periódica · reconectar corta la que está en curso, periódica o de un evento`() =
+        runTest {
+            // La periódica y la del evento tardan 3 s; las de reconexión responden en el acto.
+            val consulta = consulta(3_000, 0, 3_000, 0)
+            correr(consulta)
+            avanzar(1_000)
+
+            consulta.reconectar()
+            runCurrent()
+            assertEquals(listOf(CONSULTA to 1_000L), cortadas)
+            assertEquals(listOf(CONSULTA to 0L, RECONEXION to 1_000L), empezadas)
+
+            avanzar(1_000)
+            consulta.avisar()
+            runCurrent()
+            assertEquals(EVENTO to 2_000L, empezadas.last())
+
+            avanzar(500)
+            consulta.reconectar()
+            runCurrent()
+            assertEquals(listOf(CONSULTA to 1_000L, EVENTO to 2_500L), cortadas)
+            assertEquals(
+                listOf(
+                    CONSULTA to 0L,
+                    RECONEXION to 1_000L,
+                    EVENTO to 2_000L,
+                    RECONEXION to 2_500L
+                ),
+                empezadas
+            )
+            assertEquals(listOf(RECONEXION to 1_000L, RECONEXION to 2_500L), terminadas)
+        }
+
+    @Test
+    fun `Consulta periódica · tras reconectar, la siguiente sale a los 5000 ms y no a los 4999`() =
+        runTest {
+            val consulta = consulta()
+            correr(consulta)
+            avanzar(2_000)
+            consulta.reconectar()
+            runCurrent()
+
+            // Sin la reconexión, la periódica habría salido a los 5000 ms.
+            avanzar(4_999)
+            assertEquals(listOf(CONSULTA to 0L, RECONEXION to 2_000L), empezadas)
+
+            avanzar(1)
+            assertEquals(
+                listOf(CONSULTA to 0L, RECONEXION to 2_000L, CONSULTA to 7_000L),
+                empezadas
+            )
+        }
+
+    @Test
+    fun `Consulta periódica · un aviso con la de reconexión en curso no la corta y sale después`() =
+        runTest {
+            val consulta = consulta(0, 2_000)
+            correr(consulta)
+            avanzar(1_000)
+            consulta.reconectar()
+            runCurrent()
+            assertEquals(RECONEXION to 1_000L, empezadas.last())
+
+            avanzar(500)
+            consulta.avisar()
+            runCurrent()
+            assertEquals(listOf(CONSULTA to 0L, RECONEXION to 1_000L), empezadas)
+
+            avanzar(1_500)
+            assertEquals(emptyList<Pair<Origen, Long>>(), cortadas)
+            assertEquals(listOf(CONSULTA to 0L, RECONEXION to 3_000L, EVENTO to 3_000L), terminadas)
+            assertEquals(
+                listOf(CONSULTA to 0L, RECONEXION to 1_000L, EVENTO to 3_000L),
+                empezadas
+            )
         }
 }

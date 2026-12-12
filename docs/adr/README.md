@@ -25,7 +25,7 @@
 | [0003](0003-stack.md) | Stack | Aceptado |
 | [0004](0004-autenticacion-y-renovacion.md) | Autenticación y renovación de la sesión | Aceptado; en parte reemplazado por 0008 |
 | [0005](0005-estado-sin-base-local.md) | Estado de la app sin base de datos local | Aceptado |
-| [0006](0006-tiempo-real.md) | Tiempo real: eventos más consulta periódica | Aceptado; en parte reemplazado por 0008 |
+| [0006](0006-tiempo-real.md) | Tiempo real: eventos más consulta periódica | Aceptado; en parte reemplazado por 0008, y el aviso ajustado por DP-115 a DP-117 |
 | [0007](0007-acciones-que-cambian-datos.md) | Acciones que cambian datos | Aceptado |
 | [0008](0008-jwt-del-stream-en-el-encabezado.md) | JWT del stream en el encabezado | Aceptado |
 | [0009](0009-publicacion-del-repo-y-credenciales.md) | Publicación del repo y credenciales de prueba | Aceptado |
@@ -39,7 +39,7 @@ Fuente de cada una: decisión del humano después de la revisión de la Entrega 
 - **DP-01 · Publicación del repo:** el repo sigue público hasta la entrega final (diciembre de 2026); el dueño de Tabbie autoriza publicar O1 a O4 y copiar su código en `backend/`, sin ninguna credencial ni cuenta en el repo ([0009](0009-publicacion-del-repo-y-credenciales.md)). Desde DP-48 no se copia código de Tabbie ([0010](0010-replica-propia-desde-el-contrato.md)).
 - **DP-02 · Proyecto de Firebase de Tabbie:** es de desarrollo, lo confirmó su dueño el 2026-11-14; la réplica y las cuentas de prueba lo siguen usando, como dice 0002 ([0009](0009-publicacion-del-repo-y-credenciales.md)).
 - **DP-35 · Credenciales de las cuentas de prueba:** no se publican; se entregan con el formulario de entrega, y el `Readme.md` lo dice en lugar de listarlas ([0009](0009-publicacion-del-repo-y-credenciales.md)).
-- **DP-25 · Intervalos de consulta (0006):** el sondeo del Monitor de conexión corre cada 5 s con las mesas activas (T05) y hace también de consulta periódica de las mesas; las solicitudes (T06) y los cobros (T07) se consultan cada 15 s y siempre al reconectar.
+- **DP-25 · Intervalos de consulta (0006):** el sondeo del Monitor de conexión corre cada 1 s (DP-115; antes, cada 5 s) con las mesas activas (T05) y hace también de consulta periódica de las mesas; las solicitudes (T06) y los cobros (T07) se consultan cada 15 s y siempre al reconectar.
 - **DP-28 · JWT en el encabezado del stream (0004, 0006):** el stream recibe el JWT en `Authorization: Bearer`, porque `jwt.strategy.ts` lo lee antes que el query param; TK-05 lo comprueba contra la réplica, y RA-6 de `seguridad.md` se cierra entonces ([0008](0008-jwt-del-stream-en-el-encabezado.md)).
 - **DP-34 · Limpieza de las marcas de "Atendido" (0005):** en cada actualización de las mesas, se borran las marcas de las sesiones de mesa que ya no están activas.
 

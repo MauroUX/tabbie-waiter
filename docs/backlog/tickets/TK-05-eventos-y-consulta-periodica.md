@@ -21,7 +21,7 @@ Que la app reciba por eventos los pedidos confirmados y las solicitudes de cobro
 **Incluye:**
 
 - **Eventos:** una sola conexión a `/sse/waiters` con el JWT vigente en el encabezado `Authorization: Bearer` (0008), para los tres eventos (0006). Lee `order-confirmed-notification` en dos pasos, `data` y después `data.body`, sin cerrarse ante un evento que no puede leer (C4). Pasa los de pedidos a Salón y los de solicitudes a Cobros. Un evento de solicitud que no puede leer sigue la regla de RF-12: no se muestra nada y Cobros vuelve a consultar las solicitudes (DP-29).
-- **Salón:** consulta T05 periódicamente, cada 5 s, y cuando Eventos se lo pide. Esa consulta es la que [TK-06](TK-06-aviso-y-reconexion.md) usa como sondeo (DP-25).
+- **Salón:** consulta T05 periódicamente, cada 5 s (cada 1 s desde TK-06, DP-115), y cuando Eventos se lo pide. Esa consulta es la que [TK-06](TK-06-aviso-y-reconexion.md) usa como sondeo (DP-25).
 - **Cobros:** consulta T06 periódicamente, cada 15 s; agrega la solicitud de `in-person-payment-request` y quita la de `in-person-payment-request-deleted`; consulta T07 periódicamente, cada 15 s, una vez por mesa activa (DP-25).
 - **Cliente HTTP de las consultas:** el mismo cliente que las acciones, sin reintentos automáticos (DP-27), con un tiempo de espera de 4 s (DP-26).
 - **Registro de diagnóstico:** anota la apertura y el cierre de la conexión de eventos, con la respuesta de la réplica y el vencimiento del JWT con que se abrió, y de cada cambio dice si vino de un evento o de la consulta periódica.

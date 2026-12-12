@@ -6,6 +6,11 @@
 // la que sale por evento, las consultas viejas que no lo pisan (DP-110) y el evento ilegible.
 // Por la revisión adversarial: T06 en otro orden, que no es un cambio, y el evento que llega antes
 // de la primera T06, que no hace de lista completa (DP-111).
+// Change tk-06-aviso-y-reconexion (TK-06): se va EstadoSalon.SinConexion (DP-121), así que "T07
+// espera a que haya mesas" ya no pasa por él; lo que afirma no cambia. Se suma reconectar() (DP-118,
+// DP-120, WS-c7): corta la T06 y la ronda de T07 colgadas y las saca en el momento, anotadas siempre
+// con origen reconexion (también sin mesas, con cantidad=0, y la primera ronda si todavía no había
+// empezado); y después T06 y T07 vuelven a los 15000 ms de la reconexión, no a los 14999.
 package com.tabbie.waiter.cobros
 
 import com.tabbie.waiter.DatosDePrueba
@@ -21,6 +26,7 @@ import io.mockk.mockk
 import java.io.IOException
 import java.math.BigDecimal
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -160,9 +166,7 @@ class RepositorioDeCobrosTest {
         t06Responde({ t06() })
         t07Responde { emptyList() }
         repositorioAlDia()
-        avanzar(4_000)
-        mesas.value = EstadoSalon.SinConexion
-        avanzar(1_000)
+        avanzar(5_000)
         mesas.value = EstadoSalon.Error
         avanzar(1_000)
         assertEquals(emptyList<Pair<Int, Long>>(), consultasT07)
@@ -910,4 +914,166 @@ class RepositorioDeCobrosTest {
         )
         assertEquals(primeras.sorted(), registro.lineas.drop(primeras.size).sorted())
     }
+
+    // ---------- reconectar() (TK-06) ----------
+
+    private fun cobrosCon(origen: String, sesion: Int, cantidad: Int) =
+        "$hora cobros actualizados origen=$origen sesion=$sesion cantidad=$cantidad"
+
+    private fun lineasDeCobros(desde: Int) =
+        registro.lineas.drop(desde).filter { it.contains(" cobros actualizados ") }
+
+    @Test
+    fun `WS-c7 · reconectar corta la T06 colgada y saca otra, anotada siempre con reconexion`() =
+        runTest {
+            val cortadas = mutableListOf<Long>()
+            t06Responde(
+                { t06(jsonA) },
+                {
+                    // Si no la cortan, a los 18000 ms trae también la B.
+                    try {
+                        delay(3_000)
+                    } catch (e: CancellationException) {
+                        cortadas += currentTime
+                        throw e
+                    }
+                    t06(jsonA, jsonB)
+                },
+                { t06(jsonA) }
+            )
+            val repositorio = repositorioAlDia()
+            avanzar(16_000)
+            assertEquals(listOf(0L, 15_000L), consultasT06)
+            val antes = registro.lineas.size
+
+            repositorio.reconectar()
+            runCurrent()
+
+            assertEquals(listOf(16_000L), cortadas)
+            assertEquals(listOf(0L, 15_000L, 16_000L), consultasT06)
+            // Trae lo mismo que había, y se anota igual.
+            assertEquals(listOf(solicitudes("reconexion", 1)), registro.lineas.drop(antes))
+            assertEquals(listOf(solA), repositorio.estado.value.solicitudes)
+
+            // Pasó la hora en que habría respondido la colgada: no trajo la B ni anotó nada.
+            avanzar(3_000)
+            assertEquals(listOf(solA), repositorio.estado.value.solicitudes)
+            assertEquals(listOf(solicitudes("reconexion", 1)), registro.lineas.drop(antes))
+        }
+
+    @Test
+    fun `WS-c7 · reconectar corta la ronda de T07 colgada y anota cada mesa con reconexion`() =
+        runTest {
+            val cortadas = mutableListOf<Pair<Int, Long>>()
+            t06Responde({ t06() })
+            t07Responde { sesion ->
+                // La tercera T07, la de la mesa 1 en la segunda ronda, se cuelga.
+                if (consultasT07.size == 3) {
+                    try {
+                        delay(3_000)
+                    } catch (e: CancellationException) {
+                        cortadas += sesion to currentTime
+                        throw e
+                    }
+                    listOf(cobroDeRed(1), cobroDeRed(2))
+                } else {
+                    listOf(cobroDeRed(1))
+                }
+            }
+            mesas.value = dosMesas
+            val repositorio = repositorioAlDia()
+            avanzar(16_000)
+            assertEquals(listOf(11 to 0L, 12 to 0L, 11 to 15_000L), consultasT07)
+            val antes = registro.lineas.size
+
+            repositorio.reconectar()
+            runCurrent()
+
+            assertEquals(listOf(11 to 16_000L), cortadas)
+            assertEquals(
+                listOf(11 to 0L, 12 to 0L, 11 to 15_000L, 11 to 16_000L, 12 to 16_000L),
+                consultasT07
+            )
+            val conLaReconexion =
+                listOf(cobrosCon("reconexion", 11, 1), cobrosCon("reconexion", 12, 1))
+            assertEquals(conLaReconexion, lineasDeCobros(antes))
+            val unoPorMesa = mapOf(11 to listOf(cobro(1)), 12 to listOf(cobro(1)))
+            assertEquals(unoPorMesa, repositorio.estado.value.cobros)
+
+            // Pasó la hora en que habría respondido la colgada: no trajo el segundo cobro.
+            avanzar(3_000)
+            assertEquals(unoPorMesa, repositorio.estado.value.cobros)
+            assertEquals(conLaReconexion, lineasDeCobros(antes))
+        }
+
+    @Test
+    fun `WS-c7 · reconectar sin mesas anota los cobros con cantidad 0 y origen reconexion`() =
+        runTest {
+            t06Responde({ t06() })
+            t07Responde { emptyList() }
+            mesas.value = EstadoSalon.SinMesas
+            val repositorio = repositorioAlDia()
+            avanzar(2_000)
+            val antes = registro.lineas.size
+
+            repositorio.reconectar()
+            runCurrent()
+
+            assertEquals(emptyList<Pair<Int, Long>>(), consultasT07)
+            assertEquals(
+                listOf(
+                    solicitudes("reconexion", 0),
+                    "$hora cobros actualizados origen=reconexion cantidad=0"
+                ).sorted(),
+                registro.lineas.drop(antes).sorted()
+            )
+        }
+
+    @Test
+    fun `WS-c7 · reconectar antes de la primera ronda de T07 la saca con origen reconexion`() =
+        runTest {
+            t06Responde({ t06() })
+            t07Responde { listOf(cobroDeRed(1)) }
+            val repositorio = repositorioAlDia()
+            avanzar(2_000)
+
+            repositorio.reconectar()
+            runCurrent()
+            assertEquals(listOf(0L, 2_000L), consultasT06)
+            assertEquals(emptyList<Pair<Int, Long>>(), consultasT07)
+
+            avanzar(1_000)
+            mesas.value = dosMesas
+            runCurrent()
+
+            assertEquals(listOf(11 to 3_000L, 12 to 3_000L), consultasT07)
+            assertEquals(
+                listOf(cobrosCon("reconexion", 11, 1), cobrosCon("reconexion", 12, 1)),
+                lineasDeCobros(0)
+            )
+        }
+
+    @Test
+    fun `Cobros · después de reconectar, T06 y T07 vuelven a los 15000 ms y no a los 14999`() =
+        runTest {
+            t06Responde({ t06() })
+            t07Responde { emptyList() }
+            mesas.value = EstadoSalon.ConMesas(listOf(MesaActiva(1, 11)))
+            val repositorio = repositorioAlDia()
+            avanzar(2_000)
+
+            repositorio.reconectar()
+            runCurrent()
+            assertEquals(listOf(0L, 2_000L), consultasT06)
+            assertEquals(listOf(11 to 0L, 11 to 2_000L), consultasT07)
+
+            // Sin la reconexión, habrían vuelto a los 15000 ms.
+            avanzar(14_999)
+            assertEquals(listOf(0L, 2_000L), consultasT06)
+            assertEquals(listOf(11 to 0L, 11 to 2_000L), consultasT07)
+
+            avanzar(1)
+            assertEquals(listOf(0L, 2_000L, 17_000L), consultasT06)
+            assertEquals(listOf(11 to 0L, 11 to 2_000L, 11 to 17_000L), consultasT07)
+        }
 }

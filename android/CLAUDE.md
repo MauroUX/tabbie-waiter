@@ -25,7 +25,7 @@ Los paquetes van por funcionalidad y, dentro de cada una, por capas: `sesion/`, 
   - sin reintentos propios: ni un interceptor que repita, ni `retry` en un `Flow`, ni un "volver a intentar" automático;
   - una consulta que falla espera a la próxima consulta periódica, y una acción que falla vuelve al mozo (0007, RNF-6);
   - por qué: `/pay` y `/add-payment` no son idempotentes, y una acción repetida es un cobro duplicado (M-2).
-- **Tiempos de espera (DP-26):** 4 s para las consultas, así un corte se detecta antes de los 5 s de RNF-4, y 10 s para las acciones.
+- **Tiempos de espera (DP-26):** 4 s para las consultas y 10 s para las acciones. El corte lo marca el Monitor de conexión, a los 6,5 s sin respuesta del sondeo (DP-115).
 - **Registros sin datos sensibles (PA-6):**
   - ni el registro de diagnóstico, ni Logcat, ni el de OkHttp llevan cuerpos de respuesta, el JWT, la URL del stream, el ID token, la contraseña, emails, nombres de comensales ni credenciales de cobro;
   - `HttpLoggingInterceptor`, si se usa, nunca en `HEADERS` ni en `BODY`.
@@ -55,9 +55,9 @@ Cada pantalla tiene, además del estado con datos, estos cuatro:
 | Carga | Que los datos están llegando, mientras no llegó la primera respuesta. |
 | Error | Qué falló, en palabras del mozo, sin códigos ni cuerpos de respuesta, y cómo sigue. |
 | Vacío | Un mensaje propio. Un salón sin mesas ocupadas es normal, no un error. |
-| Sin conexión | El aviso del Monitor de conexión: aparece a los 5 s y se quita solo, en 5 s, cuando vuelve la comunicación (RNF-4, 0006). La pantalla no tiene su propio manejo de los cortes. |
+| Sin conexión | El aviso del Monitor de conexión (`AvisoSinConexion`): aparece entre los 5 y los 7 s sin respuesta del sondeo, arriba y sobre cualquier otro estado, y se quita solo, en 5 s, cuando vuelve la comunicación (RNF-4, 0006, DP-115). La pantalla no tiene su propio manejo de los cortes. |
 
-- Hasta TK-06, que trae el Monitor, "sin conexión" es la consulta que falla por la red antes de tener datos, y se recupera sola en la próxima. Con datos, se conservan (DP-111).
+- Sin datos y sin comunicación, la pantalla sigue en carga, con el aviso arriba; con datos, se conservan. "Volver a cargar" es solo del error (DP-121).
 - El estado es un tipo sellado expuesto como `StateFlow`. El que cambia por un evento o por la consulta periódica vive en su repositorio, y el ViewModel solo lo lee (DP-109).
 - La pantalla es una función sin estado, `(estado, acciones) -> UI`, que lo dibuja con un `when` exhaustivo. Así cada estado se prueba poniéndolo directo.
 
@@ -67,6 +67,7 @@ Cada pantalla tiene, además del estado con datos, estos cuatro:
 |---|---|---|
 | ViewModels, repositorios y reglas | `app/src/test/` | JUnit, MockK, Turbine y `kotlinx-coroutines-test`, con el tiempo virtual de `runTest` |
 | Cliente HTTP, Eventos y Monitor de conexión | `app/src/test/` | MockWebServer: cuenta las peticiones (WS-c11) y corta o retiene las respuestas ([walking skeleton](../docs/architecture/walking-skeleton.md), sección 4) |
+| Los cortes en tiempo real (WS-c5, WS-c6, WS-c7 y WS-c9, con sus repeticiones) | `app/src/test/`, paquete `tiemporeal` | MockWebServer con el reloj real, en paralelo. No corre en la CI: solo con `-PtiempoReal` (DP-122) |
 | Pantallas | `app/src/test/` | Compose UI test sobre Robolectric, así la CI las corre sin emulador |
 | Cómo se ve cada estado | `app/src/debug/` (el `@Preview`) y `app/src/test/capturas/` (la referencia) | Roborazzi sobre Robolectric, sin tolerancia: cualquier píxel distinto falla (DP-106) |
 | Contra la réplica | `app/src/androidTest/` | En el emulador, con la réplica levantada (WS-c1, WS-c2, WS-c3) |
@@ -99,6 +100,7 @@ Desde `android/`, en Bash (`./gradlew`) o en PowerShell (`.\gradlew.bat`). No in
 |---|---|
 | Compilar las tres variantes | `./gradlew assembleLocalDebug assembleDemoDebug assembleTabbieDebug` |
 | Tests locales, capturas incluidas | `./gradlew testLocalDebugUnitTest` |
+| Las repeticiones de los cortes en tiempo real (unos 3 min); la tabla y los registros quedan en `app/build/evidencias/tk-06/` | `./gradlew testLocalDebugUnitTest -PtiempoReal --tests 'com.tabbie.waiter.tiemporeal.*'` |
 | Los mismos tests, con la verificación de las capturas explícita (la CI) | `./gradlew verifyRoborazziLocalDebug` |
 | Grabar las capturas de referencia, con el OK del humano | `./gradlew recordRoborazziLocalDebug --tests '*CapturasTest*'` |
 | Ver qué cambió en una captura que falla | `app/build/outputs/roborazzi/<nombre>_compare.png` |

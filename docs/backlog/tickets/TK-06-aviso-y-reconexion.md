@@ -23,7 +23,7 @@ Los cuatro se prueban con MockWebServer, como dice [walking-skeleton.md](../../a
 
 **Incluye:**
 
-- **Monitor de conexión:** el sondeo cada 5 s con las mesas activas (T05), que es también la consulta periódica de las mesas de [TK-05](TK-05-eventos-y-consulta-periodica.md) (0006, DP-25). Marca "sin conexión" cuando falla una consulta o cuando pasan más de 5 s sin respuesta, con el tiempo de espera de 4 s de las consultas (DP-26), y al recuperarse pide la actualización de mesas, solicitudes y cobros.
+- **Monitor de conexión:** el sondeo cada 1 s (DP-115; antes, cada 5 s) con las mesas activas (T05), que es también la consulta periódica de las mesas de [TK-05](TK-05-eventos-y-consulta-periodica.md) (0006, DP-25). Marca "sin conexión" a los 6,5 s sin respuesta del sondeo, con el tiempo de espera de 4 s de las consultas (DP-26); una consulta que falla no lo marca por sí sola (DP-116, DP-117). Al recuperarse pide la actualización de mesas, solicitudes y cobros (DP-118).
 - **El aviso de que no hay conexión, sin diseño:** aparece entre los 5 y los 7 s del corte y no aparece con un corte de 3 s.
 - **Eventos, la reconexión:** ante un error, cierra la conexión y la reabre con espera creciente (0006). Para no pasar los 5 s de RNF-4, usa una de las dos salidas del skeleton: un tope de la espera, o reabrir apenas el sondeo detecta que volvió la comunicación. Cuando el sondeo detecta un corte, trata la conexión como caída aunque no haya dado error.
 - **Recuperación:** al volver la comunicación, en 5 s o menos, actualiza mesas, solicitudes y cobros, reabre la conexión de eventos y quita el aviso, sin que nadie toque la app.
@@ -74,4 +74,4 @@ Ninguno de la lista del backlog. Los cortes se provocan en MockWebServer, desde 
 
 - **Riesgos técnicos del skeleton** ([walking-skeleton.md](../../architecture/walking-skeleton.md), sección 6.1): "Un stream caído sin heartbeat: … la app podría creer que la conexión sigue viva y perder eventos sin enterarse"; "La espera creciente de la reconexión no tiene tope: … Después de un reinicio de 60 s, la próxima espera puede pasar los 5 s de RNF-4".
 - **Decidido (DP-04):** la reconexión y el aviso se prueban como lógica de la app con MockWebServer, no con cortes reales. Los cortes de punta a punta con Toxiproxy van en la ampliación.
-- **Decidido (DP-25 y DP-26):** el sondeo cada 5 s con T05 y el tiempo de espera de 4 s de las consultas ([componentes.md](../../architecture/componentes.md#decisiones-tomadas-2026-11-14)).
+- **Decidido (DP-25 y DP-26, con DP-115 a DP-123):** el sondeo con T05, cada 1 s desde DP-115 (antes, cada 5 s), y el tiempo de espera de 4 s de las consultas ([componentes.md](../../architecture/componentes.md#decisiones-tomadas-2026-11-14)).

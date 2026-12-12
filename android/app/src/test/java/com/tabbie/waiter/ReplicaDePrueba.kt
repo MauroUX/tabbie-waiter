@@ -1,6 +1,10 @@
 // Change tk-05-eventos-y-consulta-periodica (TK-05) · Ayudas de las pruebas de los eventos con MockWebServer: el
 // stream de /sse/waiters, que sigue abierto mientras el test no lo suelte; una réplica que responde por ruta; y la
 // espera de una condición, siempre con plazo.
+// Change tk-06-aviso-y-reconexion (TK-06): emitir() recibe antesDeEscribir, que corre en el hilo del
+// stream justo antes de escribir el evento. Así una prueba cambia lo que devuelve T05 justo cuando sale
+// el evento: la T05 que el evento dispara ya ve el cambio, y la consulta periódica, cada 1 s (DP-115),
+// tiene una ventana de microsegundos para traer el pedido antes que su evento.
 package com.tabbie.waiter
 
 import java.util.concurrent.CopyOnWriteArrayList
@@ -32,15 +36,16 @@ suspend fun esperarHasta(que: String, condicion: () -> Boolean) {
  * con [soltar], que el test llama siempre en su @After, antes de cerrar el servidor.
  */
 class StreamAbierto : MockResponseBody {
-    private val pendientes = LinkedBlockingQueue<String>()
+    private val pendientes = LinkedBlockingQueue<Pair<String, () -> Unit>>()
 
     @Volatile
     private var abierto = true
 
     override val contentLength: Long = -1
 
-    fun emitir(tipo: String, data: String) {
-        pendientes.add(DatosDePrueba.eventoSse(tipo, data))
+    /** Manda el evento en el momento; [antesDeEscribir] corre en el hilo del stream, justo antes. */
+    fun emitir(tipo: String, data: String, antesDeEscribir: () -> Unit = {}) {
+        pendientes.add(DatosDePrueba.eventoSse(tipo, data) to antesDeEscribir)
     }
 
     fun soltar() {
@@ -50,7 +55,9 @@ class StreamAbierto : MockResponseBody {
     override fun writeTo(sink: BufferedSink) {
         sink.flush()
         while (abierto) {
-            val evento = pendientes.poll(50, TimeUnit.MILLISECONDS) ?: continue
+            val (evento, antesDeEscribir) =
+                pendientes.poll(50, TimeUnit.MILLISECONDS) ?: continue
+            antesDeEscribir()
             sink.writeUtf8(evento)
             sink.flush()
         }
