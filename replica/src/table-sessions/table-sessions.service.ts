@@ -109,9 +109,8 @@ export class TableSessionsService {
     });
   }
 
-  /** `POST /table-sessions/:id/add-payment` (T11, DP-127): un cobro en efectivo del mozo, con la sesión bloqueada. */
-  async cobroManual(idCrudo: string, cuerpo: unknown): Promise<TableSession> {
-    const sesionId = leerIdDeSesion(idCrudo);
+  /** Valida el cuerpo de T11 y T12 (DP-127, DP-155): `amount` y `noTipAmount` en centavos. */
+  private leerMontos(cuerpo: unknown): { monto: number; sinPropina: number; crudo: Record<string, unknown> } {
     if (typeof cuerpo !== 'object' || cuerpo === null || Array.isArray(cuerpo)) {
       throw new BadRequestException('El body tiene que ser un objeto con amount y noTipAmount');
     }
@@ -126,36 +125,49 @@ export class TableSessionsService {
     if (sinPropina === null || sinPropina < 0 || sinPropina > monto) {
       throw new BadRequestException('noTipAmount tiene que ser un número entre 0 y amount, con 2 decimales como máximo');
     }
+    return { monto, sinPropina, crudo };
+  }
+
+  /**
+   * Lo que comparten T11 y T12 dentro de la transacción (D9, DP-139): bloquea primero los pedidos y después la sesión,
+   * valida contra el total (el tope es el total, no el saldo: DP-138, 0007, RA-5) y suma `amountPaid` y `tips`.
+   */
+  private async sumarMontos(manager: EntityManager, sesionId: number, monto: number, sinPropina: number): Promise<number> {
+    await manager.query('SELECT id FROM `order` WHERE tableSessionId = ? ORDER BY id FOR UPDATE', [sesionId]);
+    const [sesion] = (await manager.query(
+      'SELECT id, tableId, total, amountPaid, tips, closedAt FROM `table_session` WHERE id = ? FOR UPDATE',
+      [sesionId],
+    )) as Array<{ id: number; tableId: number; total: string; amountPaid: string; tips: string; closedAt: Date | null }>;
+    if (sesion === undefined) {
+      throw new NotFoundException(`No existe la sesión ${sesionId}`);
+    }
+    if (sesion.closedAt !== null) {
+      throw new ConflictException(`La sesión ${sesionId} está cerrada`);
+    }
+    const total = textoACentavos(sesion.total);
+    if (sinPropina > total) {
+      throw new BadRequestException(`noTipAmount supera el total de la sesión ${sesionId}`);
+    }
+    const pagado = textoACentavos(sesion.amountPaid) + sinPropina;
+    const propinas = textoACentavos(sesion.tips) + (monto - sinPropina);
+    if (pagado > MAXIMO_EN_CENTAVOS || propinas > MAXIMO_EN_CENTAVOS) {
+      throw new BadRequestException(`El cobro deja amountPaid o tips fuera del rango de la sesión ${sesionId}`);
+    }
+    await manager.query('UPDATE `table_session` SET amountPaid = ?, tips = ? WHERE id = ?', [
+      centavosATexto(pagado),
+      centavosATexto(propinas),
+      sesionId,
+    ]);
+    return sesion.tableId;
+  }
+
+  /** `POST /table-sessions/:id/add-payment` (T11, DP-127): un cobro en efectivo del mozo, con la sesión bloqueada. */
+  async cobroManual(idCrudo: string, cuerpo: unknown): Promise<TableSession> {
+    const sesionId = leerIdDeSesion(idCrudo);
+    const { monto, sinPropina } = this.leerMontos(cuerpo);
 
     const { saldada, restauranteId } = await this.origen.transaction(async (manager) => {
-      // D9, DP-139: primero los pedidos de la sesión, por id, y después la sesión: el mismo orden que T08 y T09.
-      await manager.query('SELECT id FROM `order` WHERE tableSessionId = ? ORDER BY id FOR UPDATE', [sesionId]);
-      // D9: la fila de la sesión se bloquea antes de leer: dos tablets que cobran a la vez se ordenan.
-      const [sesion] = (await manager.query(
-        'SELECT id, tableId, total, amountPaid, tips, closedAt FROM `table_session` WHERE id = ? FOR UPDATE',
-        [sesionId],
-      )) as Array<{ id: number; tableId: number; total: string; amountPaid: string; tips: string; closedAt: Date | null }>;
-      if (sesion === undefined) {
-        throw new NotFoundException(`No existe la sesión ${sesionId}`);
-      }
-      if (sesion.closedAt !== null) {
-        throw new ConflictException(`La sesión ${sesionId} está cerrada`);
-      }
-      const total = textoACentavos(sesion.total);
-      // DP-138, 0007, RA-5: el tope es el total, no el saldo; un cobro que deja amountPaid por encima del total se acepta.
-      if (sinPropina > total) {
-        throw new BadRequestException(`noTipAmount supera el total de la sesión ${sesionId}`);
-      }
-      const pagado = textoACentavos(sesion.amountPaid) + sinPropina;
-      const propinas = textoACentavos(sesion.tips) + (monto - sinPropina);
-      if (pagado > MAXIMO_EN_CENTAVOS || propinas > MAXIMO_EN_CENTAVOS) {
-        throw new BadRequestException(`El cobro deja amountPaid o tips fuera del rango de la sesión ${sesionId}`);
-      }
-      await manager.query('UPDATE `table_session` SET amountPaid = ?, tips = ? WHERE id = ?', [
-        centavosATexto(pagado),
-        centavosATexto(propinas),
-        sesionId,
-      ]);
+      const mesaId = await this.sumarMontos(manager, sesionId, monto, sinPropina);
       await manager.insert(Payment, {
         sessionId: sesionId,
         amount: centavosATexto(monto),
@@ -165,11 +177,79 @@ export class TableSessionsService {
         userId: null,
       });
       const saldada = await this.saldarSiCorresponde(manager, sesionId);
-      return { saldada, restauranteId: saldada ? await this.restauranteDe(manager, sesion.tableId) : null };
+      return { saldada, restauranteId: saldada ? await this.restauranteDe(manager, mesaId) : null };
     });
 
     if (saldada && restauranteId !== null) {
       await this.borrarSolicitudesSinFallar(restauranteId, sesionId);
+    }
+    return this.leerSesion(sesionId);
+  }
+
+  /**
+   * `POST /table-sessions/:id/pay` (T12, DP-155 a DP-158). O2 y C11 a propósito (DP-50): con `Number(userId)` NaN la
+   * transacción escribe `amountPaid` y `tips`, hace commit y después responde 400, sin `payment`, sin marcar pedidos
+   * y sin borrar la solicitud (DP-156). Confirmar no revisa que la solicitud siga existiendo (RA-5, DP-157).
+   */
+  async confirmarSolicitud(idCrudo: string, cuerpo: unknown): Promise<TableSession> {
+    const sesionId = leerIdDeSesion(idCrudo);
+    const { monto, sinPropina, crudo } = this.leerMontos(cuerpo);
+    const solicitudId = crudo.paymentRequestId;
+    if (typeof solicitudId !== 'string' || solicitudId.trim() === '') {
+      throw new BadRequestException('paymentRequestId es obligatorio y tiene que ser un texto no vacío');
+    }
+    if (crudo.method !== undefined && crudo.method !== null && typeof crudo.method !== 'string') {
+      throw new BadRequestException('method tiene que ser un texto');
+    }
+    if (crudo.prepaid !== undefined && crudo.prepaid !== null && typeof crudo.prepaid !== 'boolean') {
+      throw new BadRequestException('prepaid tiene que ser un booleano');
+    }
+    const metodo = typeof crudo.method === 'string' ? crudo.method : null;
+    const prepago = crudo.prepaid === true;
+
+    // C11: Number(undefined) y Number("guest") son NaN. Un número que no es NaN tiene que ser de un usuario (DP-155).
+    const numero = Number(crudo.userId);
+    const conUsuario = !Number.isNaN(numero);
+    if (conUsuario) {
+      if (!Number.isSafeInteger(numero) || numero <= 0) {
+        throw new BadRequestException('userId tiene que ser un entero positivo de un usuario existente');
+      }
+      const existe: unknown[] = await this.origen.manager.query('SELECT 1 FROM `user` WHERE id = ?', [numero]);
+      if (existe.length === 0) {
+        throw new BadRequestException('userId no es de ningún usuario');
+      }
+    }
+
+    const { saldada, restauranteId } = await this.origen.transaction(async (manager) => {
+      const mesaId = await this.sumarMontos(manager, sesionId, monto, sinPropina);
+      if (!conUsuario) {
+        return { saldada: false, restauranteId: null };
+      }
+      await manager.insert(Payment, {
+        sessionId: sesionId,
+        amount: centavosATexto(monto),
+        currency: 'UYU',
+        method: metodo,
+        prepaid: prepago,
+        userId: numero,
+      });
+      const saldada = await this.saldarSiCorresponde(manager, sesionId);
+      return { saldada, restauranteId: await this.restauranteDe(manager, mesaId) };
+    });
+
+    if (!conUsuario) {
+      throw new BadRequestException('userId no es un número: los montos ya quedaron escritos (C11)');
+    }
+    if (restauranteId !== null) {
+      if (saldada && !prepago) {
+        await this.borrarSolicitudesSinFallar(restauranteId, sesionId);
+      }
+      try {
+        await this.pagos.borrarSolicitud(restauranteId, solicitudId);
+      } catch (error) {
+        const mensaje = error instanceof Error ? error.message : String(error);
+        this.registro.error(`No se borró la solicitud confirmada de la sesión ${sesionId}: ${mensaje}`);
+      }
     }
     return this.leerSesion(sesionId);
   }

@@ -153,3 +153,10 @@ Se completa al cerrar cada ticket de Backend con lo que costó y no estaba escri
 - **Un subagente puede volver "esperando su trabajo en segundo plano":** antes de correr nada, se mira el estado del stack.
 - **Las reglas de los tests congelados se le pasan al `implementer`:** por ejemplo, lo que `seg-c11` prohíbe en el SQL también vale en los comentarios.
 - **El scratchpad cambió tres veces en el ticket:** la huella se copia cada vez.
+
+**TK-13 (simulador de pagos):**
+
+- **`EVIDENCIA_DIR=/evidencias` desde Git Bash necesita `MSYS_NO_PATHCONV=1`:** sin eso, Git Bash convierte el valor en una ruta de Windows, la evidencia no se escribe y la suite no avisa nada.
+- **`--progress quiet` es una opción de `docker compose`, no de `run`:** va antes del `--env-file` (`docker compose --progress quiet --env-file … run …`).
+- **Correr la suite con `EVIDENCIA_DIR` reescribe también la evidencia de tickets anteriores** (ids y uuid nuevos): se guarda solo la del ticket y se descartan los demás cambios con `git restore`.
+- **Cada `down -v` o `carga-desde-cero.sh` va precedido de `echo "$COMPOSE_PROJECT_NAME $PORT"`** cuando conviven varios stacks en la máquina: un nombre de proyecto equivocado borra la base de otro ticket.

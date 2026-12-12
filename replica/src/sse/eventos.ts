@@ -69,3 +69,12 @@ export class EventoSolicitudDeCobro {
   @ApiProperty({ type: [Number], required: false })
   lineItemIds?: number[];
 }
+
+/** `data` de `in-person-payment-request-deleted` (DP-160) y respuesta 200 de T13 (DP-159). */
+export class EventoSolicitudEliminada {
+  @ApiProperty({ type: 'string', description: 'El id de la solicitud eliminada.' })
+  requestId: string;
+
+  @ApiProperty({ type: 'string', format: 'uuid' })
+  restaurantId: string;
+}

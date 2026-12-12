@@ -80,6 +80,44 @@ export class CobroManualDto {
   noTipAmount?: number;
 }
 
+/** El cuerpo de T12 (DP-155, DP-158): diez campos; `sessionId`, `order`, `orderIds` y `lineItemIds` se aceptan y no se usan. */
+export class ConfirmacionDePagoDto {
+  @ApiProperty({ type: 'string', description: 'El id de la solicitud confirmada: texto no vacío.' })
+  paymentRequestId: string;
+
+  @ApiProperty({ type: 'integer', required: false, description: 'Se acepta y no se usa (DP-158): la sesión es la de la ruta.' })
+  sessionId?: number;
+
+  @ApiProperty({
+    oneOf: [{ type: 'integer' }, { type: 'string' }],
+    description:
+      'user.id del comensal. Un entero positivo de un usuario existente; si Number(userId) es NaN ("guest", o falta), ' +
+      'T12 escribe los montos y responde 400 (C11, a propósito: DP-50, DP-156).',
+  })
+  userId: number | string;
+
+  @ApiProperty({ type: 'number', description: 'Monto con propina. Mayor que 0, con 2 decimales como máximo.' })
+  amount: number;
+
+  @ApiProperty({ type: 'number', required: false, description: 'La parte sin propina: entre 0 y amount. Si falta, vale amount.' })
+  noTipAmount?: number;
+
+  @ApiProperty({ type: 'string', required: false, description: 'Se guarda tal cual, sin validar el valor (POS, Cash, Mercadopago…).' })
+  method?: string;
+
+  @ApiProperty({ type: 'boolean', required: false, description: 'Si falta, falso. Con true, no se borran las otras solicitudes de la sesión.' })
+  prepaid?: boolean;
+
+  @ApiProperty({ type: 'object', required: false, additionalProperties: true, description: 'Se acepta y no se usa (DP-158).' })
+  order?: Record<string, unknown>;
+
+  @ApiProperty({ type: [Number], required: false, description: 'Se acepta y no se usa (DP-158).' })
+  orderIds?: number[];
+
+  @ApiProperty({ type: [Number], required: false, description: 'Se acepta y no se usa (DP-158).' })
+  lineItemIds?: number[];
+}
+
 /** La sesión sin relaciones (DP-127, DP-129, DP-130): las columnas de `table_session`, sin `users` ni `orders`. */
 export class SesionSinRelaciones {
   @ApiProperty({ type: 'integer' })

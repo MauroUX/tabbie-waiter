@@ -1,8 +1,8 @@
-// Los escenarios del simulador (design D2): ESC-1, ESC-2, ESC-4, ESC-5 y ESC-7, y el cobro de otra tablet (TK-08). Cada uno es completo: el comensal entra como
+// Los escenarios del simulador (design D2): ESC-1, ESC-2, ESC-4, ESC-5, ESC-6 y ESC-7, y las acciones del segundo mozo (cobrar, eliminar una solicitud y cerrar la mesa). Cada uno es completo: el comensal entra como
 // invitado y se une a la mesa, porque cada corrida es un proceso aparte y no guarda el JWT de la anterior.
 import type { Argumentos } from './argumentos';
 import { Comensal, enviar, iniciarSesionDelMozo, PETICION } from './cliente';
-import type { Turno } from './cliente';
+import type { Mozo, Turno } from './cliente';
 
 /** Lo que deja el cobro de otra tablet (DP-134): es la línea JSON de stdout. */
 export interface ResumenDeCobro {
@@ -11,6 +11,24 @@ export interface ResumenDeCobro {
   mesa: number;
   tableSessionId: number;
   cobro: { amount: number; amountPaidAntes: string; amountPaidDespues: string; total: string };
+}
+
+/** Lo que deja `eliminar-otra-tablet` (DP-162): `tableSessionId` es el de la solicitud si se leyó de T06, si no `null`. */
+export interface ResumenDeEliminacion {
+  escenario: string;
+  restaurantId: string;
+  mesa: number;
+  tableSessionId: number | null;
+  requestId: string;
+}
+
+/** Lo que deja `cerrar-otra-tablet` (DP-162). */
+export interface ResumenDeCierre {
+  escenario: string;
+  restaurantId: string;
+  mesa: number;
+  tableSessionId: number;
+  closedAt: string;
 }
 
 /** Lo que una corrida dejó creado: es la línea JSON de stdout. */
@@ -92,16 +110,11 @@ function resumen(turno: Turno, comensales: Comensal[], orderIds: number[], reque
 const textoDeCentavos = (centavos: number): string => `${Math.trunc(centavos / 100)}.${String(centavos % 100).padStart(2, '0')}`;
 const aCentavos = (texto: unknown): number => Math.round(Number(texto) * 100);
 
-/**
- * El cobro de otra tablet (DP-134): inicia sesión como el segundo mozo, lee la mesa en T05 y manda T11 con
- * `amount` = `noTipAmount` = el monto, sin propina. Sin T11 si la mesa no está ocupada o el monto da 0 o menos.
- */
-async function cobrarDesdeOtraTablet(
-  argumentos: Extract<Argumentos, { escenario: 'cobro-otra-tablet' }>,
+/** T05 del segundo mozo: la sesión activa de la mesa del turno; si la mesa no está ocupada, falla sin mandar nada más. */
+async function sesionActivaDeLaMesa(
   turno: Turno,
-  entorno: Record<string, string | undefined>,
-): Promise<ResumenDeCobro> {
-  const mozo = await iniciarSesionDelMozo(turno, entorno);
+  mozo: Mozo,
+): Promise<{ id: number; total?: unknown; amountPaid?: unknown }> {
   const mesas = await enviar(turno, mozo, {
     peticion: PETICION.mesasActivas,
     metodo: 'GET',
@@ -115,6 +128,100 @@ async function cobrarDesdeOtraTablet(
   if (sesion === undefined || sesion === null || typeof sesion.id !== 'number') {
     throw new Error(`la mesa ${turno.mesa} del restaurante ${turno.restauranteId} no está ocupada: T05 no la trae`);
   }
+  return sesion as { id: number; total?: unknown; amountPaid?: unknown };
+}
+
+/**
+ * `eliminar-otra-tablet` (DP-162): el segundo mozo elimina con T13 una solicitud. Con `--solicitud` no lee T06; sin ella
+ * toma la única solicitud de la mesa, y con ninguna o con varias termina sin mandar T13.
+ */
+async function eliminarDesdeOtraTablet(
+  argumentos: Extract<Argumentos, { escenario: 'eliminar-otra-tablet' }>,
+  turno: Turno,
+  entorno: Record<string, string | undefined>,
+): Promise<ResumenDeEliminacion> {
+  const mozo = await iniciarSesionDelMozo(turno, entorno);
+  let requestId = argumentos.solicitud;
+  let tableSessionId: number | null = null;
+  if (requestId === undefined) {
+    const todas = await enviar(turno, mozo, {
+      peticion: PETICION.solicitudesDelMozo,
+      metodo: 'GET',
+      ruta: '/payments/in-person-requests',
+      conJwt: true,
+    });
+    const deLaMesa = (Array.isArray(todas) ? todas : []).filter(
+      (solicitud: { tableNumber?: unknown }) => Number(solicitud?.tableNumber) === turno.mesa,
+    ) as Array<{ id?: unknown; tableSessionId?: unknown }>;
+    if (deLaMesa.length === 0) {
+      throw new Error(`la mesa ${turno.mesa} no tiene solicitudes de cobro: no hay nada que eliminar`);
+    }
+    if (deLaMesa.length > 1) {
+      throw new Error(
+        `la mesa ${turno.mesa} tiene ${deLaMesa.length} solicitudes de cobro (${deLaMesa.map((s) => String(s.id)).join(', ')}): ` +
+          'elegí una con --solicitud <id>',
+      );
+    }
+    const [unica] = deLaMesa;
+    if (typeof unica.id !== 'string') {
+      throw new Error('la solicitud de T06 no trae su id como texto');
+    }
+    requestId = unica.id;
+    const sesionDeLaSolicitud = Number(unica.tableSessionId);
+    tableSessionId = Number.isFinite(sesionDeLaSolicitud) ? sesionDeLaSolicitud : null;
+  }
+  await enviar(turno, mozo, {
+    peticion: PETICION.eliminarSolicitud,
+    metodo: 'DELETE',
+    ruta: `/payments/in-person-requests/${encodeURIComponent(requestId)}`,
+    conJwt: true,
+    requestId,
+    ...(tableSessionId === null ? {} : { tableSessionId }),
+  });
+  return { escenario: turno.escenario, restaurantId: turno.restauranteId, mesa: turno.mesa, tableSessionId, requestId };
+}
+
+/** `cerrar-otra-tablet` (DP-162): lee T05 y cierra con T14 la sesión activa de la mesa; manda el JWT aunque T14 no lo pida (O3). */
+async function cerrarDesdeOtraTablet(turno: Turno, entorno: Record<string, string | undefined>): Promise<ResumenDeCierre> {
+  const mozo = await iniciarSesionDelMozo(turno, entorno);
+  const sesion = await sesionActivaDeLaMesa(turno, mozo);
+  const cuerpo = await enviar(
+    turno,
+    mozo,
+    {
+      peticion: PETICION.cerrarSesion,
+      metodo: 'PATCH',
+      ruta: `/table-sessions/close/${sesion.id}`,
+      conJwt: true,
+      tableSessionId: sesion.id,
+    },
+    (respuesta) => {
+      if (typeof (respuesta as { closedAt?: unknown } | null)?.closedAt !== 'string') {
+        throw new Error('T14 no trae closedAt');
+      }
+      return {};
+    },
+  );
+  return {
+    escenario: turno.escenario,
+    restaurantId: turno.restauranteId,
+    mesa: turno.mesa,
+    tableSessionId: sesion.id,
+    closedAt: (cuerpo as { closedAt: string }).closedAt,
+  };
+}
+
+/**
+ * El cobro de otra tablet (DP-134): inicia sesión como el segundo mozo, lee la mesa en T05 y manda T11 con
+ * `amount` = `noTipAmount` = el monto, sin propina. Sin T11 si la mesa no está ocupada o el monto da 0 o menos.
+ */
+async function cobrarDesdeOtraTablet(
+  argumentos: Extract<Argumentos, { escenario: 'cobro-otra-tablet' }>,
+  turno: Turno,
+  entorno: Record<string, string | undefined>,
+): Promise<ResumenDeCobro> {
+  const mozo = await iniciarSesionDelMozo(turno, entorno);
+  const sesion = await sesionActivaDeLaMesa(turno, mozo);
   const total = aCentavos(sesion.total);
   const pagado = aCentavos(sesion.amountPaid);
   const { tipo, centavos } = argumentos.cobro;
@@ -154,9 +261,15 @@ export async function correrEscenario(
   argumentos: Argumentos,
   turno: Turno,
   entorno: Record<string, string | undefined> = {},
-): Promise<Resumen | ResumenDeCobro> {
+): Promise<Resumen | ResumenDeCobro | ResumenDeEliminacion | ResumenDeCierre> {
   if (argumentos.escenario === 'cobro-otra-tablet') {
     return cobrarDesdeOtraTablet(argumentos, turno, entorno);
+  }
+  if (argumentos.escenario === 'eliminar-otra-tablet') {
+    return eliminarDesdeOtraTablet(argumentos, turno, entorno);
+  }
+  if (argumentos.escenario === 'cerrar-otra-tablet') {
+    return cerrarDesdeOtraTablet(turno, entorno);
   }
 
   if (argumentos.escenario === 'esc-7') {
@@ -235,10 +348,10 @@ export async function correrEscenario(
     return resumen(turno, [comensal], orderIds, null);
   }
 
-  // esc-5: amount = monto + propina, noTipAmount = monto. No manda `prepaid`.
+  // esc-5 y esc-6: amount = monto + propina, noTipAmount = monto. No manda `prepaid`. esc-6 manda `userId: "guest"` (DP-161).
   const amount = argumentos.monto + argumentos.propina;
   const solicitud: Record<string, unknown> = {
-    userId: comensal.userId,
+    userId: argumentos.escenario === 'esc-6' ? 'guest' : comensal.userId,
     userName: `Invitado ${comensal.guestId.slice(0, 8)}`,
     restaurantId: turno.restauranteId,
     tableNumber: turno.mesa,

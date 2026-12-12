@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type Redis from 'ioredis';
 import { leerEntorno } from '../config/entorno';
 import { REDIS_CLIENT } from '../redis/redis.module';
 import { SseService } from '../sse/sse.service';
 
 export const EVENTO_SOLICITUD_DE_COBRO = 'in-person-payment-request';
+export const EVENTO_SOLICITUD_ELIMINADA = 'in-person-payment-request-deleted';
 
 type Solicitud = Record<string, unknown>;
 
@@ -124,5 +125,24 @@ export class PaymentsService {
       }
     }
     return borradas;
+  }
+
+  /** T12 (DP-155): el `DEL` de la solicitud confirmada, sin evento y sin comprobar que existía (RA-5). */
+  borrarSolicitud(restauranteId: string, requestId: string): Promise<number> {
+    return this.redis.del(`${prefijoDe(restauranteId)}${requestId}`);
+  }
+
+  /**
+   * T13 (DP-159, DP-160): un solo `DEL` de la clave del restaurante del usuario. Si borró 0, 404 y ningún evento;
+   * si borró 1, emite `in-person-payment-request-deleted` y devuelve el mismo objeto que el `data`.
+   */
+  async eliminarSolicitud(restauranteId: string, requestId: string): Promise<{ requestId: string; restaurantId: string }> {
+    const borradas = await this.borrarSolicitud(restauranteId, requestId);
+    if (borradas === 0) {
+      throw new NotFoundException('No existe esa solicitud de cobro en el restaurante del usuario');
+    }
+    const datos = { requestId, restaurantId: restauranteId };
+    this.sse.emitir(restauranteId, { type: EVENTO_SOLICITUD_ELIMINADA, data: datos });
+    return datos;
   }
 }
