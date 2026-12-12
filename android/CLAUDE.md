@@ -23,6 +23,8 @@ Los paquetes van por funcionalidad y, dentro de cada una, por capas: `sesion/`, 
 - **Un solo cliente HTTP,** el de `comun/red/`, para las consultas y las acciones (DP-27):
   - con `retryOnConnectionFailure(false)`;
   - sin reintentos propios: ni un interceptor que repita, ni `retry` en un `Flow`, ni un "volver a intentar" automático;
+  - con una guardia que deja salir un solo envío de cada petición que no es `GET` ni `HEAD`: OkHttp vuelve a mandar un `POST` ante un 307, un 308 o un 503 con `Retry-After: 0`, y la guardia lo corta (DP-150);
+  - las acciones pasan por `ClienteDeAcciones` (`comun/red/`), que termina cada petición como hecha, rechazada, sin respuesta o fallida y actualiza mesas y solicitudes antes de terminar (DP-151 a DP-153). Se declaran en Retrofit devolviendo `T`, no `Response<T>`;
   - una consulta que falla espera a la próxima consulta periódica, y una acción que falla vuelve al mozo (0007, RNF-6);
   - por qué: `/pay` y `/add-payment` no son idempotentes, y una acción repetida es un cobro duplicado (M-2).
 - **Tiempos de espera (DP-26):** 4 s para las consultas y 10 s para las acciones. El corte lo marca el Monitor de conexión, a los 6,5 s sin respuesta del sondeo (DP-115).

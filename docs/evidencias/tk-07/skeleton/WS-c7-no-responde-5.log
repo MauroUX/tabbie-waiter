@@ -1,0 +1,25 @@
+2026-12-12T18:16:43.769800900Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-11-20T06:00:00Z
+2026-12-12T18:16:43.771305700Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-12T18:16:43.772310300Z mesas actualizadas origen=consulta cantidad=2 sesiones=[11,12]
+2026-12-12T18:16:43.772310300Z pedido confirmado origen=consulta pedido=501 mesa=1 sesion=11
+2026-12-12T18:16:43.772310300Z pedido confirmado origen=consulta pedido=502 mesa=2 sesion=12
+2026-12-12T18:16:43.772814400Z cobros actualizados origen=consulta sesion=11 cantidad=0
+2026-12-12T18:16:43.772814400Z cobros actualizados origen=consulta sesion=12 cantidad=0
+2026-12-12T18:16:49.771872300Z consulta de mesas fallida origen=consulta motivo=sin-respuesta
+2026-12-12T18:16:51.270351200Z aviso de sin conexion mostrado origen=monitor
+2026-12-12T18:16:51.270351200Z conexion de eventos cerrada origen=eventos motivo=corte-detectado
+2026-12-12T18:16:53.772961200Z consulta de mesas fallida origen=consulta motivo=sin-respuesta
+2026-12-12T18:16:57.774532800Z consulta de mesas fallida origen=consulta motivo=sin-respuesta
+2026-12-12T18:17:01.775568500Z consulta de mesas fallida origen=consulta motivo=sin-respuesta
+2026-12-12T18:17:02.769198200Z consulta de solicitudes fallida origen=consulta motivo=sin-respuesta
+2026-12-12T18:17:02.787292600Z consulta de cobros fallida origen=consulta sesion=11 motivo=sin-respuesta
+2026-12-12T18:17:05.776324200Z consulta de mesas fallida origen=consulta motivo=sin-respuesta
+2026-12-12T18:17:06.787784700Z consulta de cobros fallida origen=consulta sesion=12 motivo=sin-respuesta
+2026-12-12T18:17:09.777071800Z consulta de mesas fallida origen=consulta motivo=sin-respuesta
+2026-12-12T18:17:09.779075700Z mesas actualizadas origen=reconexion cantidad=2 sesiones=[11,12]
+2026-12-12T18:17:09.779075700Z aviso de sin conexion quitado origen=monitor
+2026-12-12T18:17:09.780075900Z solicitudes actualizadas origen=reconexion cantidad=0
+2026-12-12T18:17:09.780075900Z cobros actualizados origen=reconexion sesion=11 cantidad=0
+2026-12-12T18:17:09.781076900Z cobros actualizados origen=reconexion sesion=12 cantidad=0
+2026-12-12T18:17:09.781076900Z conexion de eventos abierta origen=reconexion respuesta=200 vence=2026-11-20T06:00:00Z
+2026-12-12T18:17:09.784806100Z conexion de eventos cerrada origen=eventos motivo=sesion-terminada

@@ -480,6 +480,40 @@ Fuente: decisión del humano sobre el change y el plan de `tk-08-simulador-orden
 - **DP-138 · T11 se controla contra el total, no contra el saldo:** corrige DP-127. Como dicen 0007 y RA-5, T11 rechaza con 400 solo un `noTipAmount` mayor que el total; un cobro que deja `amountPaid` por encima del total se acepta, y la mesa queda saldada. La réplica no arregla la carrera que la app rodea (HU-05.h1, HU-05.h8). Los montos que no entran en `decimal(10,2)`, también después de sumarlos a `amountPaid` o `tips`, dan 400 y no 500. Lo decidió el humano sobre el hallazgo bloqueante de la revisión adversarial del PR #28. Afecta a TK-13 y TK-16.
 - **DP-139 · Orden de bloqueos y fallo de Redis después del commit:** T08, T09 y T11 bloquean primero los pedidos y después la sesión, para que un envío o una cancelación y un cobro que salda la mesa no terminen en un deadlock (500). Si borrar las solicitudes de Redis falla después de guardar el cobro (T11) o el cierre (T14), la réplica lo anota en su registro y responde igual con éxito: un 500 con el cobro ya escrito invitaría a repetirlo (RNF-6, 0007), y las solicitudes vencen solas (contexto, 3.3). Ese fallo no se prueba por HTTP. Lo decidió el humano sobre la revisión adversarial del PR #28. Afecta a TK-13.
 
+## Decisiones tomadas en TK-07 (2026-12-12)
+
+Fuente: decisión del humano sobre el change y el plan de `tk-07-cliente-de-acciones`. El detalle de cada una está en el `design.md` del change.
+
+- **DP-150 · Un solo envío por acción:** OkHttp manda una segunda vez un `POST` ante un 307, un 308 o un 503 con `Retry-After: 0`, aunque `retryOnConnectionFailure` esté apagado. Ante un 301, un 302 o un 303 lo manda como `GET` ([sonda](../../evidencias/tk-07/repeticiones-de-okhttp.md)).
+  - **La guardia:** en el cliente HTTP único, para toda petición que no es `GET` ni `HEAD`, deja salir un solo envío a la red. Si OkHttp intenta otro, por cualquier causa, no sale, y la acción termina rechazada con el código de la primera respuesta.
+  - **Las consultas no cambian.**
+  - Afecta a TK-12, TK-15 y TK-16.
+- **DP-151 · Lo que devuelve una acción:** cada petición termina de una de cuatro formas:
+  - **hecha**, con su valor;
+  - **rechazada**, con el código HTTP;
+  - **sin respuesta**, a los 10 s;
+  - **fallida**, con su motivo.
+
+  La acción devuelve además lo que encontró la actualización de mesas y de solicitudes. Sin respuesta y fallida significan lo mismo para el mozo: la app no sabe si se registró (0007). Una acción de varias peticiones (DP-32) las manda en serie y se actualiza una sola vez, al final. Un aviso `alActualizar` le dice a la pantalla cuándo pasar a "Actualizando…" (guía, sección 4.1). Afecta a TK-12, TK-15 y TK-16.
+- **DP-152 · Cuánto tarda una acción:**
+  - cada petición, 10 s (DP-26);
+  - la actualización, T05 y T06 a la vez, cada una con su tope de 4 s;
+  - una acción de una petición termina en 14 s como mucho desde que se manda;
+  - con la revisión previa de cada historia, que es otra T05, son 18 s como mucho del toque al resultado.
+
+  Si la actualización no responde, la acción termina igual. Afecta a TK-12, TK-15 y TK-16.
+- **DP-153 · La actualización antes de terminar:**
+  - **Las mesas:** `RepositorioDeSalon.consultarMesas`, sin cambiarla. Su T05 le informa al Monitor como cualquier sondeo (DP-116).
+  - **Las solicitudes:** `RepositorioDeCobros.actualizarSolicitudes`.
+  - **El registro:** el origen nuevo `accion`.
+  - **El Monitor:** las peticiones de una acción no le informan.
+
+  Afecta a TK-12, TK-15 y TK-16.
+- **DP-154 · Cómo se prueba WS-c11:**
+  - **T11:** se declara solo en una interfaz de Retrofit de la prueba, armada con el cliente de la app. `ApiTabbie` no la tiene hasta HU-05.
+  - **En la suite:** cada forma una vez, con MockWebServer, y los bordes en tiempo virtual.
+  - **En tiempo real, fuera de la CI (DP-122):** las 10 repeticiones de cada forma, con la tabla y los registros en `docs/evidencias/tk-07/`.
+
 ## Decisiones pendientes
 
 Ninguna. Las que quedaban se cerraron con DP-36 a DP-44.
