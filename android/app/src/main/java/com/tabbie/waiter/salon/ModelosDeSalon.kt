@@ -31,13 +31,15 @@ enum class Pestana { PENDIENTES, INGRESADAS }
 
 data class FilaDeOrden(
     val pedidoId: Int,
-    val itemId: Int,
-    val cantidad: Int,
+    val itemId: Int?,
+    val cantidad: Int?,
     val producto: String?,
     val opciones: List<String>
 )
 
 data class GrupoDeCategoria(val categoria: String?, val filas: List<FilaDeOrden>)
+
+private const val CATEGORIA_OTROS = "Otros"
 
 private fun Pestana.estado(): EstadoDePedido = when (this) {
     Pestana.PENDIENTES -> EstadoDePedido.CONFIRMADO
@@ -51,20 +53,26 @@ private fun Pestana.estado(): EstadoDePedido = when (this) {
  */
 fun MesaActiva.gruposEn(pestana: Pestana): List<GrupoDeCategoria> {
     val estado = pestana.estado()
+    val colador = Collator.getInstance(Locale.forLanguageTag("es")).apply {
+        strength = Collator.PRIMARY
+    }
     val filas = pedidos
         .filter { it.estado == estado }
         .sortedBy { it.id }
         .flatMap { pedido ->
-            pedido.items.sortedBy { it.id }.map { item ->
-                val categoria = item.producto?.let { item.categoria?.trim() }
-                    ?.takeIf { it.isNotEmpty() }
-                categoria to
-                    FilaDeOrden(pedido.id, item.id, item.cantidad, item.producto, item.opciones)
+            if (pedido.items.isEmpty()) {
+                listOf<Pair<String?, FilaDeOrden>>(
+                    null to FilaDeOrden(pedido.id, null, null, null, emptyList())
+                )
+            } else {
+                pedido.items.sortedBy { it.id }.map { item ->
+                    val categoria = item.producto?.let { item.categoria?.trim() }
+                        ?.takeIf { it.isNotEmpty() && colador.compare(it, CATEGORIA_OTROS) != 0 }
+                    categoria to
+                        FilaDeOrden(pedido.id, item.id, item.cantidad, item.producto, item.opciones)
+                }
             }
         }
-    val colador = Collator.getInstance(Locale.forLanguageTag("es")).apply {
-        strength = Collator.PRIMARY
-    }
     val porCategoria = filas.groupBy({ it.first }, { it.second })
     val conNombre = porCategoria.keys.filterNotNull().sortedWith(colador)
     return (conNombre + listOf<String?>(null))

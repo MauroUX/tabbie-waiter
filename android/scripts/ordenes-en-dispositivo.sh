@@ -14,9 +14,13 @@
 #      sin mostrarla) y, mientras corre, hace de "la máquina" del protocolo de la prueba (design D12):
 #        - la prueba crea /data/local/tmp/tabbie-ordenes.<paso>.listo;
 #        - el script lo ve con `adb shell test -f`, hace lo suyo (mueve el simulador, pausa la réplica) y crea
-#          tabbie-ordenes.<paso>.hecho; en h6-sin-respuesta crea .pausada, espera .volver y crea .reanudada;
-#   5. guarda la evidencia en docs/evidencias/tk-09/: la salida del método, sin la cuenta, y el registro de
-#      diagnóstico (solo la etiqueta TabbieDiag, sin emails ni JWT; nunca Logcat entero).
+#          tabbie-ordenes.<paso>.hecho; en h6-sin-respuesta toma la hora del dispositivo (ms) justo antes de
+#          pausar la réplica y, después, la escribe en .pausada (con mv, para que la prueba no lea a medias);
+#          espera .volver y hace lo mismo con la hora de reanudar en .reanudada. Si no puede tomar la hora, no
+#          crea el archivo y la prueba falla diciendo que la máquina no anotó la hora;
+#   5. guarda la evidencia en docs/evidencias/tk-09/: la salida del método, los tiempos que midió la prueba
+#      (etiqueta TabbiePrueba: el aviso y la vuelta) y el registro de diagnóstico (etiqueta TabbieDiag). Nunca
+#      Logcat entero, y toda la evidencia pasa por el filtro de emails y JWT.
 # Al empezar y al terminar borra /data/local/tmp/tabbie-ordenes.*, y la réplica queda siempre reanudada.
 #
 # Uso, desde cualquier carpeta:
@@ -112,6 +116,22 @@ en_el_dispositivo() { adb shell "$@" </dev/null; }
 borrar_archivos_del_protocolo() { en_el_dispositivo "rm -f $BASE.*" >/dev/null 2>&1; }
 
 crear_archivo() { en_el_dispositivo "touch $BASE.$1.$2" >/dev/null 2>&1; }
+
+# hora_del_dispositivo: la hora del dispositivo en ms, o nada (y falla) si no se pudo tomar.
+hora_del_dispositivo() {
+  local hora
+  hora=$(adb shell date +%s%3N </dev/null 2>/dev/null | tr -d '\r\n')
+  case "$hora" in
+    '' | *[!0-9]*) return 1 ;;
+  esac
+  printf '%s' "$hora"
+}
+
+# anotar_hora <archivo> <hora>: escribe la hora en un temporal y lo mueve en el mismo `adb shell`, así la prueba
+# nunca ve el archivo a medias.
+anotar_hora() {
+  adb shell "echo $2 > $1.tmp && mv $1.tmp $1" </dev/null >/dev/null 2>&1
+}
 
 reanudar_la_replica() { docker unpause "$REPLICA" >/dev/null 2>&1; }
 
@@ -254,14 +274,20 @@ lo_de_la_maquina() {
     h6-sin-respuesta)
       esperar_archivo "$BASE.h6-sin-respuesta.listo" "$pid" || return 1
       echo "· La prueba está lista: pausa la réplica"
+      local antes_de_pausar antes_de_reanudar
+      antes_de_pausar=$(hora_del_dispositivo) || return 1
       docker pause "$REPLICA" >/dev/null 2>&1 || return 1
-      crear_archivo h6-sin-respuesta pausada
+      anotar_hora "$BASE.h6-sin-respuesta.pausada" "$antes_de_pausar" || return 1
       # Con o sin ".volver" (la prueba lo crea siempre al terminar), la réplica no queda pausada.
       if esperar_archivo "$BASE.h6-sin-respuesta.volver" "$pid"; then
         echo "· La prueba pidió volver: reanuda la réplica"
       fi
+      antes_de_reanudar=$(hora_del_dispositivo) || {
+        reanudar_la_replica
+        return 1
+      }
       reanudar_la_replica
-      crear_archivo h6-sin-respuesta reanudada
+      anotar_hora "$BASE.h6-sin-respuesta.reanudada" "$antes_de_reanudar" || return 1
       ;;
   esac
 }
@@ -303,7 +329,8 @@ correr_un_metodo() {
   [ "$maquina" -eq 0 ] || echo "FALLA: la máquina no pudo hacer lo que la prueba le pidió ($paso)." >&2
   [ "$maquina" -eq 0 ] || resultado=1
 
-  # La evidencia: la salida de este método (ya sin la contraseña ni los emails) y el registro de diagnóstico.
+  # La evidencia: la salida de este método (ya sin la contraseña), los tiempos medidos y el registro de
+  # diagnóstico. Todo pasa por el filtro de emails y JWT.
   {
     echo "método: $CLASE#$metodo"
     echo "inicio: $inicio"
@@ -314,9 +341,12 @@ correr_un_metodo() {
     cat "$salida"
     echo
     echo "--- registro de diagnóstico (etiqueta TabbieDiag)"
-    adb logcat -d -v raw -s TabbieDiag:I </dev/null 2>/dev/null | tr -d '\r' |
-      sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g; s/eyJ[A-Za-z0-9._-]+/<jwt>/g'
-  } >"$evidencia"
+    adb logcat -d -v raw -s TabbieDiag:I </dev/null 2>/dev/null | tr -d '\r'
+    echo
+    echo "--- tiempos medidos (etiqueta TabbiePrueba)"
+    adb logcat -d -v raw -s TabbiePrueba:I </dev/null 2>/dev/null | tr -d '\r' |
+      grep -v '^--------- beginning of'
+  } 2>&1 | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g; s/eyJ[A-Za-z0-9._-]+/<jwt>/g' >"$evidencia"
   echo "Evidencia: $evidencia"
   return "$resultado"
 }

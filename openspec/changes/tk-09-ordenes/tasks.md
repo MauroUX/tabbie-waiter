@@ -35,3 +35,10 @@
 
 - [x] 5.1 DP-140 a DP-149 en su sección de `docs/backlog/tickets/README.md`; el texto de "Pendientes" vacía en la guía (6.3); `android/CLAUDE.md` con el script nuevo; `componentes.md` y `walking-skeleton.md` donde nombran la lista sin diseño o el aviso en la pantalla del Salón; ningún documento contradice el código
 - [x] 5.2 `/opsx:verify` sin hallazgos críticos
+
+## 6. Correcciones de la revisión adversarial (PR #29)
+
+- [x] 6.1 El change y las decisiones: HU-02.h6 sin pedido nuevo en el corte sin respuesta, el corte y la vuelta desde la hora del dispositivo, el aviso entre 5 y 8 s y los tiempos en la evidencia (D11, DP-145); la categoría "Otros" y el pedido sin ítems (D1, D3, DP-140 a DP-142, DP-146); el contenido de "Órdenes" por parámetro (D5)
+- [x] 6.2 Los tests, cambiados o nuevos, en rojo: `OrdenesDispositivoTest` (horas de la máquina, tope de 8 s, tiempos con `TabbiePrueba`), `NavegacionPrincipalTest` (la pestaña sobrevive a "Pagos" con el ViewModel real), `ReglasDeOrdenesTest` y `PantallaOrdenesTest` ("Otros" y "Pedido sin detalle"), y el `@Preview` `FilaDePedidoSinDetalle`; la huella nueva
+- [x] 6.3 La implementación hasta el verde, y el script: la hora del dispositivo en `.pausada` y `.reanudada`, los tiempos de `TabbiePrueba` en la evidencia y el filtro de emails y JWT sobre toda la evidencia
+- [x] 6.4 La referencia de `FilaDePedidoSinDetalle`, con el OK del humano; la suite, ktlint y el dispositivo en verde, con las evidencias nuevas

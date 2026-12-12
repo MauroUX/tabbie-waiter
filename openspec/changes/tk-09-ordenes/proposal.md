@@ -38,7 +38,7 @@
 
 ## Impact
 
-- **App:** `MainActivity`, una navegación principal nueva en la raíz del paquete, `salon/` (modelos, repositorio, ViewModel y la pantalla, que pasa de `PantallaSalon` a `PantallaOrdenes`), `comun/red/ModelosDeRed.kt`, `comun/ui/componentes/`, `res/values/strings.xml` y dos iconos y el logo en `res/`.
+- **App:** `MainActivity`, una navegación principal nueva en la raíz del paquete, `salon/` (modelos, repositorio, ViewModel y la pantalla, que pasa de `PantallaSalon` a `PantallaOrdenes`), `comun/red/ModelosDeRed.kt`, `comun/ui/componentes/`, `res/values/strings.xml` y un icono (`ic_payments`) y el logo en `res/`.
 - **Pruebas:** tests locales nuevos de Salón, de la pantalla y de los componentes; los de TK-04 a TK-06 que miraban la lista o comparan el estado entero del Salón se ajustan; `CapturasTest` acepta `@Preview` a 1280 × 800 dp; WS-c1 y SEG-c7 del dispositivo cambian; una clase nueva en el dispositivo y su script.
 - **Documentación:** DP-140 a DP-149 en `docs/backlog/tickets/README.md`; la guía (texto de "Pendientes" vacía); `android/CLAUDE.md` (el script nuevo); `componentes.md` y `walking-skeleton.md` donde nombran la lista sin diseño o el aviso de la pantalla del Salón.
 - **Contrato:** ninguno. Solo se lee T05, que ya se consultaba.

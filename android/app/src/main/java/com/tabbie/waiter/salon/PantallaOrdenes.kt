@@ -141,10 +141,15 @@ fun TarjetaDeOrdenes(
             grupos.forEach { grupo ->
                 BloqueDeCategoria(grupo.categoria ?: stringResource(R.string.tarjeta_otros)) {
                     grupo.filas.forEach { fila ->
+                        val sinDetalle = fila.itemId == null
                         FilaDePedido(
-                            cantidad = fila.cantidad,
-                            nombre = fila.producto
-                                ?: stringResource(R.string.tarjeta_producto_sin_nombre),
+                            cantidad = if (sinDetalle) null else fila.cantidad,
+                            nombre = if (sinDetalle) {
+                                stringResource(R.string.tarjeta_pedido_sin_detalle)
+                            } else {
+                                fila.producto
+                                    ?: stringResource(R.string.tarjeta_producto_sin_nombre)
+                            },
                             opciones = fila.opciones.joinToString(SEPARADOR_DE_OPCIONES)
                                 .ifEmpty { null }
                         )

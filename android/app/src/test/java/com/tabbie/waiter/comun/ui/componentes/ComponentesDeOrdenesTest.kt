@@ -6,6 +6,8 @@
 // de pestaña, y al tocarlos llaman una vez; la tarjeta con "Mesa N" y su cuerpo; "Sin pedidos" en
 // lugar del contenido; y el borde de las opciones de una fila: sin opciones (nulas o vacías) no hay
 // línea debajo, con opciones sí.
+// Correcciones de la revisión adversarial (PR #29, design D3): el borde de la cantidad de una fila:
+// sin cantidad (la de un pedido sin ítems) se ve solo el nombre, sin "N ×"; con cantidad, "N × nombre".
 package com.tabbie.waiter.comun.ui.componentes
 
 import androidx.compose.foundation.layout.Column
@@ -236,5 +238,34 @@ class ComponentesDeOrdenesTest {
         compose.onNodeWithText("1 × Pollo al verdeo", useUnmergedTree = true).assertIsDisplayed()
         textosDentroDe("fila-nula").assertCountEquals(1)
         textosDentroDe("fila-vacia").assertCountEquals(1)
+    }
+
+    @Test
+    fun `Borde de cantidad · sin cantidad, la fila muestra solo el nombre, sin ×`() {
+        mostrar {
+            Column {
+                FilaDePedido(
+                    cantidad = null,
+                    nombre = "Pedido sin detalle",
+                    opciones = null,
+                    modifier = Modifier.testTag("fila-sin-cantidad")
+                )
+                FilaDePedido(
+                    cantidad = 2,
+                    nombre = "Limonada",
+                    opciones = null,
+                    modifier = Modifier.testTag("fila-con-cantidad")
+                )
+            }
+        }
+
+        compose.onNodeWithText("Pedido sin detalle", useUnmergedTree = true).assertIsDisplayed()
+        textosDentroDe("fila-sin-cantidad").assertCountEquals(1)
+        val enLaFila =
+            hasTestTag("fila-sin-cantidad") or hasAnyAncestor(hasTestTag("fila-sin-cantidad"))
+        compose.onAllNodes(hasText("×", substring = true) and enLaFila, useUnmergedTree = true)
+            .assertCountEquals(0)
+        // Control: con cantidad, la fila sí dice "N × nombre".
+        compose.onNodeWithText("2 × Limonada", useUnmergedTree = true).assertIsDisplayed()
     }
 }

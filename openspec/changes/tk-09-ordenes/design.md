@@ -35,7 +35,7 @@
 | `ValorDeOpcionDeRed` (nueva) | `id: Int`, `description: String` |
 
 - **No se declara** nada de O4 ni lo que no se usa: ni `users`, ni `user` del pedido, ni `note`, ni `price`, ni `restaurant`. El cliente ya ignora lo desconocido (`ignoreUnknownKeys`).
-- **`category` nula o vacía** y **`product` nulo:** el ítem va en el bloque **"Otros"**, el último de la tarjeta. Sin producto, la fila dice **"Producto sin nombre"**. Se muestra igual, porque esconder un ítem le esconde al mozo algo que el comensal pidió.
+- **`category` nula, vacía o igual a "Otros"** (comparada con el mismo `Collator` de D2) y **`product` nulo:** el ítem va en el bloque **"Otros"**, que es uno solo y el último de la tarjeta. Sin producto, la fila dice **"Producto sin nombre"**. Se muestra igual, porque esconder un ítem le esconde al mozo algo que el comensal pidió.
 - **Dominio:** `Pedido` suma `items: List<ItemDePedido> = emptyList()`, y `MesaActiva`, `total: BigDecimal? = null`, al final y con valor por defecto, así `consultarMesas` y los que construyen esos tipos por posición siguen compilando. `ItemDePedido(id, cantidad, producto: String?, categoria: String?, opciones: List<String>)`.
 
 ### D2 · El orden (DP-141)
@@ -55,6 +55,8 @@
 | Con algún `in_kitchen` y ningún `confirmed` | No | Sí, con sus `in_kitchen` |
 | Sin pedidos, o con todos `canceled` (o en estados desconocidos) | Sí, con "Sin pedidos" | No |
 
+- **Un pedido `confirmed` o `in_kitchen` sin ítems** (T05 sin `items`, que DP-140 admite): en su pestaña, una fila **"Pedido sin detalle"** en el bloque "Otros", sin cantidad. Decir "Sin pedidos" contradiría por qué la mesa está en la pestaña. `FilaDeOrden.itemId` es nulo en esa fila, y `FilaDePedido` acepta `cantidad` nula (sin "N ×"), con su `@Preview` `FilaDePedidoSinDetalle`.
+
 - **Pestaña vacía con mesas ocupadas:** "Pendientes" muestra el estado vacío con el icono de "Órdenes", **"No hay pedidos pendientes"** y **"Los pedidos que confirmen los comensales aparecen acá."**; "Ingresadas", el de O-07. "No hay mesas ocupadas" sería falso ahí. El texto nuevo entra en la guía, sección 6.3.
 - **Sin mesas ocupadas** (`SinMesas`): las dos pestañas muestran O-03.
 - **Dónde vive:** en Salón, como propiedades calculadas de `MesaActiva` (`pendientes` e `ingresadas`, cada una una lista de `GrupoDeCategoria(nombre, filas)` o vacía) y una función que da las mesas de una pestaña. Son funciones puras sobre el estado que ya expone el repositorio: no cambian `consultarMesas` ni el registro.
@@ -70,6 +72,7 @@ Salón lee `total` en `MesaActiva.total`, y HU-02.h8 lo comprueba en el estado d
 - **Estructura** (guía, 1.2 y 4.9): la barra de 80 dp a la izquierda, de alto completo; a la derecha, el aviso sin conexión (48 dp, solo durante un corte) y debajo el contenido.
 - **El aviso sale de la pantalla del Salón:** así está en "Órdenes" y en "Pagos" sin que cada pantalla lo maneje. `SalonViewModel.conexion` se va.
 - `MainActivity` muestra `NavegacionConectada` con la sesión, y el inicio de sesión sin ella.
+- `NavegacionConectada(viewModel, ordenes = { OrdenesConectada() })`: el contenido de "Órdenes" entra por parámetro, así un test monta la navegación con un `SalonViewModel` real, sin Hilt, y comprueba que la pestaña sobrevive a ir y volver de "Pagos" (HU-02.c1).
 
 ### D6 · "Pagos" hasta TK-14 (DP-147)
 
@@ -113,7 +116,8 @@ En `salon/`, `TarjetaDeOrdenes(mesa, grupos, modifier, pie = {})` arma la tarjet
 
 - **Comprobado antes de escribir el test** (2026-12-12, emulador API 35): con `cmd connectivity airplane-mode enable`, una petición del dispositivo a `10.0.2.2:3000` falla con `Network is unreachable`; con `disable`, vuelve a responder. Con `docker pause tabbie-waiter-replica-1`, la conexión se acepta y no llega respuesta en 5 s; con `unpause`, vuelve a responder.
 - **Sin red:** la prueba prende y apaga el modo avión desde el shell de la instrumentación. El reloj de los 5 s arranca cuando el shell de la instrumentación vuelve a recibir respuesta de la réplica (`nc`, cada 200 ms): "al volver la conexión" es eso, y no el momento del comando, porque el emulador tarda en volver a conectarse.
-- **Sin respuesta:** lo hace la máquina, con `docker pause` y `docker unpause`; el reloj arranca cuando la prueba ve el aviso de la máquina de que hizo `unpause`. Lo que tarda ese aviso cuenta en contra.
+- **Sin respuesta:** lo hace la máquina, con `docker pause` y `docker unpause`. Justo antes de cada uno escribe la hora del dispositivo en ms (`adb shell date +%s%3N`) en el archivo `.pausada` o `.reanudada`, y la prueba cuenta el corte y la vuelta desde esas horas, no desde que ve el archivo: así lo que tarda el aviso entre la máquina y la prueba no se descuenta. La pausa no deja que el simulador confirme un pedido, así que en esta forma "las mesas se actualizan" es la consulta de la reconexión, después del aviso.
+- **Los tiempos:** el aviso, no antes de 5 s ni después de 8 s del corte (6,5 s del Monitor y el margen del sondeo y del dibujo); la vuelta, 5 s o menos. La prueba anota los dos en Logcat con la etiqueta `TabbiePrueba` (`tiempo paso=<paso> que=<aviso|vuelta> ms=<n>`), y el script los copia a la evidencia.
 - El pedido nuevo de durante el corte lo confirma el simulador (`esc-2 --mesa 1 --invitado <guestId>`), que habla con la réplica desde la máquina.
 
 ### D12 · Las pruebas de "Órdenes" en el dispositivo (DP-149)
@@ -122,7 +126,7 @@ En `salon/`, `TarjetaDeOrdenes(mesa, grupos, modifier, pie = {})` arma la tarjet
 - **`android/scripts/ordenes-en-dispositivo.sh`:** comprueba lo que necesita, recrea la base con `local.env` (`down -v` y `up --build --wait`, como `e2e.sh`), y corre cada método por separado (`-e class Clase#metodo`), con los datos de cada uno preparados antes y los datos de la app borrados.
 - **Dentro de un método, la prueba y la máquina se hablan con archivos de `/data/local/tmp`:** la prueba crea `tabbie-ordenes.<paso>.listo` desde su shell; la máquina lo ve con `adb shell ls`, hace lo suyo y crea `tabbie-ordenes.<paso>.hecho`. Los ids que necesita la máquina (el `guestId` y el pedido para ESC-7) salen del registro del simulador (`--registro`), nunca de la app.
 - **Las esperas** son con condición y con tope (30 s para HU-02.h1 y HU-02.h8; 5 s para la vuelta de HU-02.h6), medidas con `SystemClock.elapsedRealtime()` del dispositivo.
-- **Las evidencias** (salida, registro de diagnóstico filtrado sin emails ni JWT, tiempos) quedan en `docs/evidencias/tk-09/`.
+- **Las evidencias** (salida, registro de diagnóstico y tiempos de `TabbiePrueba`, todo filtrado sin emails ni JWT) quedan en `docs/evidencias/tk-09/`.
 
 ### D13 · Capturas (DP-148)
 
@@ -133,7 +137,7 @@ En `salon/`, `TarjetaDeOrdenes(mesa, grupos, modifier, pie = {})` arma la tarjet
 
 ## Risks / Trade-offs
 
-- **[El modo avión puede tardar en devolver la red]** → el reloj de la vuelta arranca cuando la réplica vuelve a responder al dispositivo (D11), y se anota cuánto tardó el emulador en reconectarse.
+- **[El modo avión puede tardar en devolver la red]** → el reloj de la vuelta arranca cuando la réplica vuelve a responder al dispositivo (D11), y la evidencia anota lo que tardaron el aviso y la vuelta.
 - **[Los tests de antes que comparan el estado entero del Salón]** con respuestas que traen `total` dejan de coincidir → `android-test-writer` los ajusta, con el motivo, y quedan congelados con los nuevos.
 - **[El estado vacío de "Pendientes" con mesas no está dibujado]** → usa la pieza de vacío de la guía (4.11) con un texto nuevo, que entra en la guía en este PR (DP-142).
 - **[O-02 y O-05 sin captura en el emulador]** → quedan como `@Preview` a los dos tamaños (D13).

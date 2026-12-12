@@ -71,7 +71,7 @@ Cada pantalla tiene, además del estado con datos, estos cuatro:
 | Pantallas | `app/src/test/` | Compose UI test sobre Robolectric, así la CI las corre sin emulador |
 | Cómo se ve cada estado | `app/src/debug/` (el `@Preview`) y `app/src/test/capturas/` (la referencia) | Roborazzi sobre Robolectric, sin tolerancia: cualquier píxel distinto falla (DP-106) |
 | Contra la réplica | `app/src/androidTest/` | En el emulador, con la réplica levantada (WS-c1, WS-c2, WS-c3) |
-| "Órdenes" con la máquina al lado | `app/src/androidTest/`, paquete `ordenes` | `OrdenesDispositivoTest` (HU-02.h1, h6, h7 y h8), en el emulador: la máquina mueve el simulador y corta la réplica mientras la prueba mira la pantalla (DP-145, DP-149) |
+| "Órdenes" con la máquina al lado | `app/src/androidTest/`, paquete `ordenes` | `OrdenesDispositivoTest` (HU-02.h1, h6, h7 y h8), en el emulador: la máquina mueve el simulador y corta la réplica mientras la prueba mira la pantalla; la evidencia lleva los tiempos del aviso y de la vuelta (DP-145, DP-149) |
 | El flujo principal, de punta a punta | `app/src/androidTest/`, paquete `e2e` | `FlujoPrincipalE2ETest`, en el emulador. Está congelado: no se cambia sin el OK del humano (DP-107) |
 
 - **Cada borde, un caso a cada lado.** Por ejemplo, con `yellowTicketSeconds` en 300, el cronómetro se prueba en 299 s y en 300 s.

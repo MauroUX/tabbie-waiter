@@ -10,6 +10,10 @@
 // tarjetas por fila a 960 dp de pantalla y 4 a 1280 dp, sin pasar del borde derecho.
 // Los textos se buscan en el árbol sin fusionar: ahí siguen los de adentro de una tarjeta aunque la
 // tarjeta junte la semántica de sus hijos.
+// Correcciones de la revisión adversarial (PR #29, design D1 y D3, DP-140 y DP-142): HU-02.c2 con un
+// pedido confirmado sin ítems, que se ve como "Pedido sin detalle" en "Otros" y no como "Sin
+// pedidos", y con ítems de la categoría "Otros" y sin categoría, que dan un solo bloque "Otros", al
+// final.
 package com.tabbie.waiter.salon
 
 import androidx.compose.runtime.Composable
@@ -356,6 +360,43 @@ class PantallaOrdenesTest {
                 "Otros",
                 "1 × Pan de campo",
                 "2 × Producto sin nombre"
+            ),
+            textosDe(1)
+        )
+    }
+
+    @Test
+    fun `HU-02_c2 · un confirmado sin ítems muestra Pedido sin detalle y no Sin pedidos`() {
+        mostrar(EstadoSalon.ConMesas(listOf(mesa(2, confirmado(621)))))
+
+        hayTarjeta(2)
+        // La fila va en el bloque "Otros", sin cantidad.
+        assertEquals(listOf("Mesa 2", "Pedidos", "Otros", "Pedido sin detalle"), textosDe(2))
+        laTarjetaNoDice(2, "Sin pedidos", "×")
+    }
+
+    @Test
+    fun `HU-02_c2 · Otros y sin categoría dan un solo bloque Otros, al final de la tarjeta`() {
+        val mesa = mesa(
+            1,
+            confirmado(
+                601,
+                item(7001, 1, "Pan de campo", "Otros"),
+                item(7002, 1, "Soda", null),
+                item(7003, 1, "Provoleta", "Entradas")
+            )
+        )
+        mostrar(EstadoSalon.ConMesas(listOf(mesa)))
+
+        assertEquals(
+            listOf(
+                "Mesa 1",
+                "Pedidos",
+                "Entradas",
+                "1 × Provoleta",
+                "Otros",
+                "1 × Pan de campo",
+                "1 × Soda"
             ),
             textosDe(1)
         )

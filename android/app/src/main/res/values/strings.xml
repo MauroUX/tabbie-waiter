@@ -33,6 +33,7 @@
     <string name="tarjeta_sin_pedidos">Sin pedidos</string>
     <string name="tarjeta_otros">Otros</string>
     <string name="tarjeta_producto_sin_nombre">Producto sin nombre</string>
+    <string name="tarjeta_pedido_sin_detalle">Pedido sin detalle</string>
     <string name="tarjeta_fila_pedido">%1$d × %2$s</string>
     <string name="boton_volver_a_cargar">Volver a cargar</string>
 

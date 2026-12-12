@@ -40,7 +40,10 @@ class NavegacionViewModel @Inject constructor(private val monitor: MonitorDeCone
 
 /** Conecta la navegación: la sección en `rememberSaveable` y la conexión de su ViewModel. */
 @Composable
-fun NavegacionConectada(viewModel: NavegacionViewModel = hiltViewModel()) {
+fun NavegacionConectada(
+    viewModel: NavegacionViewModel = hiltViewModel(),
+    ordenes: @Composable () -> Unit = { OrdenesConectada() }
+) {
     var seccion by rememberSaveable { mutableStateOf(Seccion.ORDENES) }
     val conexion = viewModel.conexion.collectAsStateWithLifecycle()
     NavegacionPrincipal(
@@ -49,7 +52,7 @@ fun NavegacionConectada(viewModel: NavegacionViewModel = hiltViewModel()) {
         alElegirSeccion = { seccion = it }
     ) {
         when (seccion) {
-            Seccion.ORDENES -> OrdenesConectada()
+            Seccion.ORDENES -> ordenes()
             Seccion.PAGOS -> PagosProvisoria()
         }
     }

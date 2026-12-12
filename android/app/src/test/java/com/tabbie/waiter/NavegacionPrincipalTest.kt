@@ -6,6 +6,10 @@
 // sigue en su pestaña) y HU-02.h6 en la suite: con el corte, el aviso va arriba del contenido y a la
 // derecha de la barra, sobre la carga, con mesas y sobre "Pagos"; sin corte, no está. Lo que
 // PantallaSalonTest (TK-06) probaba del aviso pasa acá, porque el aviso sale de la pantalla.
+// Correcciones de la revisión adversarial (PR #29, design D5): HU-02.c1 también con
+// NavegacionConectada y OrdenesConectada sobre un SalonViewModel real, creado fuera de la
+// composición, para que la pestaña no viva en el test: tiene que sobrevivir a ir y volver de "Pagos".
+// El repositorio y el Monitor van en MockK.
 package com.tabbie.waiter
 
 import androidx.compose.runtime.Composable
@@ -13,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -29,14 +34,22 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.tabbie.waiter.comun.red.Conexion
+import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.comun.ui.tema.TabbieTheme
 import com.tabbie.waiter.salon.EstadoSalon
 import com.tabbie.waiter.salon.MesasDePrueba.confirmado
 import com.tabbie.waiter.salon.MesasDePrueba.enCocina
 import com.tabbie.waiter.salon.MesasDePrueba.item
 import com.tabbie.waiter.salon.MesasDePrueba.mesa
+import com.tabbie.waiter.salon.OrdenesConectada
 import com.tabbie.waiter.salon.PantallaOrdenes
 import com.tabbie.waiter.salon.Pestana
+import com.tabbie.waiter.salon.RepositorioDeSalon
+import com.tabbie.waiter.salon.SalonViewModel
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -199,6 +212,68 @@ class NavegacionPrincipalTest {
             hasText("1 × Milanesa napolitana") and dentroDe("mesa-1"),
             useUnmergedTree = true
         ).assertIsDisplayed()
+    }
+
+    /** Lo más que se espera a que la pantalla reciba el estado del SalonViewModel. */
+    private val esperaMs = 5_000L
+
+    private fun enLaMesa1(texto: String) =
+        compose.onNode(hasText(texto) and dentroDe("mesa-1"), useUnmergedTree = true)
+
+    private fun hayEnLaMesa1(texto: String): Boolean = compose
+        .onAllNodes(hasText(texto) and dentroDe("mesa-1"), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+
+    @Test
+    fun `HU-02_c1 · con el ViewModel real, Órdenes vuelve de Pagos en la pestaña en que estaba`() {
+        // Los ViewModels se crean fuera de la composición, como los da la actividad: la pestaña
+        // vive en el SalonViewModel, no en el test. Si "Órdenes" la guardara en su composición, la
+        // perdería al salir a "Pagos" y volvería en "Pendientes".
+        val repositorio = mockk<RepositorioDeSalon>()
+        every { repositorio.estado } returns MutableStateFlow<EstadoSalon>(conMesas)
+        val monitor = mockk<MonitorDeConexion>()
+        every { monitor.estado } returns MutableStateFlow(Conexion.CON_CONEXION)
+        val salon = SalonViewModel(repositorio)
+        val navegacion = NavegacionViewModel(monitor)
+        compose.setContent {
+            TabbieTheme {
+                NavegacionConectada(
+                    viewModel = navegacion,
+                    ordenes = { OrdenesConectada(viewModel = salon) }
+                )
+            }
+        }
+
+        // Abre en "Órdenes", en "Pendientes", con la Limonada de la mesa 1.
+        compose.waitUntil("se ve la Limonada en mesa-1", esperaMs) {
+            hayEnLaMesa1("2 × Limonada")
+        }
+        estaElegido(tagOrdenes)
+        estaElegido("pestana-pendientes")
+        enLaMesa1("2 × Limonada").assertIsDisplayed()
+
+        compose.onNodeWithTag("pestana-ingresadas").performClick()
+        compose.waitForIdle()
+        estaElegido("pestana-ingresadas")
+        enLaMesa1("1 × Milanesa napolitana").assertIsDisplayed()
+
+        compose.onNodeWithTag(tagPagos).performClick()
+        compose.waitForIdle()
+        estaElegido(tagPagos)
+        compose.onNodeWithTag(tagPagosProvisoria).assertIsDisplayed()
+        compose.onNodeWithTag("pestana-ingresadas").assertDoesNotExist()
+
+        compose.onNodeWithTag(tagOrdenes).performClick()
+        compose.waitForIdle()
+
+        estaElegido(tagOrdenes)
+        compose.onNodeWithTag(tagPagosProvisoria).assertDoesNotExist()
+        estaElegido("pestana-ingresadas")
+        noEstaElegido("pestana-pendientes")
+        enLaMesa1("1 × Milanesa napolitana").assertIsDisplayed()
+        compose.onAllNodes(hasText("Limonada", substring = true), useUnmergedTree = true)
+            .assertCountEquals(0)
     }
 
     // ---------- HU-02.h6 ----------

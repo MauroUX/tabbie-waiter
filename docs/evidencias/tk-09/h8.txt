@@ -1,6 +1,6 @@
 método: com.tabbie.waiter.ordenes.OrdenesDispositivoTest#HU_02_h8_laProvoletaCanceladaDejaDeVerseYElTotalBajaA1500En30sOMenos
-inicio: 2026-12-12T08:13:23Z
-fin: 2026-12-12T08:13:39Z
+inicio: 2026-12-12T18:13:28Z
+fin: 2026-12-12T18:13:55Z
 resultado: pasó
 
 --- salida de la prueba
@@ -12,11 +12,13 @@ Pasaron 1 · se saltearon 0 · fallaron 0
 
 --- registro de diagnóstico (etiqueta TabbieDiag)
 --------- beginning of main
-2026-12-12T08:13:36.920955Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-13T00:13:35Z
-2026-12-12T08:13:36.937900Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-13T00:13:35Z
-2026-12-12T08:13:37.101619Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
-2026-12-12T08:13:37.101719Z pedido confirmado origen=consulta pedido=1 mesa=2 sesion=1
-2026-12-12T08:13:37.101742Z pedido confirmado origen=consulta pedido=2 mesa=2 sesion=1
-2026-12-12T08:13:37.192310Z solicitudes actualizadas origen=consulta cantidad=0
-2026-12-12T08:13:37.194025Z cobros actualizados origen=consulta sesion=1 cantidad=0
-2026-12-12T08:13:38.935001Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
+2026-12-12T18:13:50.389270Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-13T10:13:51Z
+2026-12-12T18:13:50.409073Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-13T10:13:51Z
+2026-12-12T18:13:50.539508Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-12T18:13:50.545835Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
+2026-12-12T18:13:50.545980Z pedido confirmado origen=consulta pedido=1 mesa=2 sesion=1
+2026-12-12T18:13:50.546025Z pedido confirmado origen=consulta pedido=2 mesa=2 sesion=1
+2026-12-12T18:13:50.744156Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-12T18:13:53.506590Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
+
+--- tiempos medidos (etiqueta TabbiePrueba)

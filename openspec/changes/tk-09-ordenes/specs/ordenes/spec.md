@@ -27,7 +27,7 @@ Criterio heredado, copiado tal cual de [HU-02](../../../../../docs/backlog/histo
 
 ### Requirement: HU-02.c2 · Una tarjeta por mesa ocupada
 
-"Órdenes" SHALL mostrar una tarjeta por cada mesa con sesión activa que devuelve T05 para el restaurante de la sesión, con el `testTag` `mesa-N` y el título "Mesa N", en una grilla con desplazamiento solo vertical, ordenada por número de mesa ascendente (guía, sección 1.2). Una mesa sin sesión activa MUST NOT tener tarjeta. Dentro de cada tarjeta, los pedidos SHALL ir agrupados por la `category` de su producto, en un bloque por categoría con el nombre de la categoría y una fila por ítem: "<cantidad> × <producto>" y, debajo, las opciones elegidas separadas por " · " (guía, sección 5.1). El orden de las categorías y de las filas MUST NOT cambiar entre una consulta y la siguiente si T05 no cambió (DP-141). Un ítem sin categoría, o sin producto, SHALL ir en el bloque "Otros", el último (DP-140). La tarjeta MUST NOT mostrar ningún email ni credencial de cobro (O4).
+"Órdenes" SHALL mostrar una tarjeta por cada mesa con sesión activa que devuelve T05 para el restaurante de la sesión, con el `testTag` `mesa-N` y el título "Mesa N", en una grilla con desplazamiento solo vertical, ordenada por número de mesa ascendente (guía, sección 1.2). Una mesa sin sesión activa MUST NOT tener tarjeta. Dentro de cada tarjeta, los pedidos SHALL ir agrupados por la `category` de su producto, en un bloque por categoría con el nombre de la categoría y una fila por ítem: "<cantidad> × <producto>" y, debajo, las opciones elegidas separadas por " · " (guía, sección 5.1). El orden de las categorías y de las filas MUST NOT cambiar entre una consulta y la siguiente si T05 no cambió (DP-141). Un ítem sin categoría, sin producto o con la categoría "Otros" (comparada sin mayúsculas ni tildes) SHALL ir en el bloque "Otros", que es uno solo y el último (DP-140, DP-141). Un pedido de la pestaña que llega sin ítems SHALL verse como una fila "Pedido sin detalle" en ese bloque, y no como "Sin pedidos" (DP-142). La tarjeta MUST NOT mostrar ningún email ni credencial de cobro (O4).
 
 Criterio heredado, copiado tal cual de [HU-02](../../../../../docs/backlog/historias/HU-02-mesas-activas.md#criterios-de-aceptación) (DP-08).
 
@@ -131,9 +131,10 @@ Criterio heredado, copiado tal cual de [HU-02](../../../../../docs/backlog/histo
 
 - **GIVEN** que el mozo inició sesión en el emulador y está en "Órdenes", con la tarjeta de la mesa 1 a la vista
 - **WHEN** la comunicación se corta, de dos formas, una por vez: sin red (el modo avión del emulador, que corta `10.0.2.2`) y sin respuesta (`docker pause` de la réplica)
-- **AND** durante el corte, el simulador confirma un pedido nuevo en la mesa 1
-- **THEN** el aviso "Sin conexión. Lo que ves puede no estar al día." aparece, no antes de 5 s del corte, y la tarjeta de la mesa 1 sigue a la vista debajo
-- **AND**, al volver la comunicación (sin red: cuando una petición del dispositivo a la réplica vuelve a recibir respuesta; sin respuesta: `docker unpause`), el producto del pedido nuevo aparece en la tarjeta de la mesa 1 y el aviso desaparece, los dos en 5 s o menos, sin tocar la pantalla
+- **AND**, en el corte sin red, el simulador confirma un pedido nuevo en la mesa 1 durante el corte (en el corte sin respuesta no se puede: la réplica en pausa tampoco le responde al simulador)
+- **THEN** el aviso "Sin conexión. Lo que ves puede no estar al día." aparece, no antes de 5 s ni después de 8 s del corte, y la tarjeta de la mesa 1 sigue a la vista debajo
+- **AND**, al volver la comunicación (sin red: cuando una petición del dispositivo a la réplica vuelve a recibir respuesta; sin respuesta: la hora del dispositivo justo antes del `docker unpause`), las mesas se actualizan y el aviso desaparece, los dos en 5 s o menos, sin tocar la pantalla: sin red, el producto del pedido nuevo aparece en la tarjeta de la mesa 1; sin respuesta, la consulta de la reconexión llega después del aviso y la tarjeta de la mesa 1 sigue a la vista
+- **AND** lo que tardaron el aviso y la vuelta, en ms, queda en la evidencia de cada forma
 - **AND**, en la suite, la pantalla muestra el aviso sobre las tarjetas, sobre la carga y sobre "Pagos", y no lo muestra con conexión
 - Se prueba en el dispositivo, contra la réplica con `local.env`, y en la suite (DP-145).
 

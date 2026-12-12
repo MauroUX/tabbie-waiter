@@ -6,6 +6,11 @@
 // ninguna), HU-02.h1 (sin pedidos o todos cancelados), HU-02.h2 (la mesa 3 solo en cocina y la 6 sin
 // pedidos), y los bordes: un confirmado o ninguno; todos cancelados o uno vivo; la categoría nula,
 // vacía o en blanco, o con nombre; y el producto nulo o presente.
+// Correcciones de la revisión adversarial (PR #29, design D1 y D3, DP-140 a DP-142): HU-02.c2 con la
+// categoría "Otros" (comparada en español, sin mayúsculas ni tildes y sin los espacios de alrededor),
+// que se junta con los ítems sin categoría en un solo bloque null, el último, frente a una categoría
+// que solo empieza con "Otros"; y el pedido confirmado o en cocina sin ítems, que da en su pestaña una
+// fila sin ítem, sin cantidad y sin producto en ese bloque, frente a la mesa sin pedidos.
 package com.tabbie.waiter.salon
 
 import com.tabbie.waiter.salon.MesasDePrueba.cancelado
@@ -35,6 +40,15 @@ class ReglasDeOrdenesTest {
 
     private fun grupo(categoria: String?, vararg filas: FilaDeOrden) =
         GrupoDeCategoria(categoria, filas.toList())
+
+    /** La fila de un pedido sin ítems: "Pedido sin detalle" en la pantalla. */
+    private fun sinDetalle(pedidoId: Int) = FilaDeOrden(
+        pedidoId = pedidoId,
+        itemId = null,
+        cantidad = null,
+        producto = null,
+        opciones = emptyList()
+    )
 
     // ---------- HU-02.c2 ----------
 
@@ -181,6 +195,118 @@ class ReglasDeOrdenesTest {
                 grupo("Bebidas", fila(601, 7001, 1, "Limonada"), fila(602, 7002, 1, "Limonada"))
             ),
             mesa1.gruposEn(pendientes)
+        )
+    }
+
+    @Test
+    fun `HU-02_c2 · Otros y los ítems sin categoría van en un solo bloque, al final`() {
+        // El ítem de "otros" está en un pedido anterior al del ítem sin categoría, y con un id de
+        // ítem mayor: las filas del bloque van por pedido y después por ítem.
+        val mesa1 = mesa(
+            1,
+            confirmado(
+                601,
+                item(7003, 1, "Pan de campo", "otros"),
+                item(7001, 1, "Flan casero", "Postres")
+            ),
+            confirmado(602, item(7002, 1, "Soda", null))
+        )
+        // La misma regla con mayúsculas, espacios alrededor y tilde.
+        val mesa2 = mesa(
+            2,
+            confirmado(
+                621,
+                item(7021, 1, "Hielo", " OTROS "),
+                item(7022, 1, "Tiramisú", "Postres"),
+                item(7023, 1, "Grisines", "Ótros")
+            )
+        )
+
+        assertEquals(listOf("Postres", null), mesa1.gruposEn(pendientes).map { it.categoria })
+        assertEquals(
+            listOf(
+                grupo("Postres", fila(601, 7001, 1, "Flan casero")),
+                grupo(null, fila(601, 7003, 1, "Pan de campo"), fila(602, 7002, 1, "Soda"))
+            ),
+            mesa1.gruposEn(pendientes)
+        )
+        assertEquals(
+            listOf(
+                grupo("Postres", fila(621, 7022, 1, "Tiramisú")),
+                grupo(null, fila(621, 7021, 1, "Hielo"), fila(621, 7023, 1, "Grisines"))
+            ),
+            mesa2.gruposEn(pendientes)
+        )
+    }
+
+    @Test
+    fun `HU-02_c2 · una categoría que solo empieza con Otros es su propio bloque`() {
+        // Va en orden alfabético, entre las demás, y separada del bloque null.
+        val mesa1 = mesa(
+            1,
+            confirmado(
+                601,
+                item(7001, 1, "Flan casero", "Postres"),
+                item(7002, 1, "Ensalada mixta", "Otros platos"),
+                item(7003, 1, "Provoleta", "Entradas"),
+                item(7004, 1, "Soda", null)
+            )
+        )
+
+        assertEquals(
+            listOf(
+                grupo("Entradas", fila(601, 7003, 1, "Provoleta")),
+                grupo("Otros platos", fila(601, 7002, 1, "Ensalada mixta")),
+                grupo("Postres", fila(601, 7001, 1, "Flan casero")),
+                grupo(null, fila(601, 7004, 1, "Soda"))
+            ),
+            mesa1.gruposEn(pendientes)
+        )
+    }
+
+    @Test
+    fun `HU-02_c2 · un pedido sin ítems da Pedido sin detalle en Otros, en su pestaña`() {
+        val mesa2 = mesa(2, confirmado(621))
+        val mesa3 = mesa(3, enCocina(631))
+        // Con un ítem sin categoría en otro pedido, el bloque "Otros" sigue siendo uno solo.
+        val mesa4 = mesa(
+            4,
+            confirmado(642),
+            confirmado(641, item(7041, 1, "Pan de campo", null)),
+            confirmado(643, item(7043, 2, "Limonada", "Bebidas"))
+        )
+
+        // El confirmado sin ítems, en Pendientes: la mesa no queda "sin pedidos".
+        assertEquals(listOf(2), numerosEn(listOf(mesa2), pendientes))
+        assertEquals(listOf(grupo(null, sinDetalle(621))), mesa2.gruposEn(pendientes))
+        assertEquals(ninguna, numerosEn(listOf(mesa2), ingresadas))
+        assertEquals(sinGrupos, mesa2.gruposEn(ingresadas))
+
+        // El que está en cocina sin ítems, en Ingresadas.
+        assertEquals(listOf(3), numerosEn(listOf(mesa3), ingresadas))
+        assertEquals(listOf(grupo(null, sinDetalle(631))), mesa3.gruposEn(ingresadas))
+        assertEquals(ninguna, numerosEn(listOf(mesa3), pendientes))
+        assertEquals(sinGrupos, mesa3.gruposEn(pendientes))
+
+        assertEquals(
+            listOf(
+                grupo("Bebidas", fila(643, 7043, 2, "Limonada")),
+                grupo(null, fila(641, 7041, 1, "Pan de campo"), sinDetalle(642))
+            ),
+            mesa4.gruposEn(pendientes)
+        )
+    }
+
+    @Test
+    fun `HU-02_c2 · una mesa sin pedidos sigue sin bloques en las dos pestañas`() {
+        val mesa6 = mesa(6)
+
+        assertEquals(sinGrupos, mesa6.gruposEn(pendientes))
+        assertEquals(sinGrupos, mesa6.gruposEn(ingresadas))
+        // Control positivo: la misma mesa con un confirmado sin ítems sí tiene un bloque.
+        assertEquals(
+            listOf(grupo(null, sinDetalle(661))),
+            mesa(6, confirmado(661)).gruposEn(pendientes)
         )
     }
 

@@ -11,11 +11,17 @@
 // del dispositivo. La cuenta llega por argumentos de instrumentación y nunca va a un mensaje.
 // El total de una mesa se lee del estado del repositorio único del Salón con AccesoAlSalonDePrueba
 // (app/src/debug/): la pantalla lo muestra recién con TK-10 (DP-143).
+// Correcciones de la revisión adversarial (PR #29, design D11, DP-145): en HU-02.h6 el aviso va entre
+// los 5 y los 8 s del corte; en la forma sin respuesta, el corte y la vuelta se cuentan desde la hora
+// del dispositivo que la máquina anota justo antes de docker pause y de docker unpause, no desde que
+// la prueba ve el archivo; y las dos formas anotan en Logcat, con la etiqueta TabbiePrueba, lo que
+// tardaron el aviso y la vuelta, para que el script lo copie a la evidencia.
 package com.tabbie.waiter.ordenes
 
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -125,6 +131,27 @@ class OrdenesDispositivoTest {
             SystemClock.sleep(SONDEO_DE_ARCHIVOS_MS)
         }
         return ahora()
+    }
+
+    /**
+     * La hora que la máquina anotó en [ruta] (ms desde la época, del reloj del dispositivo, en una
+     * sola línea), pasada a la base de [ahora]. [que] dice de qué es la hora, para el mensaje si la
+     * máquina no la anotó.
+     */
+    private fun horaDeLaMaquina(ruta: String, que: String): Long {
+        val texto = Dispositivo.leerArchivo(ruta).trim()
+        val marca = texto.toLongOrNull()
+            ?: throw AssertionError(
+                "La máquina no anotó la hora de $que en $ruta: el archivo dice \"$texto\""
+            )
+        val enAhora = ahora()
+        val enLaEpoca = System.currentTimeMillis()
+        return enAhora - (enLaEpoca - marca)
+    }
+
+    /** Anota en Logcat, para la evidencia, cuántos ms tardó [que] en el [paso]. */
+    private fun anotarTiempo(paso: String, que: String, ms: Long) {
+        Log.i(ETIQUETA_DE_TIEMPOS, "tiempo paso=$paso que=$que ms=$ms")
     }
 
     /** Corre [espera] y, si falla, dice si la máquina llegó a crear [hecho]. */
@@ -281,6 +308,7 @@ class OrdenesDispositivoTest {
             val msAviso = esperarDesde(tCorte, TOPE_AVISO_MS, "aparece el aviso sin conexión") {
                 hayTag(AVISO)
             }
+            anotarTiempo(paso, "aviso", msAviso)
             assertTrue(
                 "El aviso apareció a los $msAviso ms del corte, antes de $MINIMO_AVISO_MS",
                 msAviso >= MINIMO_AVISO_MS
@@ -303,9 +331,14 @@ class OrdenesDispositivoTest {
             Dispositivo.correrEnShell("cmd connectivity airplane-mode disable")
             val tVuelta = esperarQueLaReplicaResponda(TOPE_MAQUINA_MS)
 
-            esperarDesde(tVuelta, TOPE_VUELTA_MS, "Cerveza artesanal en mesa-1 y el aviso se va") {
+            val msVuelta = esperarDesde(
+                tVuelta,
+                TOPE_VUELTA_MS,
+                "Cerveza artesanal en mesa-1 y el aviso se va"
+            ) {
                 estaEn(MESA_1, "Cerveza artesanal") && !hayTag(AVISO)
             }
+            anotarTiempo(paso, "vuelta", msVuelta)
             laReconexionSeAnotaDespuesDelAviso()
         } finally {
             Dispositivo.correrEnShell("cmd connectivity airplane-mode disable")
@@ -319,18 +352,21 @@ class OrdenesDispositivoTest {
         iniciarSesion()
         esperarLaMesa1()
 
+        // En esta forma no hay pedido nuevo durante el corte: la réplica en pausa tampoco le responde
+        // al simulador (scenario de HU-02.h6). Que las mesas se actualizan lo dice la consulta de la
+        // reconexión, anotada en el registro después del aviso.
         var pidioVolver = false
         try {
             Dispositivo.crearArchivo(archivo(paso, LISTO))
-            val tCorte = esperarArchivo(
-                archivo(paso, PAUSADA),
-                TOPE_MAQUINA_MS,
-                "pausó la réplica"
-            )
+            esperarArchivo(archivo(paso, PAUSADA), TOPE_MAQUINA_MS, "pausó la réplica")
+            // El corte es la hora que la máquina anotó justo antes de docker pause, no el momento en
+            // que la prueba vio el archivo.
+            val tCorte = horaDeLaMaquina(archivo(paso, PAUSADA), "la pausa")
 
             val msAviso = esperarDesde(tCorte, TOPE_AVISO_MS, "aparece el aviso sin conexión") {
                 hayTag(AVISO)
             }
+            anotarTiempo(paso, "aviso", msAviso)
             assertTrue(
                 "El aviso apareció a los $msAviso ms del corte, antes de $MINIMO_AVISO_MS",
                 msAviso >= MINIMO_AVISO_MS
@@ -340,13 +376,14 @@ class OrdenesDispositivoTest {
 
             Dispositivo.crearArchivo(archivo(paso, VOLVER))
             pidioVolver = true
-            val tVuelta = esperarArchivo(
-                archivo(paso, REANUDADA),
-                TOPE_MAQUINA_MS,
-                "reanudó la réplica"
-            )
+            esperarArchivo(archivo(paso, REANUDADA), TOPE_MAQUINA_MS, "reanudó la réplica")
+            // La vuelta es la hora que la máquina anotó justo antes de docker unpause.
+            val tVuelta = horaDeLaMaquina(archivo(paso, REANUDADA), "la reanudación")
 
-            esperarDesde(tVuelta, TOPE_VUELTA_MS, "el aviso sin conexión se va") { !hayTag(AVISO) }
+            val msVuelta = esperarDesde(tVuelta, TOPE_VUELTA_MS, "el aviso sin conexión se va") {
+                !hayTag(AVISO)
+            }
+            anotarTiempo(paso, "vuelta", msVuelta)
             // Control positivo: lo que se ve sigue siendo Órdenes con sus mesas.
             compose.onNodeWithTag(MESA_1, useUnmergedTree = true).assertIsDisplayed()
             laReconexionSeAnotaDespuesDelAviso()
@@ -377,9 +414,15 @@ class OrdenesDispositivoTest {
         /** HU-02.h1 y HU-02.h8: 30 s o menos. */
         const val TOPE_HU_MS = 30_000L
 
-        /** HU-02.h6: el aviso, no antes de 5 s del corte, con un tope de 15 s. */
+        /**
+         * HU-02.h6: el aviso, no antes de 5 s ni después de 8 s del corte: el Monitor lo marca a los
+         * 6,5 s, y el resto es el margen del sondeo y del dibujo (DP-145).
+         */
         const val MINIMO_AVISO_MS = 5_000L
-        const val TOPE_AVISO_MS = 15_000L
+        const val TOPE_AVISO_MS = 8_000L
+
+        /** La etiqueta de Logcat con los tiempos de HU-02.h6, que el script copia a la evidencia. */
+        const val ETIQUETA_DE_TIEMPOS = "TabbiePrueba"
 
         /** HU-02.h6: al volver la comunicación, 5 s o menos. */
         const val TOPE_VUELTA_MS = 5_000L

@@ -9,6 +9,8 @@
 // Change tk-09-ordenes (TK-09): se le suman crear y borrar un archivo del dispositivo, con los que la
 // prueba le avisa a la máquina (DP-149), y correr un comando en el shell de la instrumentación y leer
 // su salida, también con algo en su entrada estándar (el modo avión y el sondeo con nc, DP-145).
+// Correcciones de la revisión adversarial (PR #29): se le suma leer un archivo del dispositivo, donde
+// la máquina anota la hora del corte y de la vuelta de HU-02.h6 sin respuesta (design D11).
 package com.tabbie.waiter
 
 import android.os.Build
@@ -61,6 +63,12 @@ object Dispositivo {
     fun borrarArchivo(ruta: String) {
         shell("rm -f $ruta")
     }
+
+    /**
+     * El contenido del archivo [ruta] del dispositivo, leído con `cat` desde el shell de la
+     * instrumentación. Si no existe, la salida estándar queda vacía.
+     */
+    fun leerArchivo(ruta: String): String = shell("cat $ruta")
 
     /**
      * Corre [comando] en el shell de la instrumentación y devuelve su salida estándar, cuando el

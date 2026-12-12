@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.tabbie.waiter.R
@@ -132,13 +133,17 @@ fun BloqueDeCategoria(
 
 /** "2 × Bastones de muzzarella" y, si hay, las opciones en una línea debajo, en Gris 600. */
 @Composable
-fun FilaDePedido(cantidad: Int, nombre: String, opciones: String?, modifier: Modifier = Modifier) {
+fun FilaDePedido(cantidad: Int?, nombre: String, opciones: String?, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        val texto = stringResource(R.string.tarjeta_fila_pedido, cantidad, nombre)
-        // La cantidad abre el texto: sus cifras van tabulares y el nombre no (sección 5.1).
-        val linea = buildAnnotatedString {
-            append(texto)
-            addStyle(SpanStyle(fontFeatureSettings = "tnum"), 0, cantidad.toString().length)
+        val linea = if (cantidad == null) {
+            AnnotatedString(nombre)
+        } else {
+            val texto = stringResource(R.string.tarjeta_fila_pedido, cantidad, nombre)
+            // La cantidad abre el texto: sus cifras van tabulares y el nombre no (sección 5.1).
+            buildAnnotatedString {
+                append(texto)
+                addStyle(SpanStyle(fontFeatureSettings = "tnum"), 0, cantidad.toString().length)
+            }
         }
         Text(text = linea, color = Colores.texto, style = Tipografia.cuerpo)
         if (!opciones.isNullOrEmpty()) {
