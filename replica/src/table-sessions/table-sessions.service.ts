@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -23,6 +24,8 @@ function aCentavos(valor: unknown): number | null {
   const centavos = Math.round(valor * 100);
   return Math.abs(valor * 100 - centavos) < 1e-6 ? centavos : null;
 }
+/** El tope de una columna `decimal(10,2)`: 99999999.99, en centavos (DP-138). */
+const MAXIMO_EN_CENTAVOS = 9_999_999_999;
 const centavosATexto = (centavos: number): string => `${Math.trunc(centavos / 100)}.${String(centavos % 100).padStart(2, '0')}`;
 const textoACentavos = (texto: string): number => Math.round(Number(texto) * 100);
 
@@ -35,6 +38,8 @@ const leerIdDeSesion = (idCrudo: string): number => {
 
 @Injectable()
 export class TableSessionsService {
+  private readonly registro = new Logger(TableSessionsService.name);
+
   constructor(
     @InjectDataSource() private readonly origen: DataSource,
     private readonly pagos: PaymentsService,
@@ -112,8 +117,10 @@ export class TableSessionsService {
     }
     const crudo = cuerpo as Record<string, unknown>;
     const monto = aCentavos(crudo.amount);
-    if (monto === null || monto <= 0) {
-      throw new BadRequestException('amount tiene que ser un número mayor que 0, con 2 decimales como máximo');
+    if (monto === null || monto <= 0 || monto > MAXIMO_EN_CENTAVOS) {
+      throw new BadRequestException(
+        'amount tiene que ser un número mayor que 0, con 2 decimales como máximo y no más de 99999999.99',
+      );
     }
     const sinPropina = crudo.noTipAmount === undefined || crudo.noTipAmount === null ? monto : aCentavos(crudo.noTipAmount);
     if (sinPropina === null || sinPropina < 0 || sinPropina > monto) {
@@ -121,6 +128,8 @@ export class TableSessionsService {
     }
 
     const { saldada, restauranteId } = await this.origen.transaction(async (manager) => {
+      // D9, DP-139: primero los pedidos de la sesión, por id, y después la sesión: el mismo orden que T08 y T09.
+      await manager.query('SELECT id FROM `order` WHERE tableSessionId = ? ORDER BY id FOR UPDATE', [sesionId]);
       // D9: la fila de la sesión se bloquea antes de leer: dos tablets que cobran a la vez se ordenan.
       const [sesion] = (await manager.query(
         'SELECT id, tableId, total, amountPaid, tips, closedAt FROM `table_session` WHERE id = ? FOR UPDATE',
@@ -133,11 +142,15 @@ export class TableSessionsService {
         throw new ConflictException(`La sesión ${sesionId} está cerrada`);
       }
       const total = textoACentavos(sesion.total);
-      const pagado = textoACentavos(sesion.amountPaid) + sinPropina;
-      if (pagado > total) {
-        throw new BadRequestException(`El cobro supera el saldo de la sesión ${sesionId}`);
+      // DP-138, 0007, RA-5: el tope es el total, no el saldo; un cobro que deja amountPaid por encima del total se acepta.
+      if (sinPropina > total) {
+        throw new BadRequestException(`noTipAmount supera el total de la sesión ${sesionId}`);
       }
+      const pagado = textoACentavos(sesion.amountPaid) + sinPropina;
       const propinas = textoACentavos(sesion.tips) + (monto - sinPropina);
+      if (pagado > MAXIMO_EN_CENTAVOS || propinas > MAXIMO_EN_CENTAVOS) {
+        throw new BadRequestException(`El cobro deja amountPaid o tips fuera del rango de la sesión ${sesionId}`);
+      }
       await manager.query('UPDATE `table_session` SET amountPaid = ?, tips = ? WHERE id = ?', [
         centavosATexto(pagado),
         centavosATexto(propinas),
@@ -156,9 +169,19 @@ export class TableSessionsService {
     });
 
     if (saldada && restauranteId !== null) {
-      await this.pagos.borrarSolicitudesDeSesion(restauranteId, sesionId);
+      await this.borrarSolicitudesSinFallar(restauranteId, sesionId);
     }
     return this.leerSesion(sesionId);
+  }
+
+  /** DP-139: el commit ya pasó; si Redis falla se anota (sin datos de las solicitudes) y se responde con éxito. */
+  private async borrarSolicitudesSinFallar(restauranteId: string, sesionId: number): Promise<void> {
+    try {
+      await this.pagos.borrarSolicitudesDeSesion(restauranteId, sesionId);
+    } catch (error) {
+      const mensaje = error instanceof Error ? error.message : String(error);
+      this.registro.error(`No se borraron las solicitudes de cobro de la sesión ${sesionId}: ${mensaje}`);
+    }
   }
 
   /**
@@ -198,7 +221,7 @@ export class TableSessionsService {
       return this.restauranteDe(manager, sesion.tableId);
     });
     if (restauranteId !== null) {
-      await this.pagos.borrarSolicitudesDeSesion(restauranteId, sesionId);
+      await this.borrarSolicitudesSinFallar(restauranteId, sesionId);
     }
     return this.leerSesion(sesionId);
   }

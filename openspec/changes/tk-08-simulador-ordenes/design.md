@@ -68,7 +68,8 @@ El contexto no fija estos puntos. Son la propuesta del humano, contrastada con e
     - `amountPaid += noTipAmount` y `tips += amount − noTipAmount`;
     - un `payment` con `amount` (con propina, C10), `currency = 'UYU'` (modelo de datos, 2.13), `method = 'cash'`, `prepaid = false` y `userId` nulo.
   - **Rechazos de negocio:**
-    - **400** si `amountPaid + noTipAmount` supera `total`, en centavos y sin tolerancia (C8);
+    - **400** si `noTipAmount` supera `total`, en centavos y sin tolerancia (C8). ⚠ **Corregido por DP-138:** la versión aprobada comparaba `amountPaid + noTipAmount` con el total, en contra de 0007 y RA-5, que dicen que el backend controla el cobro contra el total y no contra el saldo. Lo encontró la revisión adversarial;
+    - **400** si un monto no entra en `decimal(10,2)`, ni antes ni después de sumarlo a `amountPaid` o `tips` (DP-138);
     - **409** si la sesión está cerrada;
     - **404** si no existe.
 
@@ -141,6 +142,10 @@ El contexto no fija estos puntos. Son la propuesta del humano, contrastada con e
 - **DP-135 · ESC-8 con lo que ya existe:**
   - **Comando:** `esc-2 --restaurante 22222222-2222-4222-8222-222222222222 --mesa <n> --productos 9`. ESC-2 ya entra como invitado y se une a la mesa, así que hace ESC-1 y ESC-2.
   - **Lo que faltaba:** el producto por defecto (1) es del restaurante 1, y `POST /orders` lo rechaza con 400 en el 2. La réplica no tiene un endpoint de menú, así que el simulador no puede elegir solo. Se documenta el comando, sin escenario nuevo.
+- **DP-138 · T11 contra el total, y montos en rango (decisión del humano en la revisión adversarial):** T11 rechaza con 400 un `noTipAmount` mayor que `total`, no un cobro que supera el saldo (0007, RA-5, C8). Un cobro que deja `amountPaid` por encima de `total` se acepta, y la mesa queda saldada. Los montos que no entran en `decimal(10,2)`, también después de sumarlos, dan 400 y no 500.
+- **DP-139 · Orden de bloqueos y fallo de Redis (decisión del humano en la revisión adversarial):**
+  - **Bloqueos:** T08, T09 y T11 bloquean en el mismo orden, primero los pedidos y después la sesión, para que un envío o una cancelación y un cobro que salda la mesa no terminen en un deadlock (500).
+  - **Redis después del commit:** si borrar las solicitudes falla después de guardar el cobro (T11) o el cierre (T14), la réplica lo anota en su registro y responde igual con éxito. Un 500 con el cobro ya escrito invitaría a repetirlo (RNF-6, 0007), y las solicitudes vencen solas (sección 3.3). No se prueba por HTTP, porque las pruebas no pueden apagar Redis en medio de una petición.
 - **DP-136 · Dónde corren SEG-c1, SEG-c3 y SEG-c4, y su evidencia:**
   - **Dónde:** en `replica/tests/seguridad/` (DP-14), en la CI.
   - **Lo del comensal:** esa suite no corre la línea de comandos del simulador, así que hace por HTTP lo que hace el comensal, con las mismas peticiones y cuerpos que ESC-1, ESC-2 y ESC-4. ESC-4 por su línea de comandos se prueba en `simulator/test/`, con HU-02.c4.

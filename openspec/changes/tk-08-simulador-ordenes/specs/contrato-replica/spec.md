@@ -75,19 +75,19 @@ La réplica SHALL atender `PUT /orders/:id/cancel` con **J y sin `@Roles`**: el 
 
 ### Requirement: Contrato T11 · `POST /table-sessions/:id/add-payment`
 
-Fuente: contexto, C8, C9, C10, fila T11, sección 3.3 (Redis), sección 4 ("Pago del pedido"), O2; DP-50, DP-53; `modelo-de-datos.md`, 2.4, 2.6 y 2.13. Huecos: DP-127 y DP-128.
+Fuente: contexto, C8, C9, C10, fila T11, sección 3.3 (Redis), sección 4 ("Pago del pedido"), O2; DP-50, DP-53; `modelo-de-datos.md`, 2.4, 2.6 y 2.13. Huecos: DP-127, DP-128, DP-138 y DP-139.
 
 La réplica SHALL atender `POST /table-sessions/:id/add-payment` con **J y `@Roles(admin, waiter, backoffice)` sin `RolesGuard`**, y sin chequeo de restaurante: **reproduce O2 a propósito** (DP-50). No es un fallo de la réplica: la app opera solo su restaurante, y SEG-c2 (TK-13) lo comprueba.
 
 - **Cuerpo (C8, DP-127):** `{amount, noTipAmount}`. `noTipAmount` es opcional y vale `amount` si falta.
-- **Efecto (C8, C10, DP-127):** en una transacción con la sesión bloqueada:
+- **Efecto (C8, C10, DP-127, DP-139):** en una transacción que bloquea primero los pedidos de la sesión y después la sesión, en el mismo orden que T08 y T09:
   - `amountPaid += noTipAmount` y `tips += amount − noTipAmount`;
   - un `payment` con `amount`, `currency 'UYU'`, `method 'cash'`, `prepaid` falso y sin `userId`.
 - **Mesa saldada (C8, C9, sección 4, DP-128):** si queda `amountPaid ≥ total − 0.01`:
   - marca `isPaid` y `paidAt` en los pedidos `confirmed` e `in_kitchen` de la sesión que no estaban pagados;
-  - borra de Redis las solicitudes de la sesión, sin emitir ningún evento.
+  - borra de Redis las solicitudes de la sesión, sin emitir ningún evento. Si Redis falla después de guardar el cobro, la réplica lo anota en su registro y responde igual 201: el cobro ya está escrito, y las solicitudes vencen solas (sección 3.3, DP-139).
 - **Respuesta (DP-127):** **201** con la sesión: sus columnas, sin `users` ni `orders`.
-- **Rechazos (C8, DP-127):** id o cuerpo inválidos, o `amountPaid + noTipAmount` mayor que `total`, **400**; sin JWT, **401**; sesión inexistente, **404**; sesión cerrada, **409**. Ninguno escribe nada.
+- **Rechazos (C8, DP-127, DP-138):** id o cuerpo inválidos, un monto que no entra en `decimal(10,2)` (más de 99999999.99, también en `amountPaid` o `tips` después de sumar), o `noTipAmount` mayor que `total`, **400**. El cobro se controla contra el total de la mesa, no contra el saldo (0007, RA-5): un cobro que deja `amountPaid` por encima de `total` se acepta; sin JWT, **401**; sesión inexistente, **404**; sesión cerrada, **409**. Ninguno escribe nada.
 
 #### Scenario: Un cobro manual con propina suma lo pagado y la propina por separado
 
@@ -111,7 +111,7 @@ La réplica SHALL atender `POST /table-sessions/:id/add-payment` con **J y `@Rol
 - **AND** T06 ya no trae la solicitud de la sesión y sigue trayendo la de la otra (C9, DP-128)
 - **AND** el stream no recibe ningún evento (C9)
 
-#### Scenario: Un saldo de $0,01 no deja la mesa saldada
+#### Scenario: Un saldo de $0,02 no deja la mesa saldada; uno de $0,01, sí
 
 - **GIVEN** una mesa con `total` `"5000.00"` y `amountPaid` `"0.00"`
 - **WHEN** el mozo cobra 4999.98
@@ -122,10 +122,23 @@ La réplica SHALL atender `POST /table-sessions/:id/add-payment` con **J y `@Rol
 - **WHEN** un invitado, con su JWT, y el mozo de otro restaurante, con el suyo, cobran $1 cada uno en la mesa
 - **THEN** la réplica responde 201 las dos veces y `amountPaid` sube $2: `@Roles` sin `RolesGuard` y sin chequeo de restaurante, a propósito (O2, DP-50)
 
-#### Scenario: T11 rechaza un monto mayor que el saldo, un cuerpo inválido y una sesión cerrada o inexistente
+#### Scenario: T11 controla el cobro contra el total, no contra el saldo (0007)
 
-- **WHEN** el mozo cobra un monto que deja `amountPaid` por encima de `total`, `{"amount": -1}`, `{"amount": 10, "noTipAmount": 11}`, `{"amount": "10"}`, un cobro en una sesión cerrada y uno en una sesión que no existe
-- **THEN** la réplica responde 400, 400, 400, 400, 409 y 404, y no cambia `amountPaid`, `tips` ni `payment` (C8, DP-127)
+- **GIVEN** una mesa con `total` `"5000.00"` y `amountPaid` `"2000.00"`
+- **WHEN** el mozo cobra `{"amount": 4000}`, que no supera el total pero sí el saldo
+- **THEN** la réplica responde 201 y la sesión queda con `amountPaid` `"6000.00"`, por encima de `total`, con los pedidos pagados (C8, 0007, RA-5, DP-138)
+
+#### Scenario: T11 rechaza un monto mayor que el total, un cuerpo inválido, un monto fuera de rango y una sesión cerrada o inexistente
+
+- **WHEN** el mozo cobra `{"amount": 5000.01}` en una mesa de `total` `"5000.00"`, `{"amount": -1}`, `{"amount": 10, "noTipAmount": 11}`, `{"amount": "10"}`, `{"amount": 100000000, "noTipAmount": 0}`, un cobro en una sesión cerrada y uno en una sesión que no existe
+- **THEN** la réplica responde 400, 400, 400, 400, 400, 409 y 404, nunca 500, y no cambia `amountPaid`, `tips` ni `payment` (C8, DP-127, DP-138)
+
+#### Scenario: Cobros, envíos a cocina y cancelaciones a la vez sobre la misma mesa no terminan en 500
+
+- **GIVEN** una mesa con varios pedidos `confirmed`
+- **WHEN** a la vez, varios mozos cobran $1 cada uno, el mozo del restaurante manda a cocina un pedido, el invitado que lo pidió lo cancela y otro mozo cobra el saldo
+- **THEN** ninguna respuesta es 500: los cobros responden 201, y de T08 y T09 sobre el mismo pedido uno responde 200 y el otro 409 (DP-139)
+- **AND** `amountPaid` es la suma de los cobros aceptados, con un `payment` por cobro
 
 ### Requirement: Contrato T14 · `PATCH /table-sessions/close/:id`
 

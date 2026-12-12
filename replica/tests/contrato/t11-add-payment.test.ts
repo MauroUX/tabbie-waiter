@@ -2,11 +2,14 @@
 // "Contrato T11 · POST /table-sessions/:id/add-payment".
 // Scenarios: "Un cobro manual con propina suma lo pagado y la propina por separado", "Sin `noTipAmount`, todo el monto
 // suma a lo pagado", "El cobro que salda la mesa marca los pedidos y borra las solicitudes sin evento", "Un saldo de
-// $0,01 no deja la mesa saldada", "T11 reproduce O2: un invitado y un mozo de otro restaurante también cobran" y
-// "T11 rechaza un monto mayor que el saldo, un cuerpo inválido y una sesión cerrada o inexistente".
-// Decisiones: DP-127 (cuerpo, efecto, payment, respuesta y rechazos), DP-128 (mesa saldada: pedidos y Redis), DP-82
-// (T07), DP-81 (T06), DP-52 (OpenAPI). O2 se reproduce a propósito (DP-50): @Roles sin RolesGuard y sin chequeo de
-// restaurante; no es un fallo de la réplica, y SEG-c2 lo comprueba en TK-13.
+// $0,02 no deja la mesa saldada; uno de $0,01, sí", "T11 reproduce O2: un invitado y un mozo de otro restaurante
+// también cobran", "T11 controla el cobro contra el total, no contra el saldo (0007)" y "T11 rechaza un monto mayor
+// que el total, un cuerpo inválido, un monto fuera de rango y una sesión cerrada o inexistente".
+// El scenario de cobros, envíos a cocina y cancelaciones a la vez está en t11-concurrencia.test.ts.
+// Decisiones: DP-127 (cuerpo, efecto, payment, respuesta y rechazos), DP-138 (el cobro se controla contra el total y
+// no contra el saldo; montos fuera de decimal(10,2), 400), DP-128 (mesa saldada: pedidos y Redis), DP-82 (T07), DP-81
+// (T06), DP-52 (OpenAPI). O2 se reproduce a propósito (DP-50): @Roles sin RolesGuard y sin chequeo de restaurante; no
+// es un fallo de la réplica, y SEG-c2 lo comprueba en TK-13.
 // "La misma mesa" del scenario sin noTipAmount: el test parte de la sesión que deja el primero (amountPaid "2000.00",
 // tips "200.00"), puesta en la base, para no depender del orden de los tests.
 // "Ningún evento": ventana fija de 1,5 s en /sse/waiters con el JWT en Authorization (apoyo/eventos.ts).
@@ -216,10 +219,10 @@ describe('T11 · el cobro que salda la mesa', () => {
   });
 });
 
-describe('T11 · un saldo de $0,01', () => {
+describe('T11 · un saldo de $0,02 y uno de $0,01', () => {
   const contexto = conRestaurante('T11 Centavo', { mesas: [1], precios: ['5000'] });
 
-  test('T11 · Un saldo de $0,01 no deja la mesa saldada', async () => {
+  test('T11 · Un saldo de $0,02 no deja la mesa saldada; uno de $0,01, sí', async () => {
     const base = contexto.base();
     const r = contexto.restaurante();
     const jwtMozo = jwtVigente(r.mozo, 'waiter');
@@ -264,10 +267,56 @@ describe('T11 · O2, reproducido a propósito (DP-50)', () => {
   });
 });
 
+describe('T11 · contra el total, no contra el saldo (DP-138)', () => {
+  const contexto = conRestaurante('T11 Contra Total', { mesas: [1], precios: ['1500', '3500'] });
+
+  test('T11 · T11 controla el cobro contra el total, no contra el saldo (0007)', async () => {
+    const base = contexto.base();
+    const r = contexto.restaurante();
+    const jwtMozo = jwtVigente(r.mozo, 'waiter');
+    const [de1500, de3500] = r.productos;
+    // Una mesa con un pedido confirmed y otro in_kitchen: total "5000.00".
+    const invitado = await contexto.invitados.entrar();
+    const sesionId = Number((await unirseOk(r.id, 1, invitado.userId)).id);
+    const confirmado = await pedidoConfirmado(invitado, sesionId, de1500);
+    const enCocina = await pedidoConfirmado(invitado, sesionId, de3500);
+    await ponerEstado(base, enCocina, 'in_kitchen');
+    // amountPaid "2000.00", con un cobro de 2000 por T11.
+    const previo = await cobrarManual(jwtMozo, sesionId, { amount: 2000 });
+    exigirEstado('T11 previo de 2000', previo, 201);
+    const inicial = await leerSesion(base, sesionId);
+    expect({ total: inicial.total, amountPaid: inicial.amountPaid }).toEqual({ total: '5000.00', amountPaid: '2000.00' });
+    // Punto de partida: los pedidos todavía sin pagar.
+    for (const pedidoId of [confirmado, enCocina]) {
+      const pedido = await leerPedido(base, pedidoId);
+      expect({ pedido: pedidoId, isPaid: pedido.isPaid }).toEqual({ pedido: pedidoId, isPaid: 0 });
+    }
+
+    // 4000 no supera el total (5000), pero sí el saldo (3000).
+    const respuesta = await cobrarManual(jwtMozo, sesionId, { amount: 4000 });
+
+    // 201, con amountPaid "6000.00", por encima de total (C8, 0007, RA-5, DP-138).
+    exigirEstado('T11 de 4000 sobre un saldo de 3000', respuesta, 201);
+    expect(respuesta.body).toMatchObject({ id: sesionId, amountPaid: '6000.00', total: '5000.00' });
+    expect((await leerSesion(base, sesionId)).amountPaid).toBe('6000.00');
+    // Los pedidos confirmed e in_kitchen quedan pagados, con paidAt (DP-128).
+    for (const pedidoId of [confirmado, enCocina]) {
+      const pedido = await leerPedido(base, pedidoId);
+      expect({ pedido: pedidoId, isPaid: pedido.isPaid, conPaidAt: pedido.paidAt !== null }).toEqual({
+        pedido: pedidoId,
+        isPaid: 1,
+        conPaidAt: true,
+      });
+    }
+
+    exigirOpenApi({ ruta: RUTA_OPENAPI.cobrar, metodo: 'post', codigo: 201 }, respuesta.body);
+  });
+});
+
 describe('T11 · rechazos', () => {
   const contexto = conRestaurante('T11 Rechazos', { mesas: [1, 2], precios: ['5000'] });
 
-  test('T11 · T11 rechaza un monto mayor que el saldo, un cuerpo inválido y una sesión cerrada o inexistente', async () => {
+  test('T11 · T11 rechaza un monto mayor que el total, un cuerpo inválido, un monto fuera de rango y una sesión cerrada o inexistente', async () => {
     const base = contexto.base();
     const r = contexto.restaurante();
     const jwtMozo = jwtVigente(r.mozo, 'waiter');
@@ -294,15 +343,21 @@ describe('T11 · rechazos', () => {
     expect(antes).toMatchObject({ abierta: { amountPaid: '0.00', pagos: [] }, cerrada: { pagos: [] } });
 
     const respuestas = [
+      // Mayor que el total "5000.00", con amountPaid "0.00".
       await cobrarManual(jwtMozo, sesionId, { amount: 5000.01 }),
       await cobrarManual(jwtMozo, sesionId, { amount: -1 }),
       await cobrarManual(jwtMozo, sesionId, { amount: 10, noTipAmount: 11 }),
       await cobrarManual(jwtMozo, sesionId, { amount: '10' }),
+      // Fuera de decimal(10,2): más de 99999999.99, todo a propina (DP-138).
+      await cobrarManual(jwtMozo, sesionId, { amount: 100000000, noTipAmount: 0 }),
       await cobrarManual(jwtMozo, sesionCerrada, { amount: 10 }),
       await cobrarManual(jwtMozo, inexistente, { amount: 10 }),
     ];
+    const estados = respuestas.map((respuesta) => respuesta.status);
 
-    expect(respuestas.map((respuesta) => respuesta.status)).toEqual([400, 400, 400, 400, 409, 404]);
+    // Nunca 500 (DP-138).
+    expect(estados.filter((estado) => estado >= 500)).toEqual([]);
+    expect(estados).toEqual([400, 400, 400, 400, 400, 409, 404]);
     // No cambia amountPaid, tips ni payment.
     expect(await foto()).toEqual(antes);
   });

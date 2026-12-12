@@ -50,3 +50,11 @@
 
 - [x] 5.1 Las dos suites en verde sobre una base recién cargada, con la huella intacta
 - [x] 5.2 `/opsx:verify`
+
+## 6. Revisión adversarial (DP-138, DP-139)
+
+- [x] 6.1 Tests: T11 contra el total y no contra el saldo; rechazos con el monto fuera de rango; cobros, envíos y cancelaciones a la vez sin 500; el título del saldo de $0,02. Rojo y huella
+- [x] 6.2 T11: el tope contra el total y los montos en rango (DP-138)
+- [x] 6.3 T08, T09 y T11 bloquean en el mismo orden, y un fallo de Redis después del commit no da 500 (DP-139)
+- [x] 6.4 DP-127 corregido y DP-138 y DP-139 en `docs/backlog/tickets/README.md`; OpenAPI regenerado si cambia
+- [x] 6.5 Las dos suites en verde sobre una base recién cargada
