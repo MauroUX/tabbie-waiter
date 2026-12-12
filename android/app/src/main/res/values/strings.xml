@@ -11,11 +11,29 @@
     <string name="inicio_sin_conexion">No hay conexión. Revisá la red y volvé a intentar.</string>
     <string name="inicio_error">No se pudo iniciar sesión. Volvé a intentar.</string>
 
-    <!-- Salón, lo mínimo (TK-04) -->
+    <!-- Navegación principal y "Órdenes" (TK-09), en tú -->
+    <string name="navegacion_ordenes">Órdenes</string>
+    <string name="navegacion_pagos">Pagos</string>
+    <string name="logo_descripcion">Tabbie</string>
+    <string name="pagos_provisoria_titulo">Pagos todavía no está disponible</string>
+    <string name="pagos_provisoria_linea">Por ahora, sigue las mesas en Órdenes.</string>
+    <string name="pestana_pendientes">Pendientes</string>
+    <string name="pestana_ingresadas">Ingresadas</string>
     <string name="salon_cargando">Cargando mesas…</string>
-    <string name="salon_mesa">Mesa %1$d</string>
-    <string name="salon_vacio">No hay mesas ocupadas.</string>
-    <string name="salon_error">No se pudieron cargar las mesas.</string>
+    <string name="salon_error_titulo">No se pudieron cargar las mesas</string>
+    <string name="salon_error_linea">La app vuelve a consultar sola en unos segundos.</string>
+    <string name="salon_vacio_titulo">No hay mesas ocupadas</string>
+    <string name="salon_vacio_linea">Cuando un comensal ocupe una mesa, aparece acá.</string>
+    <string name="salon_pendientes_vacia_titulo">No hay pedidos pendientes</string>
+    <string name="salon_pendientes_vacia_linea">Los pedidos que confirmen los comensales aparecen acá.</string>
+    <string name="salon_ingresadas_vacia_titulo">No hay pedidos en cocina</string>
+    <string name="salon_ingresadas_vacia_linea">Los pedidos que mandes a cocina aparecen acá.</string>
+    <string name="tarjeta_mesa">Mesa %1$d</string>
+    <string name="tarjeta_pedidos">Pedidos</string>
+    <string name="tarjeta_sin_pedidos">Sin pedidos</string>
+    <string name="tarjeta_otros">Otros</string>
+    <string name="tarjeta_producto_sin_nombre">Producto sin nombre</string>
+    <string name="tarjeta_fila_pedido">%1$d × %2$s</string>
     <string name="boton_volver_a_cargar">Volver a cargar</string>
 
     <!-- Componentes genéricos (S-008) -->

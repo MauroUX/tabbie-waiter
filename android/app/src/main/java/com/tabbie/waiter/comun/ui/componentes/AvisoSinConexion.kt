@@ -30,8 +30,9 @@ fun AvisoSinConexion(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(Medidas.altoControl)
             .background(Colores.superficieInversa)
-            .padding(horizontal = Medidas.espacio4)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            // La semántica va antes del relleno: así el nodo ocupa todo el ancho del aviso.
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = Medidas.espacio4),
         horizontalArrangement = Arrangement.spacedBy(Medidas.espacio3),
         verticalAlignment = Alignment.CenterVertically
     ) {

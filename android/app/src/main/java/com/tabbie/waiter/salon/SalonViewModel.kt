@@ -1,17 +1,25 @@
 package com.tabbie.waiter.salon
 
 import androidx.lifecycle.ViewModel
-import com.tabbie.waiter.comun.red.Conexion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 @HiltViewModel
 class SalonViewModel @Inject constructor(private val repositorio: RepositorioDeSalon) :
     ViewModel() {
     val estado: StateFlow<EstadoSalon> get() = repositorio.estado
 
-    val conexion: StateFlow<Conexion> get() = repositorio.conexion
+    private val pestanaElegida = MutableStateFlow(Pestana.PENDIENTES)
+
+    /** La pestaña de "Órdenes", en memoria: abre en "Pendientes" (DP-142). */
+    val pestana: StateFlow<Pestana> = pestanaElegida.asStateFlow()
+
+    fun elegirPestana(pestana: Pestana) {
+        pestanaElegida.value = pestana
+    }
 
     fun volverACargar() = repositorio.volverACargar()
 }

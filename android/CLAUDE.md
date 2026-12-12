@@ -55,7 +55,7 @@ Cada pantalla tiene, además del estado con datos, estos cuatro:
 | Carga | Que los datos están llegando, mientras no llegó la primera respuesta. |
 | Error | Qué falló, en palabras del mozo, sin códigos ni cuerpos de respuesta, y cómo sigue. |
 | Vacío | Un mensaje propio. Un salón sin mesas ocupadas es normal, no un error. |
-| Sin conexión | El aviso del Monitor de conexión (`AvisoSinConexion`): aparece entre los 5 y los 7 s sin respuesta del sondeo, arriba y sobre cualquier otro estado, y se quita solo, en 5 s, cuando vuelve la comunicación (RNF-4, 0006, DP-115). La pantalla no tiene su propio manejo de los cortes. |
+| Sin conexión | El aviso del Monitor de conexión (`AvisoSinConexion`): aparece entre los 5 y los 7 s sin respuesta del sondeo, arriba y sobre cualquier otro estado, y se quita solo, en 5 s, cuando vuelve la comunicación (RNF-4, 0006, DP-115). Lo dibuja la navegación principal, a la derecha de la barra lateral, sobre cualquier pantalla de la operación: la pantalla no tiene su propio manejo de los cortes. |
 
 - Sin datos y sin comunicación, la pantalla sigue en carga, con el aviso arriba; con datos, se conservan. "Volver a cargar" es solo del error (DP-121).
 - El estado es un tipo sellado expuesto como `StateFlow`. El que cambia por un evento o por la consulta periódica vive en su repositorio, y el ViewModel solo lo lee (DP-109).
@@ -71,6 +71,7 @@ Cada pantalla tiene, además del estado con datos, estos cuatro:
 | Pantallas | `app/src/test/` | Compose UI test sobre Robolectric, así la CI las corre sin emulador |
 | Cómo se ve cada estado | `app/src/debug/` (el `@Preview`) y `app/src/test/capturas/` (la referencia) | Roborazzi sobre Robolectric, sin tolerancia: cualquier píxel distinto falla (DP-106) |
 | Contra la réplica | `app/src/androidTest/` | En el emulador, con la réplica levantada (WS-c1, WS-c2, WS-c3) |
+| "Órdenes" con la máquina al lado | `app/src/androidTest/`, paquete `ordenes` | `OrdenesDispositivoTest` (HU-02.h1, h6, h7 y h8), en el emulador: la máquina mueve el simulador y corta la réplica mientras la prueba mira la pantalla (DP-145, DP-149) |
 | El flujo principal, de punta a punta | `app/src/androidTest/`, paquete `e2e` | `FlujoPrincipalE2ETest`, en el emulador. Está congelado: no se cambia sin el OK del humano (DP-107) |
 
 - **Cada borde, un caso a cada lado.** Por ejemplo, con `yellowTicketSeconds` en 300, el cronómetro se prueba en 299 s y en 300 s.
@@ -114,13 +115,14 @@ Desde `android/`, en Bash (`./gradlew`) o en PowerShell (`.\gradlew.bat`). No in
 | Probar el cruce de los registros de la medición, sin emulador | `bash scripts/cruzar-eventos-prueba.sh` |
 | Una sola clase en el dispositivo | `bash scripts/pruebas-en-dispositivo.sh local com.tabbie.waiter.WsC1DispositivoTest` |
 | El E2E del flujo principal, desde cero (**hace `down -v`** y recrea la base con `local.env`) | `bash scripts/e2e.sh` |
+| Las pruebas de "Órdenes" en el dispositivo, un método por vez con sus datos (**hace `down -v`** y recrea la base con `local.env`); la evidencia queda en `docs/evidencias/tk-09/` | `bash scripts/ordenes-en-dispositivo.sh` |
 | Compilar `androidTest/` sin correrlo (la CI) | `./gradlew assembleLocalDebugAndroidTest` |
 | Leer el registro de diagnóstico | `adb logcat -d -v raw -s TabbieDiag:I` |
 | La captura (solo en Bash) | `adb exec-out screencap -p > <archivo>.png` |
 
 - **Los tests en el dispositivo no se corren con `connected…AndroidTest`** (DP-101): Gradle guarda los argumentos de instrumentación en su historial (`android/.gradle/`), y la contraseña quedaría en texto claro. El script instala con Gradle y pasa la cuenta a `am instrument`.
 - **Una corrida en el dispositivo está en verde** solo si terminó, ninguna prueba falló y al menos una pasó. Las que saltea `assumeTrue` no cuentan: el script las lista con su motivo, y si se saltean todas, falla. Por eso las de una sola variante se corren pidiendo su clase.
-- **El E2E** no entra en "todas las pruebas": necesita sus datos, y `e2e.sh` los prepara. La captura del final queda en `app/build/e2e/`. Después, para las demás pruebas, hay que recrear la base.
+- **El E2E y las pruebas de "Órdenes"** no entran en "todas las pruebas": necesitan sus datos, y `e2e.sh` y `ordenes-en-dispositivo.sh` los preparan. La captura del final queda en `app/build/e2e/`. Después, para las demás pruebas, hay que recrear la base.
 - **La cuenta de prueba** sale de `CONTRASENA_MOZO1_R1` (obligatoria) y `EMAIL_MOZO1_R1` (opcional; por defecto, `waiterapp.mozo1.r1@example.com`) (DP-93). La carga el humano. Si es una variable de usuario de Windows que la terminal no ve, el script la toma de las variables de usuario sin mostrarla.
 - **En una tablet física,** la variante local se compila con `-PurlBase=http://localhost:<puerto>/` y se usa con `adb reverse tcp:<puerto> tcp:<puerto>`: `10.0.2.2` es la máquina de desarrollo solo en el emulador (DP-98).
 - **`google-services.json`** va en `app/` y no se versiona (DP-89). Sin él, la app compila y el inicio de sesión falla con `motivo=sin-configuracion-de-firebase`.

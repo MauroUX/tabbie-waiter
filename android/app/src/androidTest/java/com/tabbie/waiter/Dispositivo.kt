@@ -6,10 +6,15 @@
 // Firebase (decisión del humano, opción a).
 // Change tk-05-eventos-y-consulta-periodica (TK-05): se le suma saber si existe un archivo del
 // dispositivo, con el que la máquina avisa que terminó una medición (DP-113).
+// Change tk-09-ordenes (TK-09): se le suman crear y borrar un archivo del dispositivo, con los que la
+// prueba le avisa a la máquina (DP-149), y correr un comando en el shell de la instrumentación y leer
+// su salida, también con algo en su entrada estándar (el modo avión y el sondeo con nc, DP-145).
 package com.tabbie.waiter
 
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import androidx.annotation.RequiresApi
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -46,6 +51,38 @@ object Dispositivo {
      * puede leer /data/local/tmp. Si no existe, `ls` no escribe nada en la salida estándar.
      */
     fun existeArchivo(ruta: String): Boolean = shell("ls $ruta").trim() == ruta
+
+    /** Crea el archivo [ruta] del dispositivo, vacío, desde el shell de la instrumentación. */
+    fun crearArchivo(ruta: String) {
+        shell("touch $ruta")
+    }
+
+    /** Borra el archivo [ruta] del dispositivo, si existe. */
+    fun borrarArchivo(ruta: String) {
+        shell("rm -f $ruta")
+    }
+
+    /**
+     * Corre [comando] en el shell de la instrumentación y devuelve su salida estándar, cuando el
+     * comando termina. No pasa por un intérprete: sin tuberías, redirecciones ni comillas.
+     */
+    fun correrEnShell(comando: String): String = shell(comando)
+
+    /**
+     * Corre [comando] con [entrada] en su entrada estándar, que después se cierra, y devuelve su
+     * salida estándar cuando termina. Necesita la API 31 (executeShellCommandRw).
+     */
+    @RequiresApi(Build.VERSION_CODES.S)
+    fun correrEnShellConEntrada(comando: String, entrada: String): String {
+        val (salida, entradaEstandar) = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommandRw(comando)
+        ParcelFileDescriptor.AutoCloseOutputStream(entradaEstandar).use {
+            it.write(entrada.toByteArray(Charsets.UTF_8))
+        }
+        return ParcelFileDescriptor.AutoCloseInputStream(salida).bufferedReader().use {
+            it.readText()
+        }
+    }
 
     /** Las líneas del registro de diagnóstico, sin los separadores de Logcat. */
     fun lineasDelRegistro(): List<String> = shell("logcat -d -v raw -s $ETIQUETA_DEL_REGISTRO:I")
