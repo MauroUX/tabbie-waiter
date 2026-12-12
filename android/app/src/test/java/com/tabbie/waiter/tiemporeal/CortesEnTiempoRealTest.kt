@@ -8,7 +8,11 @@
 //   consulta de mesas fallida desde el corte, y la conexión de eventos, si se cerró, se reabrió;
 //   5 por forma.
 // - WS-c7: después de un corte de 20 s con el aviso a la vista, la recuperación entera se anota en
-//   5 s o menos desde que se restableció, y desde el corte solo llegan GET; 5 por forma.
+//   5 s o menos desde que se restableció, y desde el corte solo llegan GET; 5 por forma. Con no
+//   responde, el corte dura al menos 20 s: pasados los 20 s se espera la próxima T05 retenida y se
+//   restablece a los 50, 1000, 2000, 3000 o 3950 ms de esa petición (DP-118), así una de las cinco
+//   cae justo después de una T05 que queda colgada hasta su tope, el peor caso. La tabla de WS-c7
+//   suma la fase medida desde la última T05 retenida ("—" sin red).
 // - WS-c9: MockWebServer cerrado 60 s y vuelto a levantar en el mismo puerto: el aviso mientras está
 //   cerrado, la recuperación en 5 s o menos, y después un pedido emitido por la conexión reabierta,
 //   anotado con origen evento en 2 s o menos; 3 repeticiones.
@@ -34,6 +38,9 @@ import org.junit.Test
 
 class CortesEnTiempoRealTest {
     private val cincoDesfases = listOf(0L, 200L, 400L, 600L, 800L)
+
+    /** WS-c7 con no responde: a cuántos ms de la última T05 retenida vuelve la comunicación. */
+    private val cincoFases = listOf(50L, 1_000L, 2_000L, 3_000L, 3_950L)
     private val ambasFormas = listOf(Forma.SIN_RED, Forma.NO_RESPONDE)
 
     private val pedidoPorEvento = " pedido confirmado origen=evento pedido=601 mesa=1 sesion=11"
@@ -54,7 +61,8 @@ class CortesEnTiempoRealTest {
         titulo: String,
         formas: List<Forma>,
         desfases: List<Long>,
-        medir: suspend (AppContraMockWebServer, Int, Long) -> Repeticion
+        medir: suspend (AppContraMockWebServer, Int, Long) -> Repeticion,
+        conFase: Boolean = false
     ) {
         val filas = runBlocking {
             formas.flatMap { forma ->
@@ -63,7 +71,7 @@ class CortesEnTiempoRealTest {
                 async(Dispatchers.IO) { repetir(criterio, forma, numero, desfase, medir) }
             }.awaitAll()
         }
-        Evidencias.guardarTabla(criterio, titulo, filas)
+        Evidencias.guardarTabla(criterio, titulo, filas, conFase)
         val noCumplen = filas.filterNot { it.cumple }
         assertTrue(
             "$criterio: no cumplen ${noCumplen.size} de ${filas.size}: " +
@@ -216,9 +224,18 @@ class CortesEnTiempoRealTest {
     ): Repeticion {
         val corte = app.arrancarYCortar(desfase)
         app.esperarHastaLos(20_000, desde = corte.hora)
+        // No responde: pasados los 20 s, la vuelta cae a [fasePedida] ms de la próxima T05 retenida.
+        val fasePedida = if (app.forma == Forma.NO_RESPONDE) cincoFases[numero - 1] else null
+        if (fasePedida != null) {
+            val retenida = app.proximaT05Retenida()
+            app.esperarHastaLos(fasePedida, desde = retenida)
+        }
         val avisoAntes = app.lineasDesde(corte.desdeLinea).any { it.contains(AVISO_MOSTRADO) }
         val desdeLaVuelta = app.lineas.size
         val restablecida = app.restablecer()
+        // La fase medida, desde la última T05 retenida antes de restablecer.
+        val fase = fasePedida?.let { app.ultimaT05RetenidaHasta(restablecida) }
+            ?.let { ms(it, restablecida) }
 
         val (ultima, faltan) = app.esperarLaRecuperacion(desdeLaVuelta)
         val demora = ultima?.let { ms(restablecida, it) }
@@ -235,7 +252,9 @@ class CortesEnTiempoRealTest {
             demora,
             cumple,
             "aviso antes de restablecer: ${if (avisoAntes) "sí" else "no"}; restablecida a las " +
-                "$restablecida; faltan: ${faltan.ifEmpty { listOf("nada") }}; no GET: $noGet"
+                "$restablecida; fase pedida: ${fasePedida ?: "—"} ms; " +
+                "faltan: ${faltan.ifEmpty { listOf("nada") }}; no GET: $noGet",
+            fase
         )
     }
 
@@ -303,7 +322,8 @@ class CortesEnTiempoRealTest {
             "Después de un corte de 20 s, la recuperación en 5 s o menos",
             ambasFormas,
             cincoDesfases,
-            ::recuperacionTrasVeinte
+            ::recuperacionTrasVeinte,
+            conFase = true
         )
 
     @Test

@@ -4,12 +4,13 @@
 // - Sin red: cortarSinRed() suelta los streams y cierra el servidor, que rechaza las conexiones
 //   nuevas y cierra las abiertas; levantarDeNuevo() levanta otro en el mismo puerto, con esta misma
 //   réplica.
+// - No responde: con cortado en true, el servidor lee cada petición y no la contesta nunca
+//   (SocketEffect.Stall), y el stream abierto deja de mandar. Lo retenido no se contesta ni al volver.
+//   alRetenerMesas corre cada vez que retiene una T05, así una prueba anota la hora de esa petición.
 // El primer servidor sale de levantar(), que elige un puerto libre y lo levanta con
 // levantarDeNuevo(), nunca de start() sin puerto: MockWebServer pone SO_REUSEADDR (reuseAddress)
 // solo cuando el puerto es explícito, y en Linux los sockets del primer servidor que quedan en
 // TIME_WAIT hacen fallar con BindException el bind del nuevo en el mismo puerto. En Windows no pasa.
-// - No responde: con cortado en true, el servidor lee cada petición y no la contesta nunca
-//   (SocketEffect.Stall), y el stream abierto deja de mandar. Lo retenido no se contesta ni al volver.
 // Cada apertura de /sse/waiters recibe su propio StreamAbierto, así una conexión vieja que el
 // servidor todavía no soltó no se queda con los eventos de la nueva. La usan
 // RecuperacionDePuntaAPuntaTest y las repeticiones en tiempo real (paquete tiemporeal).
@@ -23,7 +24,11 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 
-class ReplicaConCortes(private val alResponderMesas: () -> Unit = {}) : Dispatcher() {
+class ReplicaConCortes(
+    private val alResponderMesas: () -> Unit = {},
+    /** Corre apenas el servidor recibe una T05 que no va a contestar, con cortado en true. */
+    private val alRetenerMesas: () -> Unit = {}
+) : Dispatcher() {
     /** Las respuestas de T01, T05, T06 y T07; cada una se puede cambiar durante la prueba. */
     val replica = ReplicaDePrueba()
 
@@ -43,7 +48,10 @@ class ReplicaConCortes(private val alResponderMesas: () -> Unit = {}) : Dispatch
     override fun dispatch(request: RecordedRequest): MockResponse {
         val ruta = request.url.encodedPath
         peticiones.add("${request.method} $ruta")
-        if (cortado) return MockResponse.Builder().onResponseStart(SocketEffect.Stall).build()
+        if (cortado) {
+            if (ruta == RUTA_MESAS) alRetenerMesas()
+            return MockResponse.Builder().onResponseStart(SocketEffect.Stall).build()
+        }
         if (ruta == ReplicaDePrueba.RUTA_EVENTOS) {
             val nuevo = StreamAbierto()
             streams.add(nuevo)

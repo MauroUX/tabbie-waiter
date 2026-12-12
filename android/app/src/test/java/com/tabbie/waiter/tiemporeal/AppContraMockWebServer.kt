@@ -2,7 +2,7 @@
 // WS-c7 y WS-c9 (DP-122, design D8). No corre en la CI: Gradle excluye el paquete tiemporeal salvo
 // con -PtiempoReal.
 // Cada repetición tiene su MockWebServer, que hace de réplica con dos mesas y anota la hora de cada
-// respuesta de T05; su cliente HTTP; su sesión; y la app real (la sincronización, el Monitor con su
+// respuesta de T05 y de cada T05 que retiene sin contestar; su cliente HTTP; su sesión; y la app real (la sincronización, el Monitor con su
 // umbral real, el Salón, Cobros y Eventos) en su propio hilo, con el registro de diagnóstico con la
 // hora real en una lista. Es la medición: acá, y solo acá, la hora sale del reloj del sistema.
 package com.tabbie.waiter.tiemporeal
@@ -69,7 +69,13 @@ class AppContraMockWebServer(val forma: Forma) {
     val lineas: MutableList<String> = CopyOnWriteArrayList()
     private val registro = RegistroEnLogcat(reloj) { lineas.add(it) }
     private val respuestasDeT05 = Channel<Instant>(Channel.CONFLATED)
-    val cortes = ReplicaConCortes(alResponderMesas = { respuestasDeT05.trySend(reloj.instant()) })
+
+    /** La hora de cada T05 que el servidor retuvo sin contestar, con no responde, en orden. */
+    private val t05Retenidas: MutableList<Instant> = CopyOnWriteArrayList()
+    val cortes = ReplicaConCortes(
+        alResponderMesas = { respuestasDeT05.trySend(reloj.instant()) },
+        alRetenerMesas = { t05Retenidas.add(reloj.instant()) }
+    )
 
     @Volatile
     private var servidor: MockWebServer
@@ -133,6 +139,17 @@ class AppContraMockWebServer(val forma: Forma) {
         return respuestasDeT05.receive()
     }
 
+    /** Espera la próxima T05 que el servidor retiene, sin contar las de antes, y devuelve su hora. */
+    suspend fun proximaT05Retenida(): Instant {
+        val antes = t05Retenidas.size
+        esperarHasta("el servidor retiene otra T05") { t05Retenidas.size > antes }
+        return t05Retenidas[antes]
+    }
+
+    /** La hora de la última T05 retenida no después de [hora], o null si no hubo ninguna. */
+    fun ultimaT05RetenidaHasta(hora: Instant): Instant? =
+        t05Retenidas.toList().lastOrNull { !it.isAfter(hora) }
+
     /** Corta la comunicación y devuelve la hora del corte. Bloquea: va fuera del hilo de la app. */
     fun cortar(): Instant {
         val hora = reloj.instant()
@@ -192,19 +209,27 @@ object Evidencias {
             .writeText(lineas.joinToString(separator = "\n", postfix = "\n"))
     }
 
-    fun guardarTabla(criterio: String, titulo: String, filas: List<Repeticion>) {
+    /** Con [conFase], suma la columna de la fase de la vuelta respecto de la última T05 retenida. */
+    fun guardarTabla(
+        criterio: String,
+        titulo: String,
+        filas: List<Repeticion>,
+        conFase: Boolean = false
+    ) {
         carpeta.mkdirs()
         val texto = buildString {
             appendLine("# $criterio · $titulo")
             appendLine()
             appendLine(
-                "| Repetición | Forma | Desfase del corte (ms) | Hora del corte | Hora medida | " +
-                    "Demora (ms) | Cumple | Detalle |"
+                "| Repetición | Forma | Desfase del corte (ms) | " +
+                    (if (conFase) "Fase de la vuelta (ms) | " else "") +
+                    "Hora del corte | Hora medida | Demora (ms) | Cumple | Detalle |"
             )
-            appendLine("|---|---|---|---|---|---|---|---|")
+            appendLine("|---".repeat(if (conFase) 9 else 8) + "|")
             filas.forEach { fila ->
                 appendLine(
                     "| ${fila.numero} | ${fila.forma.texto} | ${fila.desfase ?: "—"} | " +
+                        (if (conFase) "${fila.fase ?: "—"} | " else "") +
                         "${fila.horaDelCorte ?: "—"} | ${fila.horaMedida ?: "—"} | " +
                         "${fila.demora ?: "—"} | ${if (fila.cumple) "sí" else "no"} | ${fila.detalle} |"
                 )
@@ -216,7 +241,10 @@ object Evidencias {
     }
 }
 
-/** Una fila de la tabla: lo que midió una repetición. */
+/**
+ * Una fila de la tabla: lo que midió una repetición. [fase] es cuántos ms después de la última T05
+ * retenida se restableció la comunicación (WS-c7 con no responde); en las demás, null.
+ */
 data class Repeticion(
     val forma: Forma,
     val numero: Int,
@@ -225,5 +253,6 @@ data class Repeticion(
     val horaMedida: Instant?,
     val demora: Long?,
     val cumple: Boolean,
-    val detalle: String
+    val detalle: String,
+    val fase: Long? = null
 )

@@ -1,10 +1,10 @@
-2026-12-11T22:19:40.146483Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-11-20T06:00:00Z
-2026-12-11T22:19:40.157316200Z solicitudes actualizadas origen=consulta cantidad=0
-2026-12-11T22:19:40.210280400Z mesas actualizadas origen=consulta cantidad=2 sesiones=[11,12]
-2026-12-11T22:19:40.210280400Z pedido confirmado origen=consulta pedido=501 mesa=1 sesion=11
-2026-12-11T22:19:40.210280400Z pedido confirmado origen=consulta pedido=502 mesa=2 sesion=12
-2026-12-11T22:19:40.221184200Z cobros actualizados origen=consulta sesion=11 cantidad=0
-2026-12-11T22:19:40.224076500Z cobros actualizados origen=consulta sesion=12 cantidad=0
-2026-12-11T22:19:46.009983300Z consulta de mesas fallida origen=consulta motivo=sin-conexion
-2026-12-11T22:19:47.510443800Z aviso de sin conexion mostrado origen=monitor
-2026-12-11T22:19:47.510443800Z conexion de eventos cerrada origen=eventos motivo=corte-detectado
+2026-12-12T03:09:29.564700200Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-12T03:09:29.571724500Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-11-20T06:00:00Z
+2026-12-12T03:09:29.611700500Z mesas actualizadas origen=consulta cantidad=2 sesiones=[11,12]
+2026-12-12T03:09:29.611700500Z pedido confirmado origen=consulta pedido=501 mesa=1 sesion=11
+2026-12-12T03:09:29.611700500Z pedido confirmado origen=consulta pedido=502 mesa=2 sesion=12
+2026-12-12T03:09:29.619790700Z cobros actualizados origen=consulta sesion=11 cantidad=0
+2026-12-12T03:09:29.620796400Z cobros actualizados origen=consulta sesion=12 cantidad=0
+2026-12-12T03:09:35.276539700Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-12T03:09:36.774176100Z aviso de sin conexion mostrado origen=monitor
+2026-12-12T03:09:36.775681900Z conexion de eventos cerrada origen=eventos motivo=corte-detectado

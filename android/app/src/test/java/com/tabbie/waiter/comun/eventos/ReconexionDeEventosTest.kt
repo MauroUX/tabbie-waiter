@@ -9,9 +9,11 @@
 // antes, que queda abierta. WS-c5, el aviso del Monitor, que cierra la conexión abierta con
 // corte-detectado, y con el que no se abre; y el aviso que sale durante la espera, que no la reabre
 // hasta la vuelta. WS-c7, la vuelta que quita el aviso, que la reabre en el momento. WS-c6, una
-// vuelta durante la espera, que la reabre sin esperar a que termine. Y la colección cancelada, que
-// la cierra con sesion-terminada y no la reabre.
-// Las esperas reales son cortas (de 100 a 900 ms) y solo para comprobar que algo no pasó en ese rato.
+// vuelta durante la espera, que la reabre sin esperar a que termine, y una vuelta con una apertura
+// colgada, que la cierra con sin-respuesta y la reabre en el momento, antes del tope (DP-119). Y la
+// colección cancelada, que la cierra con sesion-terminada y no la reabre.
+// Las esperas reales son cortas (de 100 a 900 ms) y solo para comprobar que algo no pasó en ese rato,
+// salvo el plazo de 2 s de la apertura colgada, que tiene que reabrirse antes del tope de 4 s.
 package com.tabbie.waiter.comun.eventos
 
 import com.tabbie.waiter.DatosDePrueba
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.SocketEffect
@@ -406,6 +409,45 @@ class ReconexionDeEventosTest {
         assertEquals(listOf(500.milliseconds), esperas)
         assertEquals(Conexion.CON_CONEXION, monitor.estado.value)
         assertFalse("Se anotó un aviso que nunca se mostró", anoto(quitado))
+    }
+
+    @Test
+    fun `WS-c6 · una vuelta con una apertura colgada la reabre en el momento`() = conPlazo {
+        servidor.enqueue(streamQueSeCierra())
+        // La reapertura tras 500 ms queda colgada: el servidor lee la petición y no contesta.
+        servidor.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())
+        servidor.enqueue(nuevoStream().comoRespuesta())
+        val monitor = monitor()
+        coleccionDe(eventos(monitor, topeDeApertura = 4.seconds))
+        esperarHasta("la apertura colgada llega al servidor") { servidor.requestCount == 2 }
+        // Un margen para que la apertura quede esperando la respuesta antes de la vuelta.
+        delay(100)
+
+        // Un sondeo sin respuesta y otro con respuesta: la vuelta, sin aviso.
+        monitor.sinRespuesta()
+        monitor.huboRespuesta()
+
+        // El borde: se reabre bastante antes del tope de 4 s de la colgada. Si esperara el tope y
+        // después la espera, la reapertura saldría pasados los 4 s.
+        val reabierta = withTimeoutOrNull(2.seconds) {
+            while (!anoto(abierta("reconexion"))) delay(10)
+            true
+        } ?: false
+        assertTrue("No la reabrió en el momento, antes del tope de la colgada", reabierta)
+        esperarHasta("la colgada se cierra") { cliente.dispatcher.runningCallsCount() == 1 }
+        assertEquals(
+            listOf(
+                abierta("sesion"),
+                cerrada("cerrada-por-el-servidor"),
+                enEspera(500),
+                cerrada("sin-respuesta"),
+                abierta("reconexion")
+            ),
+            lineasDeLaConexion()
+        )
+        assertEquals(listOf(500.milliseconds), esperas)
+        assertEquals(3, servidor.requestCount)
+        assertEquals(Conexion.CON_CONEXION, monitor.estado.value)
     }
 
     @Test

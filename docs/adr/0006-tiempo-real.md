@@ -25,13 +25,13 @@
 
 - Como el stream no tiene heartbeat, la consulta periódica también detecta los cortes.
 - Además corre un sondeo liviano cada 5 s o menos, con una de las consultas que ya existen. No se agregan endpoints (0002).
-- El aviso de RNF-4 se muestra cuando falla una consulta o cuando pasan 5 s sin respuesta.
+- El aviso de RNF-4 se muestra cuando falla una consulta o cuando pasan 5 s sin respuesta. *Ajustado en TK-06: el aviso sale a los 6,5 s sin respuesta del sondeo, que corre cada 1 s; una consulta que falla no lo muestra por sí sola (DP-115 a DP-117).*
 - Ante un error, la conexión de eventos se reabre con espera creciente, siempre con un JWT vigente (0004).
 - Al reconectar, la app actualiza mesas, solicitudes y cobros (RNF-4).
 
 ## Estado
 
-Aceptado; en parte reemplazado por [0008](0008-jwt-del-stream-en-el-encabezado.md).
+Aceptado; en parte reemplazado por [0008](0008-jwt-del-stream-en-el-encabezado.md). El aviso de RNF-4 y el sondeo, ajustados por DP-115 a DP-117 (TK-06).
 
 ## Consecuencias
 

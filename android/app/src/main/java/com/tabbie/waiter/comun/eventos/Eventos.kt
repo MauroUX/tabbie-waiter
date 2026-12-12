@@ -6,6 +6,7 @@ import com.tabbie.waiter.comun.diagnostico.RegistroDiagnostico
 import com.tabbie.waiter.comun.red.ClienteHttp
 import com.tabbie.waiter.comun.red.Conexion
 import com.tabbie.waiter.comun.red.MonitorDeConexion
+import com.tabbie.waiter.comun.red.Vuelta
 import com.tabbie.waiter.sesion.SesionActiva
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -117,9 +118,9 @@ class Eventos(
      */
     fun mantenerAbierta(sesion: SesionActiva): Flow<EventoDeTabbie> = channelFlow {
         // Las vueltas se juntan desde el principio, para no perder una que llegue entre dos pasos.
-        val vueltas = Channel<Unit>(Channel.CONFLATED)
+        val vueltas = Channel<Vuelta>(Channel.CONFLATED)
         val juntaVueltas = launch(start = CoroutineStart.UNDISPATCHED) {
-            monitor.vueltas.collect { vueltas.trySend(Unit) }
+            monitor.vueltas.collect { vueltas.trySend(it) }
         }
         var intentos = 0
         var espera = ESPERA_INICIAL
@@ -128,13 +129,23 @@ class Eventos(
             val origen = if (intentos == 0) ORIGEN_SESION else ORIGEN_RECONEXION
             intentos++
             var cortada = false
+            var colgada = false
+            val abierta = AtomicBoolean(false)
+            vueltas.tryReceive() // una vuelta de antes no corta esta apertura
             var cierre = Cierre(abrio = false, codigo = null)
             val lectura = launch {
                 abrir(
                     sesion,
                     origen,
-                    motivoSiLaCancelan = { if (cortada) MOTIVO_CORTE else MOTIVO_SESION },
-                    alCerrar = { cierre = it }
+                    motivoSiLaCancelan = {
+                        when {
+                            cortada -> MOTIVO_CORTE
+                            colgada -> MOTIVO_SIN_RESPUESTA
+                            else -> MOTIVO_SESION
+                        }
+                    },
+                    alCerrar = { cierre = it },
+                    alAbrir = { abierta.set(true) }
                 ).collect { send(it) }
             }
             val vigilancia = launch {
@@ -142,9 +153,23 @@ class Eventos(
                 cortada = true
                 lectura.cancel()
             }
+            // Una vuelta con la apertura sin respuesta la corta: se reabre en el momento (DP-119).
+            val vigilanciaDeVueltas = launch {
+                while (true) {
+                    val vuelta = vueltas.receive()
+                    // La que quita el aviso es la que motivó esta apertura: no la corta.
+                    if (!abierta.get() && !vuelta.quitaElAviso) {
+                        colgada = true
+                        lectura.cancel()
+                        break
+                    }
+                }
+            }
             lectura.join()
             vigilancia.cancel()
+            vigilanciaDeVueltas.cancel()
 
+            if (colgada && !cortada) continue
             // Cortada por el aviso: vuelve con la comunicación, sin espera.
             if (cortada) continue
             if (cierre.codigo == NO_AUTORIZADO) {
@@ -184,7 +209,8 @@ class Eventos(
         sesion: SesionActiva,
         origen: String,
         motivoSiLaCancelan: () -> String,
-        alCerrar: (Cierre) -> Unit
+        alCerrar: (Cierre) -> Unit,
+        alAbrir: () -> Unit = {}
     ): Flow<EventoDeTabbie> = callbackFlow {
         val url = urlBase.toHttpUrl().newBuilder().addPathSegments(RUTA).build()
         val peticion = Request.Builder().url(url).build()
@@ -202,6 +228,7 @@ class Eventos(
         val oyente = object : EventSourceListener() {
             override fun onOpen(eventSource: EventSource, response: Response) {
                 abierta.set(true)
+                alAbrir()
                 registro.anotar(
                     "conexion de eventos abierta",
                     origen,
@@ -263,6 +290,7 @@ class Eventos(
         const val ORIGEN_RECONEXION = "reconexion"
         const val MOTIVO_SESION = "sesion-terminada"
         const val MOTIVO_CORTE = "corte-detectado"
+        const val MOTIVO_SIN_RESPUESTA = "sin-respuesta"
         const val NO_AUTORIZADO = 401
         val CORRECTAS = 200..299
         val ESPERA_INICIAL = 500.milliseconds
