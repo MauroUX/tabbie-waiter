@@ -27,7 +27,7 @@ Que el mozo mande a cocina, con un toque en la tarjeta de la mesa en "Pendientes
 - **La acción**, con las reglas comunes de Acciones (0007), que este ticket deja escritas para las acciones que vienen después ([TK-15](TK-15-confirmar-o-eliminar-solicitud.md) y [TK-16](TK-16-cerrar-mesa.md)):
   - **revisión previa:** actualiza la mesa (T05) antes de actuar. Si ya no tiene pedidos `confirmed`, avisa y no actúa;
   - **bloqueo:** mientras la acción está en curso, el botón de esa mesa no está disponible (HU-04.h5);
-  - **sin reintentos:** usa el cliente de las acciones de [TK-07](TK-07-cliente-de-acciones.md);
+  - **sin reintentos:** usa el cliente de las acciones de [TK-07](TK-07-cliente-de-acciones.md) (`ClienteDeAcciones.ejecutar`, con un `enviar` por pedido dentro de la misma acción, DP-151). El cliente ya hace la actualización posterior, una vez al final, y avisa con `alActualizar` cuándo pasar a "Actualizando…";
   - **actualización posterior:** al terminar, actualiza mesas y solicitudes (T05 y T06). Si la acción falla o no responde, las actualiza antes de dejar intentarla de nuevo.
 - **Qué pedidos manda** (HU-04.h4): los que el mozo veía al tocar el botón y que, en la revisión previa, siguen `confirmed` (DP-31).
 - **Una petición por pedido** (C5): un `PUT /orders/:id/send-to-kitchen` sin body por cada uno de esos pedidos. Van en serie y siguen aunque una falle; al final, la app actualiza la mesa y avisa cuáles no salieron, sin reintentos (RNF-6, DP-32).

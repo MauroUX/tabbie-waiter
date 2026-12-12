@@ -1,5 +1,6 @@
 package com.tabbie.waiter.comun.red
 
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -8,6 +9,7 @@ import okhttp3.ConnectionPool
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.Response
 import retrofit2.Invocation
 import retrofit2.Retrofit
@@ -42,6 +44,8 @@ object ClienteHttp {
         .writeTimeout(ESPERA_ACCION.inWholeMilliseconds, TimeUnit.MILLISECONDS)
         .addInterceptor(EsperaPorLlamada)
         .addInterceptor(Autorizacion(proveedorDeJwt))
+        .addInterceptor(MarcaDeEnvio)
+        .addNetworkInterceptor(GuardiaDeEnvio)
         .build()
 
     /**
@@ -94,6 +98,41 @@ private class Autorizacion(private val proveedor: ProveedorDeJwt) : Interceptor 
         return chain.proceed(peticion.newBuilder().header("Authorization", "Bearer $jwt").build())
     }
 }
+
+/** Cuenta los envíos de una llamada y guarda el código de la primera respuesta. */
+private class EnviosDeLlamada {
+    var intentos = 0
+    var codigo = 0
+}
+
+private fun Request.esDeAccion(): Boolean = method != "GET" && method != "HEAD"
+
+/** Le pone a cada petición que no es GET ni HEAD la marca que cuenta sus envíos (DP-150). */
+private object MarcaDeEnvio : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val peticion = chain.request()
+        if (!peticion.esDeAccion()) return chain.proceed(peticion)
+        return chain.proceed(
+            peticion.newBuilder().tag(EnviosDeLlamada::class.java, EnviosDeLlamada()).build()
+        )
+    }
+}
+
+/** Deja salir un solo envío a la red por llamada marcada: el segundo lo bloquea (DP-150). */
+private object GuardiaDeEnvio : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val marca = chain.request().tag(EnviosDeLlamada::class.java)
+            ?: return chain.proceed(chain.request())
+        if (marca.intentos > 0) throw SegundoEnvioBloqueado(marca.codigo)
+        marca.intentos++
+        val respuesta = chain.proceed(chain.request())
+        marca.codigo = respuesta.code
+        return respuesta
+    }
+}
+
+/** OkHttp intentó un segundo envío de una acción, y la guardia no lo dejó salir (DP-150). */
+class SegundoEnvioBloqueado(val codigo: Int) : IOException("segundo envío bloqueado")
 
 /** Da el JWT vigente para el encabezado Authorization, o null si no hay sesión. */
 fun interface ProveedorDeJwt {

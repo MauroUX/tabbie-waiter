@@ -1,0 +1,24 @@
+2026-12-12T18:15:16.929702300Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-11-20T06:00:00Z
+2026-12-12T18:15:16.951937800Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-12T18:15:17.014457400Z mesas actualizadas origen=consulta cantidad=2 sesiones=[11,12]
+2026-12-12T18:15:17.014457400Z pedido confirmado origen=consulta pedido=501 mesa=1 sesion=11
+2026-12-12T18:15:17.014457400Z pedido confirmado origen=consulta pedido=502 mesa=2 sesion=12
+2026-12-12T18:15:17.026863400Z cobros actualizados origen=consulta sesion=11 cantidad=0
+2026-12-12T18:15:17.028018700Z cobros actualizados origen=consulta sesion=12 cantidad=0
+2026-12-12T18:15:17.752430100Z conexion de eventos cerrada origen=eventos motivo=cerrada-por-el-servidor
+2026-12-12T18:15:17.767929100Z conexion de eventos en espera origen=eventos espera=500ms
+2026-12-12T18:15:18.290457800Z conexion de eventos cerrada origen=eventos motivo=sin-conexion
+2026-12-12T18:15:18.290457800Z conexion de eventos en espera origen=eventos espera=1000ms
+2026-12-12T18:15:18.752334600Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-12T18:15:19.303701600Z conexion de eventos cerrada origen=eventos motivo=sin-conexion
+2026-12-12T18:15:19.304704100Z conexion de eventos en espera origen=eventos espera=2000ms
+2026-12-12T18:15:19.750440400Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-12T18:15:20.779611600Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-12T18:15:21.318211900Z conexion de eventos cerrada origen=eventos motivo=sin-conexion
+2026-12-12T18:15:21.318211900Z conexion de eventos en espera origen=eventos espera=4000ms
+2026-12-12T18:15:21.776337300Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-12T18:15:22.766453700Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-12T18:15:23.776972900Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-12T18:15:24.250335600Z aviso de sin conexion mostrado origen=monitor
+2026-12-12T18:15:24.787876500Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-12T18:15:25.778152Z consulta de mesas fallida origen=consulta motivo=sin-conexion

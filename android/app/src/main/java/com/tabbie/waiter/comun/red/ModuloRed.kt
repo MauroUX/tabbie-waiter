@@ -1,8 +1,10 @@
 package com.tabbie.waiter.comun.red
 
 import com.tabbie.waiter.BuildConfig
+import com.tabbie.waiter.cobros.RepositorioDeCobros
 import com.tabbie.waiter.comun.diagnostico.RegistroDiagnostico
 import com.tabbie.waiter.comun.eventos.Eventos
+import com.tabbie.waiter.salon.RepositorioDeSalon
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import dagger.Module
 import dagger.Provides
@@ -37,4 +39,12 @@ object ModuloRed {
     @Provides
     @Singleton
     fun api(retrofit: Retrofit): ApiTabbie = retrofit.create(ApiTabbie::class.java)
+
+    @Provides
+    @Singleton
+    fun clienteDeAcciones(
+        salon: RepositorioDeSalon,
+        cobros: RepositorioDeCobros,
+        registro: RegistroDiagnostico
+    ): ClienteDeAcciones = ClienteDeAcciones(ActualizacionDeSalonYCobros(salon, cobros), registro)
 }
