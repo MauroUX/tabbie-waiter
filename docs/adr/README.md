@@ -25,7 +25,7 @@
 | [0003](0003-stack.md) | Stack | Aceptado |
 | [0004](0004-autenticacion-y-renovacion.md) | Autenticación y renovación de la sesión | Aceptado; en parte reemplazado por 0008 |
 | [0005](0005-estado-sin-base-local.md) | Estado de la app sin base de datos local | Aceptado |
-| [0006](0006-tiempo-real.md) | Tiempo real: eventos más consulta periódica | Aceptado; en parte reemplazado por 0008 |
+| [0006](0006-tiempo-real.md) | Tiempo real: eventos más consulta periódica | Aceptado; en parte reemplazado por 0008, y el aviso ajustado por DP-115 a DP-117 |
 | [0007](0007-acciones-que-cambian-datos.md) | Acciones que cambian datos | Aceptado |
 | [0008](0008-jwt-del-stream-en-el-encabezado.md) | JWT del stream en el encabezado | Aceptado |
 | [0009](0009-publicacion-del-repo-y-credenciales.md) | Publicación del repo y credenciales de prueba | Aceptado |

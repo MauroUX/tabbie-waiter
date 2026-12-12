@@ -19,7 +19,7 @@
 - [x] 2.3 La consulta periódica que reconecta y Cobros al reconectar (D3, D5); sus tests pasan
 - [x] 2.4 La conexión de eventos que se reabre (D4); sus tests pasan
 - [x] 2.5 La sincronización con el Monitor, y la pantalla con el aviso (D6, D7); sus tests pasan
-- [ ] 2.6 ktlint sin errores, ningún `!!`, `retryOnConnectionFailure` solo en `false`, la huella de los tests en OK, y la CI con como mucho un minuto más
+- [x] 2.6 ktlint sin errores, ningún `!!`, `retryOnConnectionFailure` solo en `false`, la huella de los tests en OK, y la CI con como mucho un minuto más
 
 ## 3. Repeticiones en tiempo real
 
@@ -32,4 +32,4 @@
 ## 4. Documentación y cierre
 
 - [x] 4.1 DP-115 a DP-123 en `docs/backlog/tickets/README.md`; DP-25 y DP-111 ajustadas donde aparecen; `componentes.md`, `walking-skeleton.md`, TK-06, TK-09 y `android/CLAUDE.md` al día; ningún documento contradice el código
-- [ ] 4.2 `/opsx:verify` sin hallazgos críticos
+- [x] 4.2 `/opsx:verify` sin hallazgos críticos

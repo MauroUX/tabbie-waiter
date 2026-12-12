@@ -218,7 +218,7 @@ Fuente de cada una: decisión del humano después de la revisión de la Entrega 
 **De la app:**
 
 - **DP-25 · Intervalos de consulta y sondeo:** el sondeo corre cada 1 s (DP-115; antes, cada 5 s) con las mesas activas (T05) y hace también de consulta periódica de las mesas; las solicitudes (T06) y los cobros (T07) se consultan cada 15 s y siempre al reconectar. Afecta a TK-05, TK-06, TK-09 y TK-14.
-- **DP-26 · Tiempo de espera:** 4 s para las consultas, así un corte se detecta antes de los 5 s de RNF-4, y 10 s para las acciones. Desde DP-115, el corte lo marca el Monitor a los 6,5 s sin respuesta del sondeo. Afecta a TK-05, TK-06 y TK-07.
+- **DP-26 · Tiempo de espera:** 4 s para las consultas y 10 s para las acciones. Antes, el corte se detectaba con la consulta que vencía a los 4 s; desde DP-115, lo marca el Monitor a los 6,5 s sin respuesta del sondeo. Afecta a TK-05, TK-06 y TK-07.
 - **DP-27 · Reintentos de OkHttp:** un solo cliente HTTP, sin reintentos automáticos, para las consultas y las acciones; la próxima consulta periódica es el reintento. Afecta a TK-04, TK-05 y TK-07.
 - **DP-28 · JWT en el encabezado del stream:** `Authorization: Bearer`, porque `jwt.strategy.ts` lo lee antes que el query param; TK-05 lo comprueba contra la réplica ([0008](../../adr/0008-jwt-del-stream-en-el-encabezado.md)). Afecta a TK-05.
 - **DP-29 · Eventos de solicitud ilegibles:** siguen la regla de RF-12: no se muestra nada y se vuelven a consultar las solicitudes. Afecta a TK-05 y TK-14.
