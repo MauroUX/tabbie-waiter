@@ -6,6 +6,7 @@ import com.tabbie.waiter.comun.diagnostico.Origen
 import com.tabbie.waiter.comun.diagnostico.RegistroDiagnostico
 import com.tabbie.waiter.salon.RepositorioDeSalon
 import com.tabbie.waiter.salon.ResultadoMesas
+import com.tabbie.waiter.sesion.SesionActiva
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ConnectException
@@ -13,12 +14,16 @@ import java.net.UnknownHostException
 import java.net.UnknownServiceException
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 
@@ -46,6 +51,10 @@ interface Envios {
     suspend fun <T> enviar(peticion: suspend () -> T): ResultadoDeAccion<T>
 }
 
+/**
+ * Manda las peticiones de una acción sin repetirlas y actualiza mesas y solicitudes antes de terminar
+ * (DP-151 a DP-153). Se llama desde el hilo principal (`viewModelScope`), como se usan Salón y Cobros.
+ */
 class ClienteDeAcciones(
     private val actualizador: Actualizador,
     private val registro: RegistroDiagnostico,
@@ -56,16 +65,21 @@ class ClienteDeAcciones(
         alActualizar: (R) -> Unit = {},
         envios: suspend Envios.() -> R
     ): AccionTerminada<R> {
-        val envio = try {
-            Enviador(nombre).envios()
+        try {
+            val envio = try {
+                Enviador(nombre).envios()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                actualizar(nombre)
+                throw e
+            }
+            alActualizar(envio)
+            return AccionTerminada(envio, actualizar(nombre))
         } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            actualizar(nombre)
+            registro.anotar("accion cancelada", ORIGEN, "accion" to nombre)
             throw e
         }
-        alActualizar(envio)
-        return AccionTerminada(envio, actualizar(nombre))
     }
 
     private suspend fun actualizar(nombre: String): Actualizacion {
@@ -85,14 +99,19 @@ class ClienteDeAcciones(
         override suspend fun <T> enviar(peticion: suspend () -> T): ResultadoDeAccion<T> {
             registro.anotar("accion enviada", ORIGEN, "accion" to nombre)
             val resultado = try {
-                ResultadoDeAccion.Hecha(
-                    withContext(contextoDelTope) {
-                        withTimeout(ClienteHttp.ESPERA_ACCION) { peticion() }
+                // Solo el tope propio es sin respuesta: el de quien llama sale como cancelación.
+                withContext(contextoDelTope) {
+                    withTimeoutOrNull(ClienteHttp.ESPERA_ACCION) {
+                        ResultadoDeAccion.Hecha(peticion())
                     }
-                )
-            } catch (e: TimeoutCancellationException) {
-                ResultadoDeAccion.SinRespuesta
+                } ?: ResultadoDeAccion.SinRespuesta
             } catch (e: CancellationException) {
+                registro.anotar(
+                    "resultado de la accion",
+                    ORIGEN,
+                    "accion" to nombre,
+                    "resultado" to "cancelada"
+                )
                 throw e
             } catch (e: Exception) {
                 resultadoDe(e)
@@ -150,11 +169,39 @@ class ClienteDeAcciones(
     }
 }
 
+/**
+ * Con [sesiones], la actualización vigila la sesión: si cambia mientras las consultas están en curso,
+ * las cancela antes de que apliquen algo y devuelve SinSesion (R4).
+ */
 class ActualizacionDeSalonYCobros(
     private val salon: RepositorioDeSalon,
-    private val cobros: RepositorioDeCobros
+    private val cobros: RepositorioDeCobros,
+    private val sesiones: StateFlow<SesionActiva?>? = null
 ) : Actualizador {
-    override suspend fun actualizar(): Actualizacion = coroutineScope {
+    override suspend fun actualizar(): Actualizacion {
+        if (sesiones == null) return consultar()
+        val inicial = sesiones.value
+        val sinSesion = Actualizacion(ResultadoMesas.SinSesion, ResultadoDeSolicitudes.SinSesion)
+        val resultado = coroutineScope {
+            val consultas = async(start = CoroutineStart.UNDISPATCHED) { consultar() }
+            val vigilante = async(start = CoroutineStart.UNDISPATCHED) {
+                sesiones.first { it != inicial }
+                consultas.cancel()
+            }
+            try {
+                consultas.await()
+            } catch (e: CancellationException) {
+                // Si cancelaron a quien llama, sale; si fue el vigilante, es SinSesion.
+                currentCoroutineContext().ensureActive()
+                sinSesion
+            } finally {
+                vigilante.cancel()
+            }
+        }
+        return if (sesiones.value != inicial) sinSesion else resultado
+    }
+
+    private suspend fun consultar(): Actualizacion = coroutineScope {
         val mesas = async { salon.consultarMesas(Origen.ACCION) }
         val solicitudes = async { cobros.actualizarSolicitudes() }
         Actualizacion(mesas.await(), solicitudes.await())

@@ -60,6 +60,7 @@ object ClienteHttp {
     fun crearRetrofit(urlBase: String, proveedorDeJwt: ProveedorDeJwt): Retrofit =
         crearRetrofit(urlBase, crear(proveedorDeJwt))
 
+    /** Solo lo usan ModuloRed (con el cliente de [crear]) y las pruebas: la app tiene un único cliente. */
     fun crearRetrofit(urlBase: String, cliente: OkHttpClient): Retrofit {
         val json = Json { ignoreUnknownKeys = true }
         return Retrofit.Builder()
@@ -92,9 +93,8 @@ private object EsperaPorLlamada : Interceptor {
 private class Autorizacion(private val proveedor: ProveedorDeJwt) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val peticion = chain.request()
-        val esCanje = peticion.method == "POST" && peticion.url.encodedPath.endsWith("/auth/login")
         val jwt = proveedor.jwtActual()
-        if (esCanje || jwt == null) return chain.proceed(peticion)
+        if (peticion.esCanje() || jwt == null) return chain.proceed(peticion)
         return chain.proceed(peticion.newBuilder().header("Authorization", "Bearer $jwt").build())
     }
 }
@@ -107,11 +107,14 @@ private class EnviosDeLlamada {
 
 private fun Request.esDeAccion(): Boolean = method != "GET" && method != "HEAD"
 
+/** El canje del ID token por el JWT (T01): no cambia datos y no lleva Bearer ni guardia. */
+private fun Request.esCanje(): Boolean = method == "POST" && url.encodedPath.endsWith("/auth/login")
+
 /** Le pone a cada petición que no es GET ni HEAD la marca que cuenta sus envíos (DP-150). */
 private object MarcaDeEnvio : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val peticion = chain.request()
-        if (!peticion.esDeAccion()) return chain.proceed(peticion)
+        if (!peticion.esDeAccion() || peticion.esCanje()) return chain.proceed(peticion)
         return chain.proceed(
             peticion.newBuilder().tag(EnviosDeLlamada::class.java, EnviosDeLlamada()).build()
         )

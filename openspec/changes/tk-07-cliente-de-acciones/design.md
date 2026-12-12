@@ -98,7 +98,7 @@ fun interface Actualizador { suspend fun actualizar(): Actualizacion }
   3. actualiza una vez;
   4. devuelve `AccionTerminada`.
 - **Si el bloque lanza** algo que no es una cancelación: actualiza igual y vuelve a lanzar.
-- **Si es una cancelación:** no actualiza.
+- **Si es una cancelación** (de quien llama, también un tope suyo): anota `resultado=cancelada`, si la petición estaba en curso, y `accion cancelada`; no actualiza y vuelve a lanzar (D9).
 
 Así la regla "actualizar antes de terminar" no depende de cada historia, y DP-32 (varias peticiones, una actualización al final) entra sin otro método.
 
@@ -156,10 +156,20 @@ Por cada acción, con `origen=accion`:
   - **Las reglas del cliente:** se leen en las fuentes.
 - **En tiempo real (`tiemporeal`, solo con `-PtiempoReal`):** las 10 repeticiones de cada forma, en paralelo, cada una con su MockWebServer, contra el cliente real: `contextoDelTope` = IO y el `callTimeout` de OkHttp. La tabla y los registros van a `build/evidencias/tk-07/` y se copian a `docs/evidencias/tk-07/`.
 
+### D9 · Lo que cambió con la revisión adversarial del PR #30
+
+- **R1 y R8 · La cancelación de afuera:** el tope propio se separa del de quien llama con `withTimeoutOrNull`, en `enviar` y en `consultaConTope`. Una cancelación de afuera ya no es "sin respuesta" ni le informa al Monitor: anota `resultado=cancelada` y `accion cancelada` y sale hacia quien llama, sin actualizar.
+- **R2 · Un solo cliente:** `UnSoloClienteTest` lee las fuentes. Falla con un `OkHttpClient()` propio, con un `newBuilder()` sobre el cliente fuera de `ClienteHttp`, con `crearRetrofit` fuera de `ClienteHttp` y `ModuloRed`, o si alguien toca los interceptores.
+- **R3 · Dos T06 cruzadas:** cada T06 toma un número al salir. Si ya se aplicó una que salió después, la respuesta se descarta, y la acción devuelve lo que quedó en el estado.
+- **R4 · La sesión cambia durante la actualización:** `ActualizacionDeSalonYCobros` recibe la sesión y la vigila. Si cambia, corta las dos consultas antes de que apliquen y devuelve sin sesión en las dos (PA-2). No toca `salon/`.
+- **R6 · El canje:** la guardia no marca T01, que no cambia datos. Queda como antes de TK-07.
+- **R7 · `comun/` depende de `salon/` y `cobros/`** para la actualización. Se declara como excepción en `estructura.md`, como la que ya tenía Eventos: `PruebaT11` y los tests congelados usan los tipos de la actualización desde `comun/red`.
+
 ## Risks / Trade-offs
 
 - **Una acción que lanza `SegundoEnvioBloqueado` termina rechazada, aunque el servidor haya pedido una redirección legítima.** → Ninguna ruta de acción del contexto redirige: una redirección de una acción es un error del servidor o del proxy, y la app no la sigue.
-- **La T05 de la actualización y la periódica pueden cruzarse, y una respuesta más vieja aplicarse después de una más nueva.** → La próxima T05, en 1 s, la corrige. `consultarMesas` no cambia por TK-09.
+- **La T05 de la actualización y la periódica pueden cruzarse, y una respuesta más vieja aplicarse después de una más nueva.** → La próxima T05, en 1 s, la corrige. `consultarMesas` no cambia por TK-09. Para la T06, que tarda hasta 15 s, el cruce se resuelve con el número de cada consulta (D9).
+- **El corte por cambio de sesión supone que la actualización corre en el hilo principal,** como Salón y Cobros. → Lo dice el KDoc de `ClienteDeAcciones`; las historias la llaman desde `viewModelScope`.
 - **La guardia depende de que OkHttp copie las marcas en las peticiones de seguimiento.** → Un test por cada código de la sonda (301, 302, 303, 307, 308 y 503 con `Retry-After: 0`), que cuenta una sola petición en MockWebServer. Si una versión nueva de OkHttp deja de copiarlas, fallan.
 - **WS-c11 en tiempo real tarda unos 11 s,** con las 20 repeticiones en paralelo. No entra en la CI (DP-122).
 

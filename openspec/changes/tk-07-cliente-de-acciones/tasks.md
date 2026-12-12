@@ -31,3 +31,10 @@
 
 - [ ] 4.1 DP-150 a DP-154 en su sección de `docs/backlog/tickets/README.md`; `componentes.md` (Cliente HTTP y Acciones), `walking-skeleton.md` (sección 8), `android/CLAUDE.md` y TK-12, TK-15 y TK-16 al día; ningún documento contradice el código
 - [ ] 4.2 `/opsx:verify` sin hallazgos críticos
+
+## 5. Revisión adversarial del PR #30
+
+- [x] 5.1 Tests nuevos de R1, R2, R3, R4, R6 y R8, uno por hallazgo y con sus controles; se ven fallar (R2, plantando un segundo cliente) y se congelan por su huella
+- [x] 5.2 Los arreglos en `comun/` y lo mínimo de `cobros/`, sin `salon/` ni `sesion/`, hasta el verde de toda la suite (D9)
+- [x] 5.3 `estructura.md` (R7) y DP-150, DP-151 y DP-153 al día
+- [x] 5.4 WS-c11 y WS-c5 a WS-c9 otra vez en tiempo real, con los arreglos: 20 de 20, 10, 10, 10 y 3 de 3; la evidencia de `docs/evidencias/tk-07/` es de esa corrida

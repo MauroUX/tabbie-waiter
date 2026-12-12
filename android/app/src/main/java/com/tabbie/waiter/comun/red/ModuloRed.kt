@@ -45,6 +45,10 @@ object ModuloRed {
     fun clienteDeAcciones(
         salon: RepositorioDeSalon,
         cobros: RepositorioDeCobros,
-        registro: RegistroDiagnostico
-    ): ClienteDeAcciones = ClienteDeAcciones(ActualizacionDeSalonYCobros(salon, cobros), registro)
+        registro: RegistroDiagnostico,
+        sesionEnMemoria: SesionEnMemoria
+    ): ClienteDeAcciones = ClienteDeAcciones(
+        ActualizacionDeSalonYCobros(salon, cobros, sesionEnMemoria.sesion),
+        registro
+    )
 }

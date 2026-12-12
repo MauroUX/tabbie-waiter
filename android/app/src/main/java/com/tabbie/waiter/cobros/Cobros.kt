@@ -76,6 +76,10 @@ class RepositorioDeCobros(
     private var versionDeEventos = 0
     private var solicitudesVistas = false
 
+    /** Cada T06 toma un número al salir; una respuesta no se aplica si una que salió después ya se aplicó. */
+    private var t06Salidas = 0
+    private var t06Aplicada = 0
+
     /** La ronda de T07, desde que arranca; null antes (todavía no hay mesas) y después de cortarse. */
     private var rondas: ConsultaPeriodica? = null
 
@@ -173,6 +177,7 @@ class RepositorioDeCobros(
 
     private suspend fun consultarSolicitudes(origen: Origen): ResultadoDeSolicitudes {
         val version = versionDeEventos
+        val numero = ++t06Salidas
         val respuesta = consultar { api.solicitudes() }
         if (respuesta is RespuestaDeConsulta.Fallo) {
             registro.anotar(
@@ -187,9 +192,10 @@ class RepositorioDeCobros(
             }
         }
         // Ya llegó otro evento, que pidió otra consulta: esta respuesta puede estar vieja.
-        if (version != versionDeEventos) {
+        if (version != versionDeEventos || numero < t06Aplicada) {
             return ResultadoDeSolicitudes.Solicitudes(actual.value.solicitudes.orEmpty())
         }
+        t06Aplicada = numero
         val elementos = (respuesta as RespuestaDeConsulta.Datos).valor
         val leidas = elementos.map { LectorDeSolicitudes.leer(it) }
         val solicitudes = leidas.filterNotNull()
