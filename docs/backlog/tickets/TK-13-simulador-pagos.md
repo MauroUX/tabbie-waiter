@@ -56,6 +56,7 @@ Sumar al simulador lo que necesitan las pruebas de "Pagos": la solicitud sin com
 ## Dependencias
 
 - [TK-03](TK-03-simulador-mesas-pedidos-y-cobros.md): la base del simulador y ESC-5.
+- [TK-08](TK-08-simulador-ordenes.md): T11, T14 y la regla de la mesa saldada (`saldarSiCorresponde` y `borrarSolicitudesDeSesion`), que T12 reusa (DP-127 a DP-129).
 
 ## Pasos
 

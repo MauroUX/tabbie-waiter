@@ -120,7 +120,7 @@ RA-1 a RA-7 se aceptan porque el backend no se modifica (PRD, sección 9; 0002):
 - **Cuándo:** cada vez que un comensal pide ayuda.
 - **Qué hace la app:** no llama a `/attend`. "Atendido" es una marca local de cada tablet, por sesión de mesa; las otras tablets siguen mostrando el aviso (HU-10.c3), y un segundo pedido de la misma ocupación no se ve en la tablet que ya lo marcó (HU-10.h4).
 - **Por qué se acepta:** afecta la atención, no los datos ni el dinero, e inicialmente hay una sola tablet por restaurante.
-- **Comprobación:** SEG-c1, contra la réplica. Reproduce que `requestingHelp` no se apaga y que un segundo pedido de ayuda no se distingue del primero. No reproduce el 500 de `/attend`: la réplica no construye ese endpoint, porque la app no lo llama (C7; DP-54).
+- **Comprobación:** SEG-c1, contra la réplica. Reproduce que `requestingHelp` no se apaga y que un segundo pedido de ayuda no se distingue del primero. No reproduce el 500 de `/attend`: la réplica no construye ese endpoint, porque la app no lo llama (C7; DP-54). Se comprueba desde [TK-08](../backlog/tickets/TK-08-simulador-ordenes.md) con `replica/tests/seguridad/seg-c1.test.ts`, en la CI; la evidencia está en `docs/evidencias/tk-08/seg-c1.md` (DP-136).
 
 ### RA-2 · O2: los endpoints de cobros no aplican roles ni restaurante
 
@@ -128,6 +128,7 @@ RA-1 a RA-7 se aceptan porque el backend no se modifica (PRD, sección 9; 0002):
 - **Cuándo:** en cualquier momento, con solo conocer el ID de una sesión de mesa.
 - **Qué hace la app:** no usa ese hueco: solo opera sesiones de su restaurante que llegaron en T05 (PA-2). Muestra todos los cobros de cada mesa (RF-23), así que un cobro que el mozo no registró queda a la vista; un cobro manual ajeno aparece como "Pago manual", igual que uno propio, porque el backend no guarda quién lo registró (C8, C10).
 - **Por qué se acepta:** solo se cierra en el backend. Queda documentado para el equipo de Tabbie.
+- **Cancelar un pedido (T09), con el mismo hueco:** `PUT /orders/:id/cancel` tampoco controla el restaurante: un mozo de otro restaurante puede cancelar un pedido de cualquier estado menos `canceled`, sin revertir lo cobrado (C6). La fila T09 no lo pide, y la réplica lo reproduce así (DP-126). La app solo cancela pedidos de las mesas que llegaron en T05 (PA-2).
 - **Comprobación:** SEG-c2.
 
 ### RA-3 · O3: endpoints públicos en la cadena del mozo
@@ -136,7 +137,7 @@ RA-1 a RA-7 se aceptan porque el backend no se modifica (PRD, sección 9; 0002):
 - **Cuándo:** en cualquier momento, con solo conocer el ID de una sesión de mesa.
 - **Qué hace la app:** envía su JWT igual en todas las llamadas; solo cierra sesiones que llegaron en T05 (RF-27), y antes de cerrar revisa que la mesa siga activa; si ya no lo está, avisa y la quita de la lista (HU-08.h4). No usa los otros dos endpoints.
 - **Por qué se acepta:** solo se cierra en el backend. Queda documentado para el equipo de Tabbie.
-- **Comprobación:** SEG-c3, contra la réplica. Reproduce el cierre de una sesión sin JWT. No reproduce la lectura de los pedidos ni la escucha de los eventos de una sesión: la réplica no construye esos endpoints, porque la app no los usa (DP-54).
+- **Comprobación:** SEG-c3, contra la réplica. Reproduce el cierre de una sesión sin JWT. No reproduce la lectura de los pedidos ni la escucha de los eventos de una sesión: la réplica no construye esos endpoints, porque la app no los usa (DP-54). Se comprueba desde TK-08 con `replica/tests/seguridad/seg-c3.test.ts`, en la CI; la evidencia está en `docs/evidencias/tk-08/seg-c3.md` (DP-136).
 
 ### RA-4 · O4: datos sensibles en las respuestas
 
@@ -144,7 +145,7 @@ RA-1 a RA-7 se aceptan porque el backend no se modifica (PRD, sección 9; 0002):
 - **Cuándo:** en cada consulta de mesas activas, cada menos de 30 s mientras la app está abierta (0006).
 - **Qué hace la app:** no los muestra (PA-5), no los guarda (PA-3), no los registra (PA-6) y solo los recibe por HTTPS fuera de la réplica local (PA-7).
 - **Por qué se acepta:** la app no puede pedirle al backend que no los mande, y lo que hace con ellos queda acotado a la memoria del proceso.
-- **Comprobación:** SEG-c4.
+- **Comprobación:** SEG-c4, desde TK-08 con `replica/tests/seguridad/seg-c4.test.ts`, en la CI, con un usuario del restaurante 1 y un comensal sin restaurante en dos mesas (DP-131); la evidencia, con los emails y los tokens de mentira de los datos iniciales, está en `docs/evidencias/tk-08/seg-c4.md` (DP-136).
 
 ### RA-5 · Dos tablets que actúan casi al mismo tiempo
 

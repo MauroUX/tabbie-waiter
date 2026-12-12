@@ -81,14 +81,14 @@ flowchart TB
 | Réplica del backend | Servicio `replica` de `compose.yaml`, construido con `replica/Dockerfile` (Node 20) | Variables de entorno de la sección 5, desde el archivo local del perfil (`replica/entornos/<perfil>.env`), que no entra al repo. Dentro del contenedor escucha en 3000; `PORT` elige el puerto publicado en la máquina |
 | MySQL 8 | Servicio `mysql` de `compose.yaml` (MySQL 8.4) | Base vacía al primer arranque, en un volumen; las migraciones de la réplica crean el esquema. Toma la base, el usuario y la contraseña de las variables `DB_*` del perfil, y no publica puerto |
 | Redis 7 | Servicio `redis` de `compose.yaml` (Redis 7.4) | Sin persistencia: las solicitudes de cobro vencen solas. Toma la contraseña de `REDIS_PASSWORD` |
-| Pruebas de la réplica | Servicio `pruebas` de `compose.yaml`, perfil `pruebas`, construido con `replica/tests/Dockerfile` (Node 20) | Las mismas variables del perfil, más el repo montado de solo lectura |
+| Pruebas de la réplica | Servicio `pruebas` de `compose.yaml`, perfil `pruebas`, construido con `replica/tests/Dockerfile` (Node 20) | Las mismas variables del perfil, más el repo montado de solo lectura. Con `EVIDENCIA_DIR=/evidencias`, las pruebas de SEG-c1, SEG-c3 y SEG-c4 escriben su evidencia en `docs/evidencias/tk-08/`, la única carpeta montada con escritura; sin la variable, como en la CI, no escriben nada (DP-136) |
 | Generador del OpenAPI | Servicio `openapi` de `compose.yaml`, perfil `herramientas` | No necesita variables ni MySQL ni Redis; escribe `docs/api/openapi.yaml` |
 | Toxiproxy | Contenedor de Docker Compose, desde la ampliación (DP-41) | Un proxy hacia la réplica. Su API queda accesible solo desde la máquina de desarrollo |
 | Carga de los datos iniciales | Servicio `carga` de `compose.yaml`, con la imagen de MySQL, que corre una sola vez | Espera a que la réplica esté sana (ya migró), comprueba que haya migraciones y que la base no tenga otro restaurante, y ejecuta `replica/datos-iniciales/cargar.sh` con el SQL de `replica/datos-iniciales/datos-iniciales.sql`, en una transacción. Monta solo esa carpeta, de solo lectura. Si los datos ya están, no hace nada (DP-16, DP-51, TK-02) |
 | Cuentas de prueba en Firebase | Servicio `cuentas` de `compose.yaml`, perfil `firebase`, construido con `replica/firebase/Dockerfile` (Node 20) | Lee de MySQL las filas `user` que no son invitados y trabaja con Firebase Admin (`local.env`). Sus contraseñas salen de `replica/entornos/cuentas.env` |
 | Waiter App, variante local | Emulador en la máquina de desarrollo, o tablet en la misma red | URL base apuntando a la réplica en el lote 1, y a Toxiproxy desde la ampliación (DP-41) |
-| Simulador de comensales | Servicio `simulador` de `compose.yaml`, perfil `simulador`, construido con `simulator/Dockerfile` (Node 20): una línea de comandos que se corre con `docker compose run` | URL de la réplica (`REPLICA_URL`, `http://replica:3000`), **sin pasar por Toxiproxy**. No necesita secretos. Escribe el registro del turno en `simulator/registros/`, montada en `/registros`, que no entra al repo |
-| Pruebas del simulador | Servicio `pruebas-simulador` de `compose.yaml`, perfil `pruebas`, construido con `simulator/test/Dockerfile` | `JWT_SECRET` del perfil, para firmar el JWT del primer mozo con que comprueban T05, T06 y `/sse/waiters`, y el repo montado de solo lectura |
+| Simulador de comensales | Servicio `simulador` de `compose.yaml`, perfil `simulador`, construido con `simulator/Dockerfile` (Node 20): una línea de comandos que se corre con `docker compose run` | URL de la réplica (`REPLICA_URL`, `http://replica:3000`), **sin pasar por Toxiproxy**. Solo `cobro-otra-tablet` necesita credenciales: `JWT_OTRA_TABLET`, o `FIREBASE_WEB_API_KEY` y `cuentas.env` (DP-132). Escribe el registro del turno en `simulator/registros/`, montada en `/registros`, que no entra al repo |
+| Pruebas del simulador | Servicio `pruebas-simulador` de `compose.yaml`, perfil `pruebas`, construido con `simulator/test/Dockerfile` | `JWT_SECRET` del perfil, para firmar el JWT del primer mozo con que comprueban T05, T06 y `/sse/waiters` y el del segundo mozo que le pasan al cobro de otra tablet, y el repo montado de solo lectura. La prueba local del cobro con Firebase (`PRUEBAS_LOCALES=1`, `local.env`) usa además `FIREBASE_WEB_API_KEY` y `cuentas.env` (DP-43, DP-132) |
 
 **El camino de la app:**
 
@@ -120,15 +120,22 @@ flowchart TB
 7. Se instala la variante local de la app en el emulador o la tablet, y se inicia sesión con una cuenta de prueba.
 8. Se corre el simulador para generar mesas, pedidos, solicitudes de cobro y pedidos de ayuda (ver "El simulador", abajo).
 
-**El simulador** (TK-03). Cada corrida es un escenario, con sus parámetros, contra la réplica levantada:
+**El simulador** (TK-03 y TK-08). Cada corrida es un escenario, con sus parámetros, contra la réplica levantada:
 
 ```powershell
 docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-1 --mesa 1 --comensales 2
 docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-2 --mesa 1 --pedidos 2 --productos 3x2,6
 docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-5 --mesa 1 --monto 2000 --propina 200 --metodo Cash
+docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-4 --mesa 1 --invitado <guestId>
+docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-7 --mesa 1 --invitado <guestId> --pedido <orderId>
+docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-2 --restaurante 22222222-2222-4222-8222-222222222222 --mesa 1 --productos 9
+docker compose --env-file replica/entornos/local.env --profile simulador run --rm --build simulador cobro-otra-tablet --mesa 1 --dejar-pagado 2000
 ```
 
 - **Escenarios:** `esc-1` ocupa una mesa con uno o más invitados (`--comensales`); `esc-2` crea y confirma pedidos (`--pedidos`, `--productos <id>[x<cantidad>],...`); `esc-5` pide un cobro presencial (`--monto`, `--propina`, `--metodo POS|Cash`, `--pedidos-cubiertos`, `--lineas-cubiertas`). Todos aceptan `--restaurante` (por defecto, el restaurante 1) y `--registro`. Cada corrida entra con un invitado nuevo por `POST /auth/guest` y se une a la mesa; si la mesa ya está ocupada, se suma a su sesión (DP-72 a DP-74).
+- **Escenarios de TK-08:** `esc-4` pide ayuda en la mesa; `esc-7` cancela como comensal el pedido de `--pedido`, con `--motivo` opcional, y no se une a la mesa; `cobro-otra-tablet` registra un cobro manual (T11) como el segundo mozo del restaurante, con uno de `--monto X`, `--dejar-pagado X` o `--dejar-saldo X` (hasta 2 decimales; `--dejar-saldo 0` salda la mesa). `--invitado <guestId>` (en `esc-2`, `esc-4`, `esc-5` y `esc-7`, obligatorio en `esc-7`) vuelve a entrar con el mismo comensal; el `guestId` sale en la línea JSON de una corrida anterior (DP-133, DP-134).
+- **ESC-8:** es `esc-2` con `--restaurante 22222222-2222-4222-8222-222222222222` y `--productos 9` (o 10, u 11), los productos del restaurante 2; el producto por defecto es del restaurante 1 (DP-135).
+- **El segundo mozo:** `cobro-otra-tablet` usa `JWT_OTRA_TABLET` si está definida en la máquina; si no, inicia sesión con Firebase como `waiterapp.mozo2.r1@example.com`, con `FIREBASE_WEB_API_KEY` de `local.env` y `CONTRASENA_MOZO2_R1` de `cuentas.env`. Con `pruebas.env` no hay API key, así que hace falta `JWT_OTRA_TABLET`. Si falta una variable, termina con 1 y la nombra; ni el JWT, ni la contraseña, ni la API key salen en la salida o el registro (DP-132).
 - **Salida:** 0 y una línea JSON con lo creado; 1 si la réplica rechaza una petición o no responde, con el motivo en stderr, sin reintentar; 2 con argumentos inválidos, sin mandar nada.
 - **Registro del turno:** `simulator/registros/turno-<AAAA-MM-DD>.jsonl` (fecha UTC), una línea JSON por petición, con la hora en que se mandó (UTC, con milisegundos), la mesa, el comensal, los ids y el resultado. No anota JWT ni emails, y la carpeta está en `.gitignore`. Es el "desde cuándo" de WS-c2 y WS-c3 ([walking-skeleton.md](walking-skeleton.md), sección 4).
 - **El reloj:** la hora del registro es la del contenedor, que en Docker Desktop corre en una VM cuyo reloj puede correrse después de una suspensión. Antes de medir, se compara con la de la máquina: `docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --entrypoint date simulador -u` y la hora de Windows deberían coincidir al segundo.
@@ -145,7 +152,7 @@ Cargar los datos es solo recrear la base: `cargar.sh` no borra nada, y si hay ot
 
 **La suite supone una base recién cargada.** Las pruebas de los datos iniciales comprueban exactamente lo que deja la carga (cinco usuarios, ninguna sesión, ningún pedido). Si la base ya tiene otras filas, porque alguien inició sesión con una cuenta que no está en los datos, porque corrió el simulador o porque una prueba se cortó antes de limpiar, esas pruebas fallan, o `up --wait` falla en `carga-lista`. En la CI no pasa, porque el paso de `carga-desde-cero.sh` recrea la base antes de la suite. En la máquina, antes de la suite se corre `carga-desde-cero.sh` o se hace `down -v` y `up`.
 
-**La suite del simulador va después de la de la réplica, sobre la misma base.** Corre ESC-1, ESC-2 y ESC-5 por la línea de comandos y deja sus datos, que rompen la de la réplica hasta recrear la base. Antes de correr, comprueba que el restaurante 1 no tenga mesas ocupadas; si las tiene, falla con "la suite del simulador supone una base recién cargada: corré carga-desde-cero.sh". La CI las corre en ese orden.
+**La suite del simulador va después de la de la réplica, sobre la misma base.** Corre ESC-1, ESC-2, ESC-4, ESC-5, ESC-7, ESC-8 y el cobro de otra tablet por la línea de comandos, en un orden fijo de archivos (`simulator/test/apoyo/orden-de-archivos.js`), y deja sus datos, que rompen la de la réplica hasta recrear la base. Antes de correr, comprueba que el restaurante 1 no tenga mesas ocupadas; si las tiene, falla con "la suite del simulador supone una base recién cargada: corré carga-desde-cero.sh". La CI las corre en ese orden.
 
 ```powershell
 docker compose --env-file replica/entornos/pruebas.env --profile pruebas run --rm --build pruebas-simulador
@@ -293,7 +300,7 @@ Solo los nombres y para qué sirve cada una. Los valores van en el archivo local
 | Firebase | `FIREBASE_PRIVATE_KEY` | Clave privada de la cuenta de servicio, en una sola línea, como el campo `private_key` del JSON (con los saltos escritos `
 `). Secreto |
 | Firebase | `FIREBASE_CLIENT_EMAIL` | Email de la cuenta de servicio |
-| Firebase | `FIREBASE_WEB_API_KEY` | Web API key del proyecto de Firebase. Solo la lee el servicio `pruebas`, en `local.env`, para canjear email y contraseña por un ID token en las pruebas locales (TK-02). Secreto |
+| Firebase | `FIREBASE_WEB_API_KEY` | Web API key del proyecto de Firebase. La leen el servicio `pruebas`, en `local.env`, para canjear email y contraseña por un ID token en las pruebas locales (TK-02), y el `simulador` y `pruebas-simulador`, para el inicio de sesión del segundo mozo en el cobro de otra tablet (TK-08, DP-132). Secreto |
 | Cuentas de prueba | `CONTRASENA_<PAPEL>` | Contraseña de cada cuenta de prueba: `CONTRASENA_` más la parte local del email sin `waiterapp.`, en mayúsculas (`CONTRASENA_MOZO1_R1`, `CONTRASENA_MOZO2_R1`, `CONTRASENA_MOZO1_R2`, `CONTRASENA_USUARIO_R1` y `CONTRASENA_COMENSAL`). Van en `replica/entornos/cuentas.env`, que cargan solo `cuentas` y `pruebas` (la réplica no las ve) y no entra al repo. Secreto |
 | Pruebas | `SEGUNDA_CORRIDA_DESDE` | Marca de tiempo anotada antes de la segunda corrida de `cuentas crear`, que la prueba local de la segunda corrida compara con las fechas de las cuentas (TK-02). Solo la lee `pruebas`; no es un secreto |
 | Servidor | `PORT` | Puerto donde escucha la réplica. En Railway lo asigna la plataforma |
@@ -311,7 +318,7 @@ Hay CI con GitHub Actions desde el primer PR de código, en `.github/workflows/`
 | Tests de la app | Las pruebas locales de `android/app/src/test/`, incluidas las de MockWebServer (DP-20) |
 | Pruebas en el dispositivo | Que `android/app/src/androidTest/` compila. No se corren: necesitan el emulador y Firebase (DP-43, DP-107) |
 | Tests de la réplica | Las pruebas de `replica/tests/`, contra la réplica levantada con Docker Compose, con MySQL y Redis reales (DP-14), incluidas las de O1 a O4 (DP-50). Antes de la suite corre `replica/tests/datos/carga-desde-cero.sh`, que recrea la base y prueba la carga de los datos iniciales (TK-02) |
-| Tests del simulador | Las pruebas de `simulator/test/`, que corren ESC-1, ESC-2 y ESC-5 por la línea de comandos y comprueban T05, T06, T16 y T17 (TK-03). Van después de los de la réplica, sobre la misma base |
+| Tests del simulador | Las pruebas de `simulator/test/`, que corren los escenarios por la línea de comandos y comprueban T05, T06, T07, T16 y T17 (TK-03, TK-08). Van después de los de la réplica, sobre la misma base |
 | Arranque con un entorno inválido | `replica/tests/arranque/redis-expiration-invalida.sh`: la réplica no arranca con un `REDIS_EXPIRATION_TIME` que no es un entero positivo, y lo dice nombrando la variable (DP-80) |
 | OpenAPI | Regenera `docs/api/openapi.yaml` desde el código de la réplica y falla si difiere del commiteado (DP-52) |
 | gitleaks | Que el repo, con todo su historial y todas sus ramas, no traiga secretos ni credenciales (DP-01, SEG-c10) |

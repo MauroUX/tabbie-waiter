@@ -1,0 +1,271 @@
+## ADDED Requirements
+
+**Origen de cada requirement.** Los que llevan un ID (HU-02.c4, HU-02.h4, HU-02.h7, HU-02.h8, HU-01.h6, HU-04.h2) son criterios heredados del ticket "en parte", con su texto copiado tal cual (DP-08). Cada uno dice qué parte prueba este cambio. Los demás no son criterios: son la Definition of Done propia de TK-08 o el alcance del ticket, y cada uno nombra su origen.
+
+**Cómo se prueba.**
+- Las pruebas viven en `simulator/test/`, no importan el código del simulador y lo corren por su línea de comandos contra la réplica con sus datos iniciales recién cargados.
+- Comprueban el efecto con T05 y T07, con el JWT del mozo del restaurante, firmado por la prueba (DP-15): el primer mozo del restaurante 1 (`userId` 1) o el del restaurante 2 (`userId` 3).
+- Al cobro de otra tablet le pasan el JWT del segundo mozo del restaurante 1 (`userId` 2), firmado igual, en `JWT_OTRA_TABLET` (DP-132).
+- Corren en la CI, salvo la prueba marcada local (DP-43).
+- Las mesas son la 6, la 7 y la 8 del restaurante 1 y las del restaurante 2: las de TK-03 usan de la 1 a la 5.
+
+### Requirement: HU-02.c4 · Dos comensales, $2000 pagados con un cobro de otra tablet y el pedido de ayuda (en parte)
+
+El simulador SHALL dejar una mesa con dos comensales, un total de $5000, $2000 pagados con un cobro de otra tablet y el pedido de ayuda (ESC-4), y T05 SHALL devolverlos.
+
+Criterio heredado, copiado tal cual de [HU-02](../../../../../docs/backlog/historias/HU-02-mesas-activas.md#criterios-de-aceptación) (DP-08). **En parte:** dos comensales, $2000 pagados con un cobro de otra tablet y el pedido de ayuda (ESC-4), en T05 (ticket TK-08). Los 25 minutos de ocupación y la tarjeta son de TK-10.
+
+> **HU-02.c4 · Datos de la tarjeta**
+>
+> - **Dado** que una mesa está ocupada hace 25 minutos, tiene dos comensales, un total de $5000, $2000 pagados y un pedido de ayuda
+> - **Cuando** el mozo mira su tarjeta
+> - **Entonces** ve los dos comensales, el total de $5000, $2000 pagados, 25 minutos de ocupación y el ícono de ayuda
+
+#### Scenario: HU-02.c4 (en parte) · ESC-1, ESC-2 y ESC-4 con el mismo invitado, y un cobro de otra tablet que deja $2000 pagados
+
+- **GIVEN** la réplica con sus datos iniciales y la mesa 6 del restaurante 1 libre
+- **WHEN** se corre `simulador esc-1 --mesa 6 --comensales 2`, y con el `guestId` del primer comensal de su salida:
+  - `simulador esc-2 --mesa 6 --invitado <guestId> --productos 6,8`;
+  - `simulador esc-4 --mesa 6 --invitado <guestId>`;
+  - `simulador cobro-otra-tablet --mesa 6 --dejar-pagado 2000`, con `JWT_OTRA_TABLET`
+- **THEN** las cuatro corridas terminan con código 0
+- **AND** T05 del primer mozo trae la mesa 6 con exactamente dos usuarios en `users[]`, `total` `"5000.00"`, `amountPaid` `"2000.00"` y `requestingHelp` en `true`
+- **AND** T07 de la sesión trae un pago manual de `"2000.00"`, con `user` nulo
+
+### Requirement: HU-02.h4 · El cobro de otra tablet salda la mesa (en parte)
+
+El cobro de otra tablet SHALL poder saldar la mesa, y T05 SHALL devolverla saldada, con sus pedidos pagados.
+
+Criterio heredado, copiado tal cual de [HU-02](../../../../../docs/backlog/historias/HU-02-mesas-activas.md#criterios-de-aceptación) (DP-08). **En parte:** el cobro de otra tablet que salda la mesa (ticket TK-08). El cronómetro de la tarjeta es de TK-10.
+
+> **HU-02.h4 · El cronómetro desaparece al saldar** (decisión del README sobre el cronómetro)
+>
+> - **Dado** que una mesa muestra el cronómetro
+> - **Cuando** la mesa queda saldada
+> - **Entonces** la tarjeta deja de mostrar el cronómetro
+> - **Y** sigue mostrando cuánto tiempo lleva ocupada
+
+#### Scenario: HU-02.h4 (en parte) · `--dejar-saldo 0.01` ya salda la mesa, y `--dejar-saldo 0` cobra el último centavo
+
+- **GIVEN** la mesa 6 de HU-02.c4, con `total` `"5000.00"` y `amountPaid` `"2000.00"`
+- **WHEN** se corre `simulador cobro-otra-tablet --mesa 6 --dejar-saldo 0.01`
+- **THEN** T05 trae `amountPaid` `"4999.99"` y todos sus pedidos con `isPaid` verdadero y `paidAt`: la mesa queda saldada, porque `amountPaid ≥ total − 0.01` (DP-128)
+- **WHEN** se corre `simulador cobro-otra-tablet --mesa 6 --dejar-saldo 0`
+- **THEN** T05 trae `amountPaid` `"5000.00"`, igual a `total`, y todos sus pedidos siguen con `isPaid` verdadero y `paidAt`
+- **AND** la mesa sigue en T05, ocupada: saldar no la cierra
+
+### Requirement: HU-02.h8 · ESC-7 cancela un pedido como comensal, y T05 lo muestra (en parte)
+
+ESC-7 SHALL cancelar, como el comensal, un pedido `pending` o `confirmed` dado, en el momento en que la prueba lo pide, y T05 SHALL devolver el pedido cancelado y el total bajado en su importe.
+
+Criterio heredado, copiado tal cual de [HU-02](../../../../../docs/backlog/historias/HU-02-mesas-activas.md#criterios-de-aceptación) (DP-08). **En parte:** ESC-7 y su efecto en T05 (ticket TK-08). Que el pedido deje de verse en la app en 30 segundos o menos es de TK-09.
+
+> **HU-02.h8 · El comensal cancela un pedido** (RF-6, RNF-2, C3)
+>
+> - **Dado** que una mesa tiene un pedido en "Pendientes"
+> - **Cuando** el comensal lo cancela desde su app
+> - **Entonces** el pedido deja de verse en 30 segundos o menos
+> - **Y** el total de la mesa baja en su importe
+
+#### Scenario: HU-02.h8 (en parte) · ESC-7 cancela un pedido confirmado y el total baja en su importe
+
+- **GIVEN** `simulador esc-2 --mesa 7 --pedidos 2 --productos 6` corrido, con el `guestId` y los dos `orderIds` de su salida; T05 trae la mesa 7 con `total` `"3000.00"`
+- **WHEN** se corre `simulador esc-7 --mesa 7 --invitado <guestId> --pedido <primer orderId>`
+- **THEN** la corrida termina con código 0, y el registro tiene la línea de `PUT /orders/:id/cancel` con ese `orderId` y `resultado: "ok"`
+- **AND** T05 trae ese pedido en `canceled`, con `cancellationReason` "Cancelado por el cliente", y la mesa con `total` `"1500.00"`: bajó en su importe
+
+### Requirement: HU-04.h2 · Envío a medias: la réplica rechaza el pedido que el comensal canceló y acepta los demás (en parte)
+
+Con un pedido cancelado por ESC-7 justo antes del envío, la réplica SHALL rechazar T08 de ese pedido y aceptar los demás, cada uno en su petición.
+
+Criterio heredado, copiado tal cual de [HU-04](../../../../../docs/backlog/historias/HU-04-cocina-y-cancelacion.md#huecos) (DP-08). **En parte:** el fallo de negocio en el dispositivo: ESC-7 cancela uno de los pedidos justo antes del envío, y la réplica rechaza ese y acepta los demás (ticket TK-08; infraestructura.md, sección 4). Lo que muestra y avisa la app es de TK-12.
+
+> **HU-04.h2 · Envío a medias** (C5, RNF-6)
+>
+> - **Dado** que una mesa tiene tres pedidos en "Pendientes"
+> - **Cuando** el envío a cocina sale bien para dos y falla para uno
+> - **Entonces** los dos quedan en "Ingresadas"
+> - **Y** el otro sigue en "Pendientes"
+> - **Y** la app avisa que un pedido no se mandó
+
+#### Scenario: HU-04.h2 (en parte) · ESC-7 cancela uno de tres pedidos justo antes del envío, y T08 rechaza ese y acepta los otros dos
+
+- **GIVEN** `simulador esc-2 --mesa 8 --pedidos 3 --productos 7` corrido; T05 trae la mesa 8 con tres pedidos `confirmed`
+- **WHEN** se corre `simulador esc-7 --mesa 8 --invitado <guestId> --pedido <segundo orderId>`, e inmediatamente el primer mozo llama T08 para cada uno de los tres pedidos, uno por petición
+- **THEN** T08 responde 200, 409 y 200: el cancelado se rechaza y los otros dos se aceptan
+- **AND** T05 trae los dos aceptados en `in_kitchen` y el cancelado en `canceled`
+
+### Requirement: HU-02.h7 · Mesas ocupadas en el restaurante 2 (ESC-8), que el restaurante 1 no ve (en parte)
+
+ESC-8 SHALL ocupar una mesa y confirmar un pedido en el restaurante 2, y T05 del restaurante 1 no SHALL traerla.
+
+Criterio heredado, copiado tal cual de [HU-02](../../../../../docs/backlog/historias/HU-02-mesas-activas.md#criterios-de-aceptación) (DP-08). **En parte:** mesas ocupadas en el restaurante 2 (ESC-8) (ticket TK-08). Lo que muestra "Órdenes" es de TK-09.
+
+> **HU-02.h7 · Aislamiento** (RNF-7)
+>
+> - **Dado** que otro restaurante tiene mesas ocupadas
+> - **Cuando** el mozo mira "Órdenes"
+> - **Entonces** no ve ninguna mesa de ese restaurante
+
+#### Scenario: HU-02.h7 (en parte) · ESC-8 deja una mesa ocupada en el restaurante 2, y T05 del restaurante 1 no la trae
+
+- **WHEN** se corre `simulador esc-2 --restaurante 22222222-2222-4222-8222-222222222222 --mesa 1 --productos 9`, que es ESC-8 (DP-135)
+- **THEN** la corrida termina con código 0
+- **AND** T05 del restaurante 2, con el JWT de su mozo (`userId` 3), trae la mesa 1 con el pedido `confirmed`
+- **AND** T05 del restaurante 1, con el JWT de su primer mozo, no trae ninguna mesa del restaurante 2
+
+### Requirement: HU-01.h6 · Con mesas ocupadas en los dos restaurantes, el mozo del 1 recibe solo las suyas (en parte)
+
+Con mesas ocupadas en los dos restaurantes, T05 SHALL devolverle al primer mozo del restaurante 1 solo las mesas del restaurante 1.
+
+Criterio heredado, copiado tal cual de [HU-01](../../../../../docs/backlog/historias/HU-01-iniciar-sesion.md#criterios-de-aceptación) (DP-08). **En parte:** mesas ocupadas en el restaurante 2 (ESC-8) (ticket TK-08). El inicio de sesión y "Órdenes" son de TK-11.
+
+> **HU-01.h6 · Solo su restaurante** (RNF-7)
+>
+> - **Dado** que hay mesas ocupadas en dos restaurantes
+> - **Cuando** entra un mozo del restaurante A
+> - **Entonces** en "Órdenes" ve solo las mesas del restaurante A
+
+#### Scenario: HU-01.h6 (en parte) · con mesas en los dos restaurantes, T05 del primer mozo del restaurante 1 trae solo las del 1
+
+- **GIVEN** la mesa del restaurante 2 de HU-02.h7, ocupada con ESC-8, y otra con `simulador esc-1 --restaurante 22222222-2222-4222-8222-222222222222 --mesa 2`
+- **AND** las mesas del restaurante 1 que ocupan los scenarios de HU-02.c4 y HU-02.h8
+- **WHEN** el primer mozo del restaurante 1 llama T05 del restaurante 1, y también T05 del restaurante 2
+- **THEN** la primera trae solo mesas cuyo `restaurantId` es el del restaurante 1, con las del 1 que están ocupadas
+- **AND** la segunda responde 403 (DP-61)
+
+### Requirement: ESC-4 · Pedir ayuda
+
+ESC-4 SHALL pedir ayuda en la mesa del comensal, con `PUT /table-sessions/:id/request-help`, y anotar la petición en el registro.
+
+Origen: alcance del ticket ("ESC-4 · Pedir ayuda en la mesa del comensal") y "Cada acción nueva, con su entrada en el registro del turno". Lo prueba también el scenario de HU-02.c4.
+
+#### Scenario: ESC-4 sin `--invitado` suma un comensal nuevo que pide ayuda
+
+- **GIVEN** la mesa 6 de HU-02.c4, con dos comensales
+- **WHEN** se corre `simulador esc-4 --mesa 6` sin `--invitado`
+- **THEN** la corrida termina con código 0, el registro tiene la línea de `PUT /table-sessions/:id/request-help` con `resultado: "ok"` y la sesión
+- **AND** T05 trae la mesa 6 con tres usuarios y `requestingHelp` en `true`
+
+### Requirement: Una cancelación que la réplica rechaza termina el escenario con un error explícito
+
+Una cancelación de ESC-7 que la réplica rechaza SHALL terminar el escenario con un error explícito, con su línea en el registro, sin reintentar.
+
+Origen: Definition of Done propia de TK-08 ("Una cancelación que la réplica rechaza, por ejemplo de un pedido `in_kitchen`, termina el escenario con un error explícito").
+
+#### Scenario: ESC-7 sobre un pedido en cocina
+
+- **GIVEN** uno de los pedidos de la mesa 8 que HU-04.h2 dejó en `in_kitchen`
+- **WHEN** se corre `simulador esc-7 --mesa 8 --invitado <guestId> --pedido <ese orderId>`
+- **THEN** la corrida termina con código 1 y un mensaje en stderr que nombra `esc-7`, la petición `PUT /orders/:id/cancel`, el código 409 y el mensaje de la réplica
+- **AND** el registro tiene esa línea con `estado: 409` y `resultado: "rechazada"`, una sola vez, y T05 trae el pedido todavía en `in_kitchen`
+
+### Requirement: El cobro de otra tablet deja en T05 lo pagado que se pidió
+
+El cobro de otra tablet SHALL registrar, con la cuenta del segundo mozo del restaurante 1, un cobro manual (T11) que deja lo pagado de la mesa en el valor pedido: un monto, "dejá lo pagado en X" o "dejá el saldo en X", con centavos (DP-134).
+
+Origen: Definition of Done propia de TK-08 ("El cobro de otra tablet deja en T05 lo pagado que se pidió") y el alcance del ticket ("Cobros de otra tablet").
+
+#### Scenario: Un monto fijo con centavos, y un pedido que no se puede cumplir
+
+- **GIVEN** `simulador esc-2 --mesa 7` corrido después de HU-02.h8 (un pedido más, del producto 1, de 4500), con la mesa 7 en `total` `"6000.00"` y `amountPaid` `"0.00"`
+- **WHEN** se corre `simulador cobro-otra-tablet --mesa 7 --monto 1234.56`, con `JWT_OTRA_TABLET`
+- **THEN** la corrida termina con código 0, su línea de stdout trae `cobro` con `amount` 1234.56 y `amountPaidDespues` `"1234.56"`, y T05 trae la mesa 7 con `amountPaid` `"1234.56"`
+- **AND** el registro tiene las líneas de T05 y de `POST /table-sessions/:id/add-payment`, con `comensal: null`, `mozo: {userId: 2}` y el monto
+- **WHEN** se corre `simulador cobro-otra-tablet --mesa 7 --dejar-pagado 1000`, que pediría bajar lo pagado
+- **THEN** termina con código 1, con un mensaje que dice que lo pagado ya es 1234.56, sin mandar T11, y `amountPaid` no cambia
+- **WHEN** se corre `simulador cobro-otra-tablet --mesa 99 --monto 10`, con una mesa que no está en T05 del restaurante 1
+- **THEN** termina con código 1, con un mensaje que dice que la mesa no está ocupada, sin mandar T11
+
+### Requirement: El segundo mozo inicia sesión con su cuenta de Firebase, sin dejar secretos en la salida
+
+Sin `JWT_OTRA_TABLET`, el cobro de otra tablet SHALL iniciar sesión como el segundo mozo del restaurante 1 con Firebase y T01, y ni el JWT, ni el ID token, ni la contraseña, ni la API key SHALL aparecer en stdout, en stderr ni en el registro (DP-132).
+
+Origen: el alcance del ticket ("Para los cobros de otra tablet, el simulador inicia sesión con la cuenta del segundo mozo") y DP-132. La prueba es local (DP-43): necesita Firebase y no corre en la CI.
+
+#### Scenario: Local · el cobro de otra tablet con la cuenta real del segundo mozo
+
+- **GIVEN** la réplica con `local.env` (`USE_FIREBASE` activada) y sus datos iniciales recién cargados, y `PRUEBAS_LOCALES=1`, con `FIREBASE_WEB_API_KEY` y `CONTRASENA_MOZO2_R1`; esta prueba se corre sola, porque las demás de la suite ocupan todas las mesas del restaurante 1
+- **AND** la mesa 1 del restaurante 1 ocupada con `simulador esc-2 --mesa 1`
+- **WHEN** se corre `simulador cobro-otra-tablet --mesa 1 --monto 100` sin `JWT_OTRA_TABLET`
+- **THEN** la corrida termina con código 0, y T05 trae `amountPaid` `"100.00"`
+- **AND** el registro tiene las líneas de Firebase, T01, T05 y T11 con `mozo: {userId: 2}`
+- **AND** stdout, stderr y el registro no tienen ningún `eyJ…`, la contraseña ni la API key
+- **WHEN** se corre otra vez con una contraseña equivocada en `CONTRASENA_MOZO2_R1`
+- **THEN** termina con código 1 y un mensaje que nombra el método de Firebase y su código, sin la contraseña, la API key ni `?key=`, y sin mandar T01 ni T11
+
+## MODIFIED Requirements
+
+### Requirement: Cada escenario se corre desde la línea de comandos con sus parámetros
+
+Cada escenario SHALL correrse desde la línea de comandos con sus parámetros, sin tocar código: restaurante, mesa, cantidad de comensales y de pedidos, productos, montos, método, el invitado (`--invitado`), el pedido a cancelar y los montos del cobro de otra tablet. Los argumentos inválidos SHALL terminar con un mensaje de uso, sin mandar ninguna petición.
+
+Origen: Definition of Done propia de TK-03 ("Cada escenario se corre desde la línea de comandos con sus parámetros, sin tocar código") y el alcance de TK-03 ("Línea de comandos"). TK-08 suma ESC-4, ESC-7, el cobro de otra tablet y `--invitado` (DP-133, DP-134). La forma de la línea de comandos está en el `design.md` de TK-03 (D2) y en el de TK-08 (D3).
+
+#### Scenario: Los parámetros cambian lo que hace el escenario
+
+- **GIVEN** la réplica con sus datos iniciales
+- **WHEN** se corre `simulador esc-2 --mesa 5 --pedidos 2 --productos 3x2,6`
+- **THEN** la corrida termina con código 0 y el registro tiene dos confirmaciones
+- **AND** T05 del primer mozo muestra en la mesa 5 dos pedidos `confirmed`, cada uno con dos unidades del producto 3 y una del producto 6
+
+#### Scenario: Argumentos inválidos
+
+- **WHEN** se corre `simulador esc-5 --mesa 1 --monto 100 --metodo Tarjeta`, y otra vez `simulador esc-9`
+- **THEN** las dos corridas terminan con código 2, y la primera línea de stderr, antes del uso, nombra el argumento y su valor (`--metodo` y `Tarjeta`) o el escenario (`esc-9`), sin agregar ninguna línea al registro
+
+#### Scenario: Argumentos inválidos de los escenarios de TK-08
+
+- **WHEN** se corre:
+  - `simulador esc-7 --mesa 1 --pedido 3`, sin `--invitado`;
+  - `simulador esc-7 --mesa 1 --invitado abc`, sin `--pedido`;
+  - `simulador esc-4 --mesa 1 --invitado 'a@b'`;
+  - `simulador cobro-otra-tablet --mesa 1`, sin monto;
+  - `simulador cobro-otra-tablet --mesa 1 --monto 10 --dejar-saldo 0`;
+  - `simulador cobro-otra-tablet --mesa 1 --monto 1.234`
+- **THEN** las seis terminan con código 2, y la primera línea de stderr nombra el argumento que falta, sobra o es inválido, sin mandar ninguna petición ni agregar ninguna línea al registro (DP-133, DP-134)
+
+#### Scenario: `--invitado` vuelve a usar el mismo comensal
+
+- **GIVEN** `simulador esc-1 --mesa 3 --restaurante 22222222-2222-4222-8222-222222222222` corrido, con su `guestId` y su `userId`
+- **WHEN** se corre `simulador esc-5 --restaurante 22222222-2222-4222-8222-222222222222 --mesa 3 --monto 100 --invitado <guestId>`
+- **THEN** la corrida termina con código 0, su salida trae el mismo `userId`, y T05 del mozo del restaurante 2 trae la mesa 3 con un solo usuario en `users[]` (DP-72, DP-74, DP-133)
+
+### Requirement: El registro del turno
+
+El registro del turno SHALL tener, de cada petición que manda el simulador, la mesa, quién la manda (el comensal o el mozo) y la hora en que la mandó, en el reloj de la máquina, y nunca el JWT, el ID token, la contraseña, la API key ni emails. SHALL guardarse fuera del repo.
+
+Origen: Definition of Done propia de TK-03 ("El registro del turno tiene, de cada petición, la mesa, el comensal y la hora, en el reloj de la máquina") y el alcance de TK-03 ("Registro del turno"). TK-08 suma las líneas del mozo del cobro de otra tablet ("Cada acción nueva, con su entrada en el registro del turno"; DP-132, DP-134). El formato está en el `design.md` de TK-03 (D3).
+
+#### Scenario: Cada petición tiene su línea con la mesa, el comensal y la hora
+
+- **GIVEN** el registro que dejaron los scenarios de WS-c1, WS-c2 y WS-c3
+- **WHEN** se lee línea por línea
+- **THEN** cada línea es un JSON con `hora` (ISO 8601 en UTC con milisegundos), `escenario`, `peticion`, `restaurantId`, `mesa`, `comensal` (con `userId`, salvo la de `/auth/guest`, y `guestId`) y `resultado`
+- **AND** las horas de una corrida van en orden y cada una está entre el momento en que la prueba lanzó la corrida y el momento en que terminó, con un margen de 2 s en las dos cosas: el reloj de la VM de Docker Desktop se reajusta solo y puede retroceder durante una corrida (design.md, Risks)
+- **AND** ninguna línea tiene un JWT (`eyJ…`), un encabezado `Authorization` ni un email
+
+#### Scenario: Las líneas del mozo dicen quién cobró, sin JWT
+
+- **GIVEN** el registro que dejaron los scenarios de HU-02.c4 y HU-02.h4
+- **WHEN** se leen las líneas de `cobro-otra-tablet`
+- **THEN** cada una tiene `comensal: null`, `mozo` con `userId` 2, la mesa, la hora y el resultado, y la de T11 el monto
+- **AND** ninguna línea tiene un JWT (`eyJ…`), un encabezado `Authorization` ni un email
+
+#### Scenario: El registro no entra al repo
+
+- **WHEN** se mira `.gitignore` y el árbol versionado
+- **THEN** `simulator/registros/` está ignorada y no hay ningún archivo de registro versionado
+
+#### Scenario: La hora es la de antes de mandar la petición
+
+- **GIVEN** un servidor HTTP de la prueba que tarda 3 s en contestar `POST /auth/guest` y responde 500
+- **WHEN** se corre `simulador esc-1 --mesa 1 --replica <ese servidor>`
+- **THEN** la corrida termina con código 1, y la `hora` de la línea de `/auth/guest` es al menos 2 s anterior al momento en que terminó la corrida (1 s de margen por los reajustes del reloj de la VM de Docker Desktop; una hora tomada después de la respuesta queda a menos de 1 s del fin)
+
+#### Scenario: Una respuesta exitosa con otra forma también deja su línea
+
+- **GIVEN** un servidor HTTP de la prueba que responde 201 a `POST /auth/guest` con un cuerpo sin `access_token` ni `user`
+- **WHEN** se corre `simulador esc-1 --mesa 1 --replica <ese servidor>`
+- **THEN** la corrida termina con código 1, con un mensaje en stderr que nombra `esc-1`, la petición y lo que le falta a la respuesta
+- **AND** el registro tiene la línea de `/auth/guest` con `estado: 201`, `resultado: "rechazada"` y un `mensaje` que dice lo que falta, y ninguna línea después

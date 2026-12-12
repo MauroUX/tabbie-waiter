@@ -89,4 +89,40 @@ export class PaymentsService {
     }
     return solicitudes;
   }
+
+  /**
+   * DP-128, C9: borra, sin evento, las solicitudes de cobro de la sesión: las claves de
+   * `in-person-request:restaurant-<restauranteId>:*` cuyo JSON trae `tableSessionId` igual al id (número o texto numérico).
+   * Las solicitudes guardadas con otro `restaurantId` no se encuentran y vencen solas (3.3). La usan T11, T14 y T12.
+   */
+  async borrarSolicitudesDeSesion(restauranteId: string, sesionId: number): Promise<number> {
+    const patron = `${prefijoDe(restauranteId).replace(/[\\*?[\]]/g, '\\$&')}*`;
+    const claves = new Set<string>();
+    let cursor = '0';
+    do {
+      const [siguiente, lote] = await this.redis.scan(cursor, 'MATCH', patron, 'COUNT', 200);
+      cursor = siguiente;
+      lote.forEach((clave) => claves.add(clave));
+    } while (cursor !== '0');
+
+    let borradas = 0;
+    for (const clave of claves) {
+      const valor = await this.redis.get(clave);
+      if (valor === null) {
+        continue;
+      }
+      let id: unknown;
+      try {
+        id = (JSON.parse(valor) as Solicitud | null)?.tableSessionId;
+      } catch {
+        continue; // no es JSON: no es de ninguna sesión
+      }
+      const esDeLaSesion =
+        id === sesionId || (typeof id === 'string' && /^\d+$/.test(id.trim()) && Number(id) === sesionId);
+      if (esDeLaSesion) {
+        borradas += await this.redis.del(clave);
+      }
+    }
+    return borradas;
+  }
 }

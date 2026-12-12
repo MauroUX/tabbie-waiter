@@ -191,6 +191,84 @@ export class OrdersService {
     return this.leerPedido(pedidoId);
   }
 
+  /** `PUT /orders/:id/send-to-kitchen` (DP-125): confirmed o pending pasan a in_kitchen; el total no se recalcula (C5). */
+  async mandarACocina(usuario: User, idCrudo: string): Promise<PedidoDeRespuesta> {
+    const pedidoId = this.leerId(idCrudo);
+    await this.origen.transaction(async (manager) => {
+      const fila = await this.bloquearPedido(manager, pedidoId);
+      if (usuario.restaurant === null || usuario.restaurant === undefined || usuario.restaurant.id !== fila.restaurantId) {
+        throw new ForbiddenException('El pedido no es del restaurante del usuario');
+      }
+      if (fila.status !== 'confirmed' && fila.status !== 'pending') {
+        throw new ConflictException(`El pedido ${pedidoId} no se puede mandar a cocina: está ${fila.status}`);
+      }
+      await manager.update(Order, { id: pedidoId }, { status: 'in_kitchen', sentToKitchenAt: new Date(Math.floor(Date.now() / 1000) * 1000) });
+    });
+    return this.leerPedido(pedidoId);
+  }
+
+  /** `PUT /orders/:id/cancel` (DP-126). Sin chequeo de restaurante para los roles distintos de user (se anota junto a O2). */
+  async cancelar(usuario: User, idCrudo: string, cuerpo: unknown): Promise<PedidoDeRespuesta> {
+    const pedidoId = this.leerId(idCrudo);
+    let motivo: string | null = null;
+    if (esObjeto(cuerpo) && cuerpo.reason !== undefined && cuerpo.reason !== null) {
+      if (typeof cuerpo.reason !== 'string') {
+        throw new BadRequestException('reason tiene que ser un texto');
+      }
+      motivo = cuerpo.reason.trim() === '' ? null : cuerpo.reason;
+    }
+    await this.origen.transaction(async (manager) => {
+      const fila = await this.bloquearPedido(manager, pedidoId);
+      const esComensal = usuario.role === 'user';
+      if (esComensal && !(await this.estaEnLaSesion(manager, fila.tableSessionId, usuario.id))) {
+        throw new ForbiddenException('El usuario no está en la sesión del pedido');
+      }
+      if (fila.status === 'canceled') {
+        throw new ConflictException(`El pedido ${pedidoId} ya está cancelado`);
+      }
+      if (esComensal && fila.status !== 'pending' && fila.status !== 'confirmed') {
+        throw new ConflictException(`El comensal no cancela un pedido ${fila.status}`);
+      }
+      await manager.update(
+        Order,
+        { id: pedidoId },
+        {
+          status: 'canceled',
+          canceledAt: new Date(Math.floor(Date.now() / 1000) * 1000),
+          cancellationReason: motivo ?? (esComensal ? 'Cancelado por el cliente' : 'El restaurante ha cancelado el pedido'),
+        },
+      );
+      await recalcularTotalDeSesion(manager, fila.tableSessionId);
+    });
+    return this.leerPedido(pedidoId);
+  }
+
+  private leerId(idCrudo: string): number {
+    if (!/^\d+$/.test(idCrudo) || !Number.isSafeInteger(Number(idCrudo))) {
+      throw new BadRequestException('El id del pedido tiene que ser un entero');
+    }
+    return Number(idCrudo);
+  }
+
+  /** Bloquea el pedido y después su sesión (como `confirm`), y devuelve lo que los endpoints necesitan. */
+  private async bloquearPedido(
+    manager: EntityManager,
+    pedidoId: number,
+  ): Promise<{ status: string; tableSessionId: number; restaurantId: string | null }> {
+    const [fila] = (await manager.query(
+      'SELECT status, tableSessionId, restaurantId FROM `order` WHERE id = ? FOR UPDATE',
+      [pedidoId],
+    )) as Array<{ status: string; tableSessionId: number | null; restaurantId: string | null }>;
+    if (fila === undefined) {
+      throw new NotFoundException(`No existe el pedido ${pedidoId}`);
+    }
+    if (fila.tableSessionId === null) {
+      throw new ConflictException(`El pedido ${pedidoId} no tiene sesión`);
+    }
+    await manager.query('SELECT id FROM `table_session` WHERE id = ? FOR UPDATE', [fila.tableSessionId]);
+    return { status: fila.status, tableSessionId: fila.tableSessionId, restaurantId: fila.restaurantId };
+  }
+
   private async estaEnLaSesion(manager: EntityManager, sesionId: number, userId: number): Promise<boolean> {
     const filas: unknown[] = await manager.query(
       'SELECT 1 FROM `table_session_users_user` WHERE `tableSessionId` = ? AND `userId` = ?',

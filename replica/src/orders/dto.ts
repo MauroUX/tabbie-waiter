@@ -32,6 +32,11 @@ export class CrearPedidoDto {
   items: ItemDePedidoDto[];
 }
 
+export class CancelarPedidoDto {
+  @ApiProperty({ type: 'string', required: false, description: 'Motivo. Falta o vacío: un texto según el rol (DP-126).' })
+  reason?: string;
+}
+
 /** El pedido de `POST /orders` y de `confirm` (DP-75, DP-76): sus columnas e `items[]` con el árbol, sin `user`. */
 export class PedidoDeRespuesta {
   @ApiProperty({ type: 'integer' })

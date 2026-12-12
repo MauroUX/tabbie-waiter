@@ -2,6 +2,23 @@
 # Se regenera con: docker compose --profile herramientas run --rm --build --no-deps openapi
 components:
   schemas:
+    CancelarPedidoDto:
+      properties:
+        reason:
+          description: 'Motivo. Falta o vacío: un texto según el rol (DP-126).'
+          type: string
+      type: object
+    CobroManualDto:
+      properties:
+        amount:
+          description: Monto cobrado, con propina. Mayor que 0, con 2 decimales como máximo.
+          type: number
+        noTipAmount:
+          description: 'La parte sin propina: entre 0 y amount, con 2 decimales como máximo. Si falta, vale amount.'
+          type: number
+      required:
+        - amount
+      type: object
     CrearPedidoDto:
       properties:
         items:
@@ -579,6 +596,40 @@ components:
         - closedAt
         - users
       type: object
+    SesionSinRelaciones:
+      properties:
+        amountPaid:
+          description: 'decimal(10,2): llega como string.'
+          type: string
+        closedAt:
+          format: date-time
+          nullable: true
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: integer
+        requestingHelp:
+          type: boolean
+        tableId:
+          type: integer
+        tips:
+          description: 'decimal(10,2): llega como string.'
+          type: string
+        total:
+          description: 'decimal(10,2): llega como string.'
+          type: string
+      required:
+        - id
+        - tableId
+        - amountPaid
+        - tips
+        - total
+        - requestingHelp
+        - createdAt
+        - closedAt
+      type: object
     SolicitudDeCobroEntrada:
       additionalProperties: true
       properties:
@@ -884,6 +935,64 @@ paths:
       summary: El comensal crea un pedido pending (DP-75)
       tags:
         - orders
+  /orders/{id}/cancel:
+    put:
+      description: J, sin roles. Un rol distinto de user cancela en cualquier estado menos canceled, sin controlar el restaurante. El comensal solo cancela pending o confirmed de una sesión en la que está. reason en la raíz del body (opcional). Fija canceledAt y recalcula table_session.total; no revierte lo pagado (C6).
+      operationId: OrdersController_cancelar
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelarPedidoDto'
+        required: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoDeRespuesta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El id no es un entero o reason no es un texto.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Sin JWT válido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Un comensal que no está en la sesión del pedido.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El pedido no existe.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El pedido ya está cancelado, o un comensal intenta cancelar uno in_kitchen.
+      security:
+        - bearer: []
+      summary: Cancela un pedido (T09, DP-126)
+      tags:
+        - orders
   /orders/{id}/confirm:
     put:
       description: 'Sin body. Fija status confirmed y confirmedAt (UTC, sin fracción), recalcula table_session.total (DP-77) y emite order-confirmed-notification al restaurante del pedido (DP-78). El mozo no confirma: 403.'
@@ -934,6 +1043,58 @@ paths:
       security:
         - bearer: []
       summary: Confirma un pedido pending (DP-76)
+      tags:
+        - orders
+  /orders/{id}/send-to-kitchen:
+    put:
+      description: Sin body. confirmed o pending pasan a in_kitchen con sentToKitchenAt (UTC, sin fracción). No recalcula table_session.total (C5, a propósito). No emite eventos.
+      operationId: OrdersController_mandarACocina
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoDeRespuesta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El id no es un entero.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Sin JWT válido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Rol fuera de admin, backoffice y waiter, o pedido de otro restaurante.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El pedido no existe.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El pedido está in_kitchen o canceled.
+      security:
+        - bearer: []
+      summary: Manda un pedido a cocina (T08, DP-125)
       tags:
         - orders
   /payments/in-person-request:
@@ -1068,6 +1229,38 @@ paths:
       summary: Stream de eventos para los mozos del restaurante (T16, T17)
       tags:
         - sse
+  /table-sessions/close/{id}:
+    patch:
+      description: Sin guard (O3, a propósito). Fija closedAt, deja la mesa libre aunque tenga otra sesión activa (C13) y borra las solicitudes de la sesión en Redis, sin evento (C9). Volver a cerrar reescribe closedAt.
+      operationId: TableSessionsController_cerrar
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionSinRelaciones'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El id no es un entero.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: La sesión no existe.
+      summary: Cierra la sesión y libera la mesa (T14, DP-129)
+      tags:
+        - table-sessions
   /table-sessions/join/restaurant/{restaurantId}/table/{tableNumber}:
     post:
       description: 'Sin guard. Con la mesa libre abre la table_session y la deja ocupada; con la mesa ocupada suma al comensal a la sesión activa sin duplicarlo. Solo se unen comensales: un userId con otro rol o con restaurante da 403. Bloquea la fila de la mesa en una transacción. Responde con la sesión y sus users.'
@@ -1119,6 +1312,58 @@ paths:
       summary: El comensal se une a la mesa (DP-74)
       tags:
         - table-sessions
+  /table-sessions/{id}/add-payment:
+    post:
+      description: 'amountPaid += noTipAmount y tips += amount - noTipAmount, con un payment en efectivo (UYU, sin usuario). 400 si amountPaid + noTipAmount supera total. Si la sesión queda saldada, marca los pedidos como pagados y borra sus solicitudes de Redis, sin evento (DP-128). Reproduce O2 a propósito: sin RolesGuard ni chequeo de restaurante.'
+      operationId: TableSessionsController_cobrar
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CobroManualDto'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionSinRelaciones'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Id o cuerpo inválidos, o el cobro supera el saldo.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Sin JWT válido.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: La sesión no existe.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: La sesión está cerrada.
+      security:
+        - bearer: []
+      summary: Cobro manual del mozo (T11, DP-127)
+      tags:
+        - table-sessions
   /table-sessions/{id}/payments:
     get:
       description: 'Los payment de la sesión por createdAt e id ascendente, cada uno con su user y el restaurant del user (null en los pagos manuales). Sin pagos o con una sesión que no existe, []. Reproduce O2 a propósito (DP-50): sin RolesGuard ni chequeo de restaurante.'
@@ -1153,6 +1398,58 @@ paths:
       security:
         - bearer: []
       summary: Pagos de la sesión (T07)
+      tags:
+        - table-sessions
+  /table-sessions/{id}/request-help:
+    put:
+      description: Sin body. requestingHelp pasa a true y ningún endpoint lo vuelve a false (O1). Volver a pedirlo no cambia nada.
+      operationId: TableSessionsController_pedirAyuda
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionSinRelaciones'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El id no es un entero.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Sin JWT válido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El usuario no está en la sesión.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: La sesión no existe.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: La sesión está cerrada.
+      security:
+        - bearer: []
+      summary: Pide ayuda al mozo (DP-130)
       tags:
         - table-sessions
 servers: []
