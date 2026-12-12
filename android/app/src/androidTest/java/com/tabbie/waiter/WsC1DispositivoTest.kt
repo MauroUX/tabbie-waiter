@@ -10,6 +10,9 @@
 // el email, incluida TabbieDiag, hace fallar el test.
 // Change tk-05-eventos-y-consulta-periodica (TK-05): WS-c1 entero. Se le suman la conexión de eventos
 // abierta, una sola, y la primera consulta de solicitudes y de cobros de las dos mesas.
+// Change tk-09-ordenes (TK-09): la lista sin diseño del skeleton se va (DoD de TK-09), así que las
+// mesas se miran en la grilla de "Órdenes" (grilla-mesas) en lugar de lista-mesas (DP-144). Lo demás
+// no cambia.
 package com.tabbie.waiter
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -40,9 +43,9 @@ class WsC1DispositivoTest {
 
         compose.iniciarSesionPorLaPantalla(email, contrasena)
 
-        // La lista muestra exactamente las mesas 1 y 2.
-        compose.esperarHasta("aparece la mesa 1 en la lista") { compose.hayNodoConTag("mesa-1") }
-        compose.onNodeWithTag("lista-mesas").assertIsDisplayed()
+        // La grilla de "Órdenes" muestra exactamente las mesas 1 y 2.
+        compose.esperarHasta("aparece la mesa 1 en la grilla") { compose.hayNodoConTag("mesa-1") }
+        compose.onNodeWithTag("grilla-mesas").assertIsDisplayed()
         compose.onNodeWithTag("mesa-1").assertExists()
         compose.onNodeWithTag("mesa-2").assertExists()
         for (numero in 3..8) {

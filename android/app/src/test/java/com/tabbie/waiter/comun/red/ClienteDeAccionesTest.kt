@@ -596,7 +596,14 @@ class ClienteDeAccionesTest {
         metodo = "Cash"
     )
     private val mesa1 = ResultadoMesas.Mesas(
-        listOf(MesaActiva(1, 11, listOf(Pedido(501, EstadoDePedido.CONFIRMADO))))
+        listOf(
+            MesaActiva(
+                1,
+                11,
+                listOf(Pedido(501, EstadoDePedido.CONFIRMADO)),
+                total = BigDecimal("4500.00")
+            )
+        )
     )
 
     @Before

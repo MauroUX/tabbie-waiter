@@ -636,6 +636,7 @@ En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
 | Carga | "Cargando mesas…" |
 | Error | "No se pudieron cargar las mesas" · "La app vuelve a consultar sola en unos segundos." · "Volver a cargar" |
 | Vacío | "No hay mesas ocupadas" · "Cuando un comensal ocupe una mesa, aparece acá." |
+| "Pendientes" sin pedidos, con mesas ocupadas (DP-142) | "No hay pedidos pendientes" · "Los pedidos que confirmen los comensales aparecen acá." |
 | "Ingresadas" sin pedidos | "No hay pedidos en cocina" · "Los pedidos que mandes a cocina aparecen acá." |
 | Mandar a cocina | "Mandar a cocina" · "Mandando…" · "Actualizando…" |
 | Envío terminado (HU-04.c1), al pie (DS-20) | "Pedidos de la mesa %d mandados a cocina." |

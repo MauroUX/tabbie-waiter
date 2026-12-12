@@ -6,6 +6,7 @@ import com.tabbie.waiter.comun.eventos.EventoDeTabbie
 import com.tabbie.waiter.comun.red.ApiTabbie
 import com.tabbie.waiter.comun.red.Conexion
 import com.tabbie.waiter.comun.red.ConsultaPeriodica
+import com.tabbie.waiter.comun.red.ItemDeRed
 import com.tabbie.waiter.comun.red.MesaDeRed
 import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.comun.red.RespuestaDeConsulta
@@ -121,8 +122,11 @@ class RepositorioDeSalon(
                     numero = mesa.number,
                     sesionDeMesaId = sesion.id,
                     pedidos = sesion.orders.mapNotNull { pedido ->
-                        estadoDe(pedido.status)?.let { Pedido(pedido.id, it) }
-                    }
+                        estadoDe(pedido.status)?.let {
+                            Pedido(pedido.id, it, pedido.items.map(::itemDe))
+                        }
+                    },
+                    total = sesion.total
                 )
             }
         }
@@ -161,6 +165,17 @@ class RepositorioDeSalon(
         EstadoSalon.SinMesas -> emptyList()
         else -> null
     }
+
+    /** Solo lo que la pantalla muestra; las opciones, por id de la elegida y por id del valor (DP-141). */
+    private fun itemDe(item: ItemDeRed) = ItemDePedido(
+        id = item.id,
+        cantidad = item.quantity,
+        producto = item.product?.name,
+        categoria = item.product?.category,
+        opciones = item.selectedOptions
+            .sortedBy { it.id }
+            .flatMap { opcion -> opcion.values.sortedBy { it.id }.map { it.description } }
+    )
 
     /** Un `status` que la app no conoce no entra: descarta el pedido, no la consulta. */
     private fun estadoDe(status: String): EstadoDePedido? = when (status) {

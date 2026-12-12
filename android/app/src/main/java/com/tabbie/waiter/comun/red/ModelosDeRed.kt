@@ -31,10 +31,32 @@ class UsuarioDeCanje(val role: String, val restaurantId: String)
 class MesaDeRed(val id: Int, val number: Int, val activeSession: SesionDeMesaDeRed? = null)
 
 @Serializable
-class SesionDeMesaDeRed(val id: Int, val orders: List<PedidoDeRed> = emptyList())
+class SesionDeMesaDeRed(
+    val id: Int,
+    val orders: List<PedidoDeRed> = emptyList(),
+    @Serializable(with = Monto::class) val total: BigDecimal? = null
+)
+
+/** Un pedido de T05: sin `note`, `price` ni el usuario, que no se usan o son de O4. */
+@Serializable
+class PedidoDeRed(val id: Int, val status: String, val items: List<ItemDeRed> = emptyList())
 
 @Serializable
-class PedidoDeRed(val id: Int, val status: String)
+class ItemDeRed(
+    val id: Int,
+    val quantity: Int,
+    val product: ProductoDeRed? = null,
+    val selectedOptions: List<OpcionElegidaDeRed> = emptyList()
+)
+
+@Serializable
+class ProductoDeRed(val name: String, val category: String? = null)
+
+@Serializable
+class OpcionElegidaDeRed(val id: Int, val values: List<ValorDeOpcionDeRed> = emptyList())
+
+@Serializable
+class ValorDeOpcionDeRed(val id: Int, val description: String)
 
 @Serializable
 class CobroDeRed(

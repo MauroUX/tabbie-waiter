@@ -6,6 +6,8 @@
 // sesión, que no sale.
 // Change tk-05-eventos-y-consulta-periodica (TK-05): las mesas traen sus pedidos, y el registro anota
 // cada pedido confirmado que entra al estado.
+// Change tk-09-ordenes (TK-09): Salón lee el total de la sesión de T05 (DP-143), y mesaDeT05 lo trae en
+// "4500.00", así que las mesas esperadas llevan total = BigDecimal("4500.00"). Lo demás no cambia.
 package com.tabbie.waiter.salon
 
 import com.tabbie.waiter.DatosDePrueba
@@ -14,6 +16,7 @@ import com.tabbie.waiter.comun.red.ApiTabbie
 import com.tabbie.waiter.comun.red.ClienteHttp
 import com.tabbie.waiter.sesion.SesionActiva
 import com.tabbie.waiter.sesion.SesionEnMemoria
+import java.math.BigDecimal
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -29,6 +32,9 @@ class RepositorioDeSalonTest {
     private val sesionEnMemoria = SesionEnMemoria()
     private val registro = RegistroEnLista()
     private val jwt = DatosDePrueba.jwt(exp = DatosDePrueba.VENCE)
+
+    // El total de la sesión con que llega cada mesa de DatosDePrueba.mesaDeT05.
+    private val total = BigDecimal("4500.00")
 
     // Un restaurante distinto del de los datos iniciales: la ruta solo puede salir de la sesión.
     private val restaurante = "5a1a0000-0000-4000-8000-0000000000aa"
@@ -90,8 +96,8 @@ class RepositorioDeSalonTest {
         assertEquals(
             ResultadoMesas.Mesas(
                 listOf(
-                    MesaActiva(1, 12, listOf(Pedido(501, EstadoDePedido.CONFIRMADO))),
-                    MesaActiva(2, 11, listOf(Pedido(502, EstadoDePedido.CONFIRMADO)))
+                    MesaActiva(1, 12, listOf(Pedido(501, EstadoDePedido.CONFIRMADO)), total),
+                    MesaActiva(2, 11, listOf(Pedido(502, EstadoDePedido.CONFIRMADO)), total)
                 )
             ),
             resultado
@@ -126,8 +132,8 @@ class RepositorioDeSalonTest {
         assertEquals(
             ResultadoMesas.Mesas(
                 listOf(
-                    MesaActiva(1, 11, listOf(Pedido(501, EstadoDePedido.CONFIRMADO))),
-                    MesaActiva(2, 12, listOf(Pedido(502, EstadoDePedido.CONFIRMADO)))
+                    MesaActiva(1, 11, listOf(Pedido(501, EstadoDePedido.CONFIRMADO)), total),
+                    MesaActiva(2, 12, listOf(Pedido(502, EstadoDePedido.CONFIRMADO)), total)
                 )
             ),
             resultado

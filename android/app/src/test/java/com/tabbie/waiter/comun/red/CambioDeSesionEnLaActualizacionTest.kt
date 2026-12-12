@@ -128,7 +128,12 @@ class CambioDeSesionEnLaActualizacionTest {
         rol = "waiter"
     )
 
-    private val mesa1 = MesaActiva(1, 11, listOf(Pedido(501, EstadoDePedido.CONFIRMADO)))
+    private val mesa1 = MesaActiva(
+        1,
+        11,
+        listOf(Pedido(501, EstadoDePedido.CONFIRMADO)),
+        total = BigDecimal("4500.00")
+    )
     private val sol1 = SolicitudDeCobro(
         id = "sol-1",
         mesa = 1,

@@ -2,9 +2,13 @@
 // Corre en el emulador. La parte de la demo, en la variante demo compilada con
 // -PurlBase=http://10.0.2.2:<puerto>/, con Firebase y la cuenta de prueba (no corre en la CI,
 // DP-43). La parte local, en la variante local, con la réplica levantada para el control positivo.
+// Change tk-09-ordenes (TK-09): lista-mesas no existe desde TK-09, así que "no existe" pasaría siempre.
+// La reemplaza algo que se ve: el mozo sigue en el inicio de sesión (campo-email a la vista) y la
+// navegación principal no aparece (DP-144).
 package com.tabbie.waiter
 
 import android.security.NetworkSecurityPolicy
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -55,7 +59,8 @@ class SegC7DispositivoTest {
             "El registro no anota el inicio de sesión bloqueado",
             Dispositivo.lineasDelRegistro().any { it.contains(bloqueo) }
         )
-        compose.onNodeWithTag("lista-mesas").assertDoesNotExist()
+        compose.onNodeWithTag("campo-email").assertIsDisplayed()
+        compose.onNodeWithTag("navegacion-principal").assertDoesNotExist()
     }
 
     @Test

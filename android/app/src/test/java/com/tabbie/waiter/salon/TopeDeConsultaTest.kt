@@ -9,6 +9,8 @@
 // tiempo virtual: construye el repositorio con contextoDelTope = EmptyCoroutineContext, y la
 // consulta corre en el contexto de runTest.
 // Change tk-05-eventos-y-consulta-periodica (TK-05): la mesa trae su pedido, y el registro lo anota.
+// Change tk-09-ordenes (TK-09): Salón lee el total de la sesión de T05 (DP-143), y mesaDeT05 lo trae en
+// "4500.00", así que la mesa esperada lleva total = BigDecimal("4500.00"). Lo demás sigue igual.
 package com.tabbie.waiter.salon
 
 import com.tabbie.waiter.DatosDePrueba
@@ -20,6 +22,7 @@ import com.tabbie.waiter.sesion.SesionEnMemoria
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import java.math.BigDecimal
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -113,7 +116,14 @@ class TopeDeConsultaTest {
 
             assertEquals(
                 ResultadoMesas.Mesas(
-                    listOf(MesaActiva(1, 11, listOf(Pedido(501, EstadoDePedido.CONFIRMADO))))
+                    listOf(
+                        MesaActiva(
+                            1,
+                            11,
+                            listOf(Pedido(501, EstadoDePedido.CONFIRMADO)),
+                            total = BigDecimal("4500.00")
+                        )
+                    )
                 ),
                 resultado
             )

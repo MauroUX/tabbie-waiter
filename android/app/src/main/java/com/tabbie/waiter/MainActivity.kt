@@ -3,10 +3,16 @@ package com.tabbie.waiter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
+import com.tabbie.waiter.comun.ui.tema.Colores
 import com.tabbie.waiter.comun.ui.tema.TabbieTheme
-import com.tabbie.waiter.salon.SalonConectado
 import com.tabbie.waiter.sesion.InicioDeSesionConectado
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import dagger.hilt.android.AndroidEntryPoint
@@ -22,9 +28,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             TabbieTheme {
-                Surface {
-                    val sesion = sesionEnMemoria.sesion.collectAsState()
-                    if (sesion.value == null) InicioDeSesionConectado() else SalonConectado()
+                // El fondo va detrás de las barras del sistema y el contenido, adentro de ellas.
+                Surface(color = Colores.fondo) {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        val sesion = sesionEnMemoria.sesion.collectAsState()
+                        if (sesion.value == null) {
+                            InicioDeSesionConectado()
+                        } else {
+                            NavegacionConectada()
+                        }
+                    }
                 }
             }
         }

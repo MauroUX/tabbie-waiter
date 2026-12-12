@@ -4,12 +4,13 @@
 // que las transiciones se prueban en EstadoDelSalonTest. Acá queda que el ViewModel muestra el
 // estado del repositorio sin consultar por su cuenta, y que "Volver a cargar" le delega una vez.
 // Change tk-06-aviso-y-reconexion (TK-06): se va EstadoSalon.SinConexion (DP-121), así que el
-// recorrido de los estados ya no lo pasa; y el ViewModel muestra el estado de la conexión del
-// Monitor, que lee del repositorio (WS-c5, design D6).
+// recorrido de los estados ya no lo pasa.
+// Change tk-09-ordenes (TK-09): la conexión sale de este ViewModel y pasa a NavegacionViewModel
+// (design D5), así que su test se va de acá a NavegacionViewModelTest. Se suma la pestaña elegida,
+// que arranca en "Pendientes" y cambia con elegirPestana (HU-02.c3, design D3).
 package com.tabbie.waiter.salon
 
 import app.cash.turbine.test
-import com.tabbie.waiter.comun.red.Conexion
 import io.mockk.Runs
 import io.mockk.coVerify
 import io.mockk.every
@@ -64,22 +65,6 @@ class SalonViewModelTest {
     }
 
     @Test
-    fun `Salón · el ViewModel muestra el estado de la conexión del repositorio`() = runTest {
-        val conexion = MutableStateFlow(Conexion.CON_CONEXION)
-        every { repositorio.conexion } returns conexion
-        val viewModel = SalonViewModel(repositorio)
-
-        viewModel.conexion.test {
-            assertEquals(Conexion.CON_CONEXION, awaitItem())
-            conexion.value = Conexion.SIN_CONEXION
-            assertEquals(Conexion.SIN_CONEXION, awaitItem())
-            conexion.value = Conexion.CON_CONEXION
-            assertEquals(Conexion.CON_CONEXION, awaitItem())
-        }
-        coVerify(exactly = 0) { repositorio.consultarMesas(any()) }
-    }
-
-    @Test
     fun `Salón · volver a cargar le delega una vez al repositorio`() = runTest {
         val viewModel = SalonViewModel(repositorio)
 
@@ -87,5 +72,21 @@ class SalonViewModelTest {
 
         verify(exactly = 1) { repositorio.volverACargar() }
         coVerify(exactly = 0) { repositorio.consultarMesas(any()) }
+    }
+
+    @Test
+    fun `HU-02_c3 · la pestaña arranca en Pendientes y cambia con elegirPestana`() = runTest {
+        val viewModel = SalonViewModel(repositorio)
+
+        viewModel.pestana.test {
+            assertEquals(Pestana.PENDIENTES, awaitItem())
+            viewModel.elegirPestana(Pestana.INGRESADAS)
+            assertEquals(Pestana.INGRESADAS, awaitItem())
+            viewModel.elegirPestana(Pestana.PENDIENTES)
+            assertEquals(Pestana.PENDIENTES, awaitItem())
+        }
+        // Elegir una pestaña no consulta ni vuelve a cargar.
+        coVerify(exactly = 0) { repositorio.consultarMesas(any()) }
+        verify(exactly = 0) { repositorio.volverACargar() }
     }
 }
