@@ -24,13 +24,13 @@
 
 - [x] 3.1 WS-c11 en tiempo real: 20 de 20, con la tabla y los registros en `docs/evidencias/tk-07/`
 - [x] 3.2 WS-c5, WS-c6, WS-c7 y WS-c9 otra vez, con las suites en tiempo real de TK-06, y sus registros en `docs/evidencias/tk-07/skeleton/`
-- [ ] 3.3 En el turno del emulador que da el humano, con el merge de TK-09 traído y la réplica del puerto 3000: WS-c1 con `WsC1DispositivoTest`, y WS-c2 y WS-c3 con `medir-eventos.sh`, con sus registros
-- [ ] 3.4 `docs/evidencias/tk-07/hecho-cuando.md`: los ocho criterios, cada uno con su corrida, y cada riesgo de la sección 6.1 con el test que lo despeja
+- [x] 3.3 En el turno del emulador que da el humano, con el merge de TK-09 traído y la réplica del puerto 3000: WS-c1 con `WsC1DispositivoTest`, y WS-c2 y WS-c3 con `medir-eventos.sh`, con sus registros
+- [x] 3.4 `docs/evidencias/tk-07/hecho-cuando.md`: los ocho criterios, cada uno con su corrida, y cada riesgo de la sección 6.1 con el test que lo despeja
 
 ## 4. Documentación y cierre
 
-- [ ] 4.1 DP-150 a DP-154 en su sección de `docs/backlog/tickets/README.md`; `componentes.md` (Cliente HTTP y Acciones), `walking-skeleton.md` (sección 8), `android/CLAUDE.md` y TK-12, TK-15 y TK-16 al día; ningún documento contradice el código
-- [ ] 4.2 `/opsx:verify` sin hallazgos críticos
+- [x] 4.1 DP-150 a DP-154 en su sección de `docs/backlog/tickets/README.md`; `componentes.md` (Cliente HTTP y Acciones), `walking-skeleton.md` (sección 8), `android/CLAUDE.md` y TK-12, TK-15 y TK-16 al día; ningún documento contradice el código
+- [x] 4.2 `/opsx:verify` sin hallazgos críticos
 
 ## 5. Revisión adversarial del PR #30
 

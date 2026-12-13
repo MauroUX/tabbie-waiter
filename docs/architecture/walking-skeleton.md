@@ -239,3 +239,5 @@ HU-02.h1 es además la que comprueba, en el lote 1, la consulta periódica que W
 - Los riesgos técnicos de la sección 6.1 están despejados.
 - El lote 1 puede empezar por HU-02 sin construir nada de lo que lista el alcance.
 - Los criterios de la sección 5.2 y los riesgos de la sección 6.2 se cumplen en la ampliación.
+
+Los ocho criterios y los riesgos de la sección 6.1 se comprobaron en TK-07, cada uno con su corrida: [hecho-cuando.md](../evidencias/tk-07/hecho-cuando.md).

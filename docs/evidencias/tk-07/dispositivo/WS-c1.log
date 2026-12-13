@@ -1,0 +1,6 @@
+2026-12-12T23:13:32.941719Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-13T15:13:33Z
+2026-12-12T23:13:32.981571Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-13T15:13:33Z
+2026-12-12T23:13:33.112156Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-12T23:13:33.113722Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-12T23:13:33.175801Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-12T23:13:33.405597Z cobros actualizados origen=consulta sesion=2 cantidad=0
