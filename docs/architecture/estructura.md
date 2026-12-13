@@ -105,7 +105,7 @@ Los componentes de [componentes.md](componentes.md), sección 1, se reparten as�
 | `comun/almacenamiento/` | DataStore cifrado con una clave del Android Keystore, para la sesión; DataStore de las marcas (0005) |
 | Raíz del paquete base | La aplicación de Hilt, la actividad y la navegación principal, que junta lo de todas las funcionalidades |
 
-El componente Acciones de [componentes.md](componentes.md) queda repartido: cada acción vive en la funcionalidad de la pantalla desde la que se dispara, y aplica ahí la revisión previa, el bloqueo y la actualización posterior (0007). La regla de no reintentar es del Cliente HTTP, en `comun/red/`.
+El componente Acciones de [componentes.md](componentes.md) queda repartido: cada acción vive en la funcionalidad de la pantalla desde la que se dispara, y aplica ahí la revisión previa y el bloqueo (0007). El envío sin repetir y la actualización posterior son de `ClienteDeAcciones`, en `comun/red/`, junto a la regla de no reintentar del Cliente HTTP (DP-150 a DP-153).
 
 El paquete base es `com.tabbie.waiter`, igual que el `applicationId` de las tres variantes (DP-88).
 
@@ -143,6 +143,7 @@ La app, la réplica, el simulador y la documentación están en un solo reposito
   - dentro de una funcionalidad, la interfaz depende del ViewModel y el ViewModel de los repositorios, nunca al revés;
   - una funcionalidad puede usar los repositorios de otra, pero no sus pantallas: `cobros/` e `impresora/` usan Salón, como en el diagrama de componentes;
   - `comun/` no depende de ninguna funcionalidad. Cuando necesita algo de una (el Cliente HTTP le pide la renovación a Sesión, 0004), lo pide por una interfaz que define `comun/` y que la funcionalidad implementa, conectadas con Hilt (0003).
+  - **Excepciones declaradas:** Eventos (`comun/eventos/`) traduce los eventos a los tipos de `cobros/` y lee la sesión de `sesion/`; `ClienteDeAcciones` (`comun/red/`) actualiza con `RepositorioDeSalon` y `RepositorioDeCobros` y devuelve sus resultados (DP-153). Ninguna funcionalidad depende de ellos a la inversa salvo por Hilt.
 
 ## 3. Qué carpeta toca cada tipo de ticket
 

@@ -4,5 +4,6 @@ package com.tabbie.waiter.comun.diagnostico
 enum class Origen(val texto: String) {
     CONSULTA("consulta"),
     EVENTO("evento"),
-    RECONEXION("reconexion")
+    RECONEXION("reconexion"),
+    ACCION("accion")
 }
