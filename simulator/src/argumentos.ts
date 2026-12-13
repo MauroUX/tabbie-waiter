@@ -3,7 +3,7 @@
 // sin mandar ninguna petición ni escribir el registro.
 import { parseArgs } from 'node:util';
 
-export const ESCENARIOS = ['esc-1', 'esc-2', 'esc-4', 'esc-5', 'esc-7', 'cobro-otra-tablet'] as const;
+export const ESCENARIOS = ['esc-1', 'esc-2', 'esc-4', 'esc-5', 'esc-6', 'esc-7', 'cobro-otra-tablet', 'eliminar-otra-tablet', 'cerrar-otra-tablet'] as const;
 export type Escenario = (typeof ESCENARIOS)[number];
 
 export const METODOS_DE_COBRO = ['POS', 'Cash'] as const;
@@ -44,8 +44,11 @@ export type Argumentos =
   | ({ escenario: 'esc-4'; invitado: string | undefined } & Comunes)
   | ({ escenario: 'esc-7'; invitado: string; pedido: number; motivo: string | undefined } & Comunes)
   | ({ escenario: 'cobro-otra-tablet'; cobro: MontoDelCobro } & Comunes)
+  | ({ escenario: 'eliminar-otra-tablet'; solicitud: string | undefined } & Comunes)
+  | ({ escenario: 'cerrar-otra-tablet' } & Comunes)
   | ({
-      escenario: 'esc-5';
+      // esc-6 es esc-5 con `userId: "guest"` en la solicitud (DP-161).
+      escenario: 'esc-5' | 'esc-6';
       invitado: string | undefined;
       monto: number;
       propina: number;
@@ -63,6 +66,11 @@ export const USO = `Uso:
   simulador esc-7 --mesa <n> --invitado <guestId> --pedido <id> [--restaurante <uuid>] [--motivo <texto>]
   simulador cobro-otra-tablet --mesa <n> (--monto <n> | --dejar-pagado <n> | --dejar-saldo <n>) [--restaurante <uuid>]
                   (montos con hasta 2 decimales; el segundo mozo sale de JWT_OTRA_TABLET o de Firebase, DP-132)
+  simulador esc-6 --mesa <n> --monto <n> [las opciones de esc-5]   (la solicitud va con userId "guest", C11)
+  simulador eliminar-otra-tablet --mesa <n> [--solicitud <id>]
+                  (sin --solicitud, elimina la única solicitud de la mesa; con ella, comprueba que sea de --mesa;
+                  el segundo mozo, como en cobro-otra-tablet)
+  simulador cerrar-otra-tablet --mesa <n> [--restaurante <uuid>]
   comunes: [--registro <ruta>] [--replica <url>]   (sin --replica usa REPLICA_URL)`;
 
 type Opciones = Record<string, { type: 'string' }>;
@@ -72,6 +80,16 @@ const COMUNES: Opciones = {
   restaurante: { type: 'string' },
   registro: { type: 'string' },
   replica: { type: 'string' },
+};
+
+const OPCIONES_DE_ESC_5: Opciones = {
+  ...COMUNES,
+  invitado: { type: 'string' },
+  monto: { type: 'string' },
+  propina: { type: 'string' },
+  metodo: { type: 'string' },
+  'pedidos-cubiertos': { type: 'string' },
+  'lineas-cubiertas': { type: 'string' },
 };
 
 const OPCIONES_DE: Record<Escenario, Opciones> = {
@@ -85,15 +103,10 @@ const OPCIONES_DE: Record<Escenario, Opciones> = {
     'dejar-pagado': { type: 'string' },
     'dejar-saldo': { type: 'string' },
   },
-  'esc-5': {
-    ...COMUNES,
-    invitado: { type: 'string' },
-    monto: { type: 'string' },
-    propina: { type: 'string' },
-    metodo: { type: 'string' },
-    'pedidos-cubiertos': { type: 'string' },
-    'lineas-cubiertas': { type: 'string' },
-  },
+  'esc-5': OPCIONES_DE_ESC_5,
+  'esc-6': OPCIONES_DE_ESC_5,
+  'eliminar-otra-tablet': { ...COMUNES, solicitud: { type: 'string' } },
+  'cerrar-otra-tablet': { ...COMUNES },
 };
 
 /** El formato de `guestId` de `/auth/guest` (DP-73). */
@@ -225,6 +238,22 @@ export function leerArgumentos(argv: string[], entorno: Record<string, string | 
     const [tipo] = dados;
     return { escenario, ...comunes, cobro: { tipo, centavos: centavos(tipo, valores[tipo] as string) } };
   }
+  if (escenario === 'cerrar-otra-tablet') {
+    return { escenario, ...comunes };
+  }
+  if (escenario === 'eliminar-otra-tablet') {
+    if (valores.restaurante !== undefined) {
+      throw new ErrorDeArgumentos(
+        '--restaurante no se acepta en eliminar-otra-tablet: T13 elimina la solicitud del restaurante del mozo (DP-159)',
+      );
+    }
+    if (valores.solicitud !== undefined && !/^[A-Za-z0-9-]{1,128}$/.test(valores.solicitud)) {
+      throw new ErrorDeArgumentos(
+        `--solicitud tiene que tener de 1 a 128 letras, números o guiones (recibió "${valores.solicitud}")`,
+      );
+    }
+    return { escenario, ...comunes, solicitud: valores.solicitud };
+  }
   if (valores.monto === undefined) {
     throw new ErrorDeArgumentos('falta --monto');
   }
@@ -233,7 +262,7 @@ export function leerArgumentos(argv: string[], entorno: Record<string, string | 
     throw new ErrorDeArgumentos(`--metodo tiene que ser POS o Cash (recibió "${metodo}")`);
   }
   return {
-    escenario,
+    escenario: escenario as 'esc-5' | 'esc-6',
     ...comunes,
     invitado: valores.invitado === undefined ? undefined : guestId(valores.invitado),
     monto: entero('monto', valores.monto, 1),

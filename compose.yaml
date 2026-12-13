@@ -179,7 +179,7 @@ services:
       FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
       SEGUNDA_CORRIDA_DESDE: ${SEGUNDA_CORRIDA_DESDE:-}
       # DP-136: con EVIDENCIA_DIR (por ejemplo /evidencias) las pruebas de seguridad escriben su evidencia en
-      # docs/evidencias/tk-08/. Sin ella no escriben nada, como en la CI.
+      # docs/evidencias/tk-08/ (SEG-c1, SEG-c3 y SEG-c4) y docs/evidencias/tk-13/ (SEG-c2, DP-163). Sin ella no escriben nada, como en la CI.
       EVIDENCIA_DIR: ${EVIDENCIA_DIR:-}
     # Las contraseñas de las cuentas de prueba (solo las pruebas locales); en la CI el archivo no existe.
     env_file:
@@ -187,7 +187,7 @@ services:
         required: false
     volumes:
       - .:/repo:ro
-      # DP-136: la única carpeta del repo con escritura; la evidencia de SEG-c1, SEG-c3 y SEG-c4 (EVIDENCIA_DIR).
+      # DP-136: la única carpeta del repo con escritura; la evidencia de SEG-c1 a SEG-c4 (EVIDENCIA_DIR).
       - ./docs/evidencias:/evidencias
     depends_on:
       replica:
@@ -197,7 +197,7 @@ services:
 
   # Simulador de comensales (TK-03, D7). Perfil `simulador`: un escenario por corrida, contra la réplica ya cargada.
   #   docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-1 --mesa 1
-  # Los argumentos son los del escenario (esc-1, esc-2, esc-4, esc-5, esc-7 o cobro-otra-tablet); el registro del turno queda en simulator/registros/.
+  # Los argumentos son los del escenario (esc-1, esc-2, esc-4, esc-5, esc-6, esc-7, cobro-otra-tablet, eliminar-otra-tablet o cerrar-otra-tablet); el registro del turno queda en simulator/registros/.
   # No necesita variables de la base ni de Redis: habla con la réplica solo por HTTP.
   simulador:
     profiles: ["simulador"]

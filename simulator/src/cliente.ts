@@ -18,6 +18,10 @@ export const PETICION = {
   iniciarSesion: 'POST /auth/login',
   mesasActivas: 'GET /restaurants/:id/tables/active',
   cobroManual: 'POST /table-sessions/:id/add-payment',
+  // Las del eliminar y cerrar desde otra tablet (TK-13, DP-162).
+  solicitudesDelMozo: 'GET /payments/in-person-requests',
+  eliminarSolicitud: 'DELETE /payments/in-person-requests/:requestId',
+  cerrarSesion: 'PATCH /table-sessions/close/:id',
 } as const;
 export type Peticion = (typeof PETICION)[keyof typeof PETICION];
 
@@ -64,7 +68,7 @@ export interface Turno {
 
 export interface Envio {
   peticion: Peticion;
-  metodo: 'GET' | 'POST' | 'PUT';
+  metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   ruta: string;
   cuerpo?: unknown;
   /** El comensal manda su JWT (todas menos `/auth/guest` y `/join`). */
@@ -72,6 +76,8 @@ export interface Envio {
   /** Ids que se conocen antes de mandar la petición. */
   orderId?: number;
   monto?: number;
+  /** El id de la solicitud, si se conoce antes de mandar (T13). */
+  requestId?: string;
   /** La sesión, si el que manda no es un comensal con sesión (el mozo). */
   tableSessionId?: number;
 }
@@ -178,7 +184,7 @@ export async function enviar(
       : { comensal: null, mozo: { userId: comensal.userId } }),
     tableSessionId: comensal instanceof Comensal ? comensal.tableSessionId : (ids.tableSessionId ?? envio.tableSessionId ?? null),
     orderId: ids.orderId ?? envio.orderId ?? null,
-    requestId: ids.requestId ?? null,
+    requestId: ids.requestId ?? envio.requestId ?? null,
     monto: envio.monto ?? null,
     estado,
     resultado,

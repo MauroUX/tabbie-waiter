@@ -19,6 +19,50 @@ components:
       required:
         - amount
       type: object
+    ConfirmacionDePagoDto:
+      properties:
+        amount:
+          description: Monto con propina. Mayor que 0, con 2 decimales como máximo.
+          type: number
+        lineItemIds:
+          description: Se acepta y no se usa (DP-158).
+          items:
+            type: number
+          type: array
+        method:
+          description: Se guarda tal cual, sin validar el valor (POS, Cash, Mercadopago…).
+          type: string
+        noTipAmount:
+          description: 'La parte sin propina: entre 0 y amount. Si falta, vale amount.'
+          type: number
+        order:
+          additionalProperties: true
+          description: Se acepta y no se usa (DP-158).
+          type: object
+        orderIds:
+          description: Se acepta y no se usa (DP-158).
+          items:
+            type: number
+          type: array
+        paymentRequestId:
+          description: 'El id de la solicitud confirmada: texto no vacío.'
+          type: string
+        prepaid:
+          description: Si falta, falso. Con true, no se borran las otras solicitudes de la sesión.
+          type: boolean
+        sessionId:
+          description: 'Se acepta y no se usa (DP-158): la sesión es la de la ruta.'
+          type: integer
+        userId:
+          description: 'user.id del comensal. Un entero positivo de un usuario existente; si Number(userId) es NaN ("guest", o falta), T12 escribe los montos y responde 400 (C11, a propósito: DP-50, DP-156). Un valor que no es número ni texto (true, arreglo, objeto, null) responde 400 sin escribir nada (DP-155).'
+          oneOf:
+            - type: integer
+            - type: string
+      required:
+        - paymentRequestId
+        - userId
+        - amount
+      type: object
     CrearPedidoDto:
       properties:
         items:
@@ -125,6 +169,18 @@ components:
         - amount
         - noTipAmount
         - method
+      type: object
+    EventoSolicitudEliminada:
+      properties:
+        requestId:
+          description: El id de la solicitud eliminada.
+          type: string
+        restaurantId:
+          format: uuid
+          type: string
+      required:
+        - requestId
+        - restaurantId
       type: object
     GuestDto:
       properties:
@@ -1163,6 +1219,47 @@ paths:
       summary: Solicitudes de cobro del restaurante del usuario (T06)
       tags:
         - payments
+  /payments/in-person-requests/{requestId}:
+    delete:
+      description: J + R (admin, waiter, backoffice). Un solo DEL de in-person-request:restaurant-<restaurante del usuario>:<requestId>. Si borró la clave, emite in-person-payment-request-deleted (data {requestId, restaurantId}) y responde 200 con ese mismo objeto; si no había nada (de otro restaurante, inexistente, vencida o ya eliminada), 404 y ningún evento. Un usuario sin restaurante recibe 403.
+      operationId: PaymentsController_eliminar
+      parameters:
+        - description: 'Id de la solicitud: un uuid o mp-…; no se valida su forma.'
+          in: path
+          name: requestId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoSolicitudEliminada'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Sin JWT válido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: El rol no tiene acceso, o el usuario no tiene restaurante.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: La solicitud no existe en el restaurante del usuario.
+      security:
+        - bearer: []
+      summary: Elimina una solicitud de cobro del restaurante del usuario (T13, DP-159)
+      tags:
+        - payments
   /restaurants/{id}/tables/active:
     get:
       description: 'Mesas con isBusy y una sesión activa (closedAt nulo), por number ascendente. Cada sesión trae sus usuarios y sus pedidos (sin los pending, con los canceled, por createdAt ascendente). Reproduce O4 a propósito (DP-50): no excluye campos, así que llegan mercadoPagoToken, mercadoPagoRefreshToken y los email. El JWT va en Authorization: Bearer o en ?token=.'
@@ -1202,7 +1299,7 @@ paths:
         - restaurants
   /sse/waiters:
     get:
-      description: 'Server-Sent Events del restaurante del usuario. El JWT va en Authorization: Bearer o en ?token=; con un JWT vencido responde 401 antes de abrir el stream. Sin heartbeat ni replay. Eventos: `order-confirmed-notification` (data: {"body": "<JSON en string>"} con orderId, tableNumber, tableSessionId, restaurantId y confirmedAt, esquemas EventoPedidoConfirmado y CuerpoDePedidoConfirmado; lo emite PUT /orders/:id/confirm), `in-person-payment-request` (data: la solicitud de cobro, esquema EventoSolicitudDeCobro; lo emite POST /payments/in-person-request) e `in-person-payment-request-deleted` (data: {requestId, restaurantId}; lo emite DELETE /payments/in-person-requests/:requestId, TK-13, todavía no construido).'
+      description: 'Server-Sent Events del restaurante del usuario. El JWT va en Authorization: Bearer o en ?token=; con un JWT vencido responde 401 antes de abrir el stream. Sin heartbeat ni replay. Eventos: `order-confirmed-notification` (data: {"body": "<JSON en string>"} con orderId, tableNumber, tableSessionId, restaurantId y confirmedAt, esquemas EventoPedidoConfirmado y CuerpoDePedidoConfirmado; lo emite PUT /orders/:id/confirm), `in-person-payment-request` (data: la solicitud de cobro, esquema EventoSolicitudDeCobro; lo emite POST /payments/in-person-request) e `in-person-payment-request-deleted` (data: {requestId, restaurantId}, esquema EventoSolicitudEliminada; lo emite DELETE /payments/in-person-requests/:requestId).'
       operationId: SseController_mozos
       parameters: []
       responses:
@@ -1362,6 +1459,58 @@ paths:
       security:
         - bearer: []
       summary: Cobro manual del mozo (T11, DP-127)
+      tags:
+        - table-sessions
+  /table-sessions/{id}/pay:
+    post:
+      description: 'amountPaid += noTipAmount y tips += amount - noTipAmount, con un payment (method, prepaid y userId del cuerpo). Si la sesión queda saldada marca los pedidos y, con prepaid falso, borra las solicitudes de la sesión; siempre borra la solicitud paymentRequestId, sin evento y sin comprobar que existía (RA-5). Reproduce O2 a propósito: sin RolesGuard ni chequeo de restaurante. Reproduce C11 a propósito: con userId no numérico ("guest") escribe amountPaid y tips y responde 400, sin payment, sin marcar pedidos y sin borrar la solicitud (DP-156).'
+      operationId: TableSessionsController_pagar
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmacionDePagoDto'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionSinRelaciones'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Id o cuerpo inválidos, monto mayor que el total, userId inválido, o C11.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: Sin JWT válido.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: La sesión no existe.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorHttp'
+          description: La sesión está cerrada.
+      security:
+        - bearer: []
+      summary: Confirma una solicitud de cobro (T12, DP-155)
       tags:
         - table-sessions
   /table-sessions/{id}/payments:

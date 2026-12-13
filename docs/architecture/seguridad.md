@@ -129,7 +129,7 @@ RA-1 a RA-7 se aceptan porque el backend no se modifica (PRD, sección 9; 0002):
 - **Qué hace la app:** no usa ese hueco: solo opera sesiones de su restaurante que llegaron en T05 (PA-2). Muestra todos los cobros de cada mesa (RF-23), así que un cobro que el mozo no registró queda a la vista; un cobro manual ajeno aparece como "Pago manual", igual que uno propio, porque el backend no guarda quién lo registró (C8, C10).
 - **Por qué se acepta:** solo se cierra en el backend. Queda documentado para el equipo de Tabbie.
 - **Cancelar un pedido (T09), con el mismo hueco:** `PUT /orders/:id/cancel` tampoco controla el restaurante: un mozo de otro restaurante puede cancelar un pedido de cualquier estado menos `canceled`, sin revertir lo cobrado (C6). La fila T09 no lo pide, y la réplica lo reproduce así (DP-126). La app solo cancela pedidos de las mesas que llegaron en T05 (PA-2).
-- **Comprobación:** SEG-c2.
+- **Comprobación:** SEG-c2, contra la réplica: un invitado que no está en la mesa lee los cobros (T07), cobra $1 (T11) y confirma una solicitud (T12) de una mesa del restaurante 1, y el mozo del restaurante 2 lee y cobra en la misma sesión; las cinco peticiones responden con éxito. Se comprueba desde [TK-13](../backlog/tickets/TK-13-simulador-pagos.md) con `replica/tests/seguridad/seg-c2.test.ts`, en la CI; la evidencia está en `docs/evidencias/tk-13/seg-c2.md` (DP-163).
 
 ### RA-3 · O3: endpoints públicos en la cadena del mozo
 

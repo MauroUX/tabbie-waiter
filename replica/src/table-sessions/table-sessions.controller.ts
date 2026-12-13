@@ -13,7 +13,7 @@ import { JwtAuthGuard } from '../guards/auth/jwt-auth.guard';
 import { Roles } from '../guards/roles/roles.decorator';
 import { ErrorHttp } from '../openapi/error-http';
 import type { User } from '../users/user.entity';
-import { CobroManualDto, JoinDto, PagoDeSesion, SesionDeJoin, SesionSinRelaciones } from './dto';
+import { CobroManualDto, ConfirmacionDePagoDto, JoinDto, PagoDeSesion, SesionDeJoin, SesionSinRelaciones } from './dto';
 import { TableSessionsService } from './table-sessions.service';
 
 @ApiTags('table-sessions')
@@ -95,6 +95,34 @@ export class TableSessionsController {
   @ApiResponse({ status: 409, description: 'La sesión está cerrada.', type: ErrorHttp })
   cobrar(@Param('id') id: string, @Body() cuerpo: unknown): Promise<SesionSinRelaciones> {
     return this.sesiones.cobroManual(id, cuerpo);
+  }
+
+  /**
+   * T12 (DP-155 a DP-158). O2 a propósito (DP-50): `@Roles` sin `RolesGuard` y sin chequeo de restaurante. C11 a
+   * propósito: con `Number(userId)` NaN escribe los montos y responde 400.
+   */
+  @Post(':id/pay')
+  @UseGuards(JwtAuthGuard)
+  @Roles('admin', 'waiter', 'backoffice')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Confirma una solicitud de cobro (T12, DP-155)',
+    description:
+      'amountPaid += noTipAmount y tips += amount - noTipAmount, con un payment (method, prepaid y userId del cuerpo). ' +
+      'Si la sesión queda saldada marca los pedidos y, con prepaid falso, borra las solicitudes de la sesión; siempre ' +
+      'borra la solicitud paymentRequestId, sin evento y sin comprobar que existía (RA-5). Reproduce O2 a propósito: ' +
+      'sin RolesGuard ni chequeo de restaurante. Reproduce C11 a propósito: con userId no numérico ("guest") escribe ' +
+      'amountPaid y tips y responde 400, sin payment, sin marcar pedidos y sin borrar la solicitud (DP-156).',
+  })
+  @ApiParam({ name: 'id', type: 'integer' })
+  @ApiBody({ type: ConfirmacionDePagoDto })
+  @ApiCreatedResponse({ type: SesionSinRelaciones })
+  @ApiResponse({ status: 400, description: 'Id o cuerpo inválidos, monto mayor que el total, userId inválido, o C11.', type: ErrorHttp })
+  @ApiResponse({ status: 401, description: 'Sin JWT válido.', type: ErrorHttp })
+  @ApiResponse({ status: 404, description: 'La sesión no existe.', type: ErrorHttp })
+  @ApiResponse({ status: 409, description: 'La sesión está cerrada.', type: ErrorHttp })
+  pagar(@Param('id') id: string, @Body() cuerpo: unknown): Promise<SesionSinRelaciones> {
+    return this.sesiones.confirmarSolicitud(id, cuerpo);
   }
 
   /** T14 (DP-129). O3, reproducido a propósito (DP-50): sin guard. */

@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { JwtAuthGuard } from '../guards/auth/jwt-auth.guard';
 import { ErrorHttp } from '../openapi/error-http';
 import type { User } from '../users/user.entity';
-import { CuerpoDePedidoConfirmado, EventoPedidoConfirmado, EventoSolicitudDeCobro } from './eventos';
+import { CuerpoDePedidoConfirmado, EventoPedidoConfirmado, EventoSolicitudDeCobro, EventoSolicitudEliminada } from './eventos';
 import { SseService } from './sse.service';
 
 @ApiTags('sse')
@@ -26,8 +26,8 @@ export class SseController {
       'PUT /orders/:id/confirm), ' +
       '`in-person-payment-request` (data: la solicitud de cobro, esquema EventoSolicitudDeCobro; lo emite ' +
       'POST /payments/in-person-request) e ' +
-      '`in-person-payment-request-deleted` (data: {requestId, restaurantId}; lo emite ' +
-      'DELETE /payments/in-person-requests/:requestId, TK-13, todavía no construido).',
+      '`in-person-payment-request-deleted` (data: {requestId, restaurantId}, esquema EventoSolicitudEliminada; lo emite ' +
+      'DELETE /payments/in-person-requests/:requestId).',
   })
   @ApiProduces('text/event-stream')
   @ApiResponse({
@@ -36,7 +36,7 @@ export class SseController {
     content: { 'text/event-stream': { schema: { type: 'string' } } },
   })
   // Los errores salen como JSON antes de abrir el stream, no como text/event-stream.
-  @ApiExtraModels(ErrorHttp, EventoPedidoConfirmado, CuerpoDePedidoConfirmado, EventoSolicitudDeCobro)
+  @ApiExtraModels(ErrorHttp, EventoPedidoConfirmado, CuerpoDePedidoConfirmado, EventoSolicitudDeCobro, EventoSolicitudEliminada)
   @ApiResponse({
     status: 401,
     description: 'Sin JWT, vencido, con otra firma o con un userId inexistente.',
