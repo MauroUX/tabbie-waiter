@@ -7,6 +7,7 @@
 // Eventos y la sincronización (DP-123). Con T05 cada 1 s (DP-115), en el pedido que llega por evento
 // y en el evento ilegible la réplica agrega cada pedido a T05 justo antes de escribir su evento, así
 // la T05 que el evento dispara ya lo ve y la periódica no lo trae antes.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter
 
 import com.tabbie.waiter.cobros.RepositorioDeCobros
@@ -177,7 +178,8 @@ class EventosDePuntaAPuntaTest {
                 userId = "101",
                 monto = BigDecimal("1500"),
                 montoSinPropina = BigDecimal("1400"),
-                metodo = "Cash"
+                metodo = "Cash",
+                nombre = DatosDePrueba.nombreDeComensal(1)
             )
             esperarHasta("la solicitud en el estado") {
                 cobros.estado.value.solicitudes == listOf(solicitud)

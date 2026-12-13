@@ -2,6 +2,8 @@
 // Cubre Boton, BotonDeIcono, CampoDeTexto, CampoDeContrasena, DialogoDeConfirmacion (y
 // ParDeDialogo), AvisoSinConexion, EstadoDeCarga, EstadoDeError y EstadoVacio. Cómo se ven lo
 // comprueba CapturasTest.
+// Change tk-14-pagos-solicitudes (TK-14): suma que el destructivo de texto acepta fondoBase y
+// que sin pasarlo se dibuja igual, con su valor por defecto.
 package com.tabbie.waiter.comun.ui.componentes
 
 import androidx.activity.ComponentDialog
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tabbie.waiter.R
+import com.tabbie.waiter.comun.ui.tema.Colores
 import com.tabbie.waiter.comun.ui.tema.TabbieTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -200,6 +203,39 @@ class ComponentesTest {
             compose.onNodeWithText(it.name).assertHeightIsEqualTo(48.dp)
             compose.onNodeWithText("${it.name} en curso").assertHeightIsEqualTo(48.dp)
         }
+    }
+
+    // TK-14: fondoBase tiene su valor por defecto, así que el destructivo de texto se dibuja y
+    // responde igual sin pasarlo que pasándolo.
+    @Test
+    fun `Botón · el destructivo de texto se dibuja sin pasar fondoBase y también pasándolo`() {
+        var toquesSinFondo = 0
+        var toquesConFondo = 0
+        mostrar {
+            Column {
+                Boton(
+                    texto = "Eliminar",
+                    alTocar = { toquesSinFondo++ },
+                    variante = VarianteDeBoton.DestructivoDeTexto
+                )
+                Boton(
+                    texto = "Eliminar sobre agrupada",
+                    alTocar = { toquesConFondo++ },
+                    variante = VarianteDeBoton.DestructivoDeTexto,
+                    fondoBase = Colores.superficieAgrupada
+                )
+            }
+        }
+
+        compose.onNodeWithText("Eliminar").assertIsDisplayed().assertIsEnabled().performClick()
+        compose
+            .onNodeWithText("Eliminar sobre agrupada")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
+
+        assertEquals(1, toquesSinFondo)
+        assertEquals(1, toquesConFondo)
     }
 
     // ---------- BotonDeIcono ----------

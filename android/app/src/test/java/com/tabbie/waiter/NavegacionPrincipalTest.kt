@@ -10,6 +10,11 @@
 // NavegacionConectada y OrdenesConectada sobre un SalonViewModel real, creado fuera de la
 // composición, para que la pestaña no viva en el test: tiene que sobrevivir a ir y volver de "Pagos".
 // El repositorio y el Monitor van en MockK.
+// Change tk-14-pagos-solicitudes (TK-14): "Pagos" deja de ser provisoria (DP-147 se va; HU-02.c1
+// modificado). Donde estaba PagosProvisoria va PantallaPagos sin mesas ocupadas, con su testTag
+// pantalla-pagos y sus textos; lo que afirma cada test no cambia. NavegacionConectada recibe además
+// el IndicadorDePagosViewModel (con el Salón y Cobros en MockK) y una pantalla "Pagos" puesta directo,
+// porque sus valores por defecto los da Hilt.
 package com.tabbie.waiter
 
 import androidx.compose.runtime.Composable
@@ -34,6 +39,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.tabbie.waiter.cobros.EstadoDeCobros
+import com.tabbie.waiter.cobros.EstadoPagos
+import com.tabbie.waiter.cobros.IndicadorDePagosViewModel
+import com.tabbie.waiter.cobros.PantallaPagos
+import com.tabbie.waiter.cobros.RepositorioDeCobros
 import com.tabbie.waiter.comun.red.Conexion
 import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.comun.ui.tema.TabbieTheme
@@ -69,10 +79,10 @@ class NavegacionPrincipalTest {
     private val tagOrdenes = "item-ordenes"
     private val tagPagos = "item-pagos"
     private val tagAviso = "aviso-sin-conexion"
-    private val tagPagosProvisoria = "pagos-provisoria"
+    private val tagPantallaPagos = "pantalla-pagos"
     private val textoDelAviso = "Sin conexión. Lo que ves puede no estar al día."
-    private val pagosTitulo = "Pagos todavía no está disponible"
-    private val pagosLinea = "Por ahora, sigue las mesas en Órdenes."
+    private val pagosTitulo = "No hay mesas ocupadas"
+    private val pagosLinea = "Cuando un comensal ocupe una mesa, aparece acá."
 
     private var seccion by mutableStateOf(Seccion.ORDENES)
     private var sinConexion by mutableStateOf(false)
@@ -116,7 +126,12 @@ class NavegacionPrincipalTest {
                 alVolverACargar = {}
             )
 
-            Seccion.PAGOS -> PagosProvisoria()
+            Seccion.PAGOS -> PantallaPagos(
+                estado = EstadoPagos.SinMesas,
+                alVolverACargar = {},
+                alConfirmar = {},
+                alEliminar = {}
+            )
         }
     }
 
@@ -178,7 +193,7 @@ class NavegacionPrincipalTest {
     }
 
     @Test
-    fun `HU-02_c1 · en Pagos se ve su estado provisorio y la barra, y Órdenes vuelve igual`() {
+    fun `HU-02_c1 · en Pagos se ve su pantalla y la barra, y Órdenes vuelve igual`() {
         estado = conMesas
         mostrar()
         compose.onNodeWithText("Ingresadas").performClick()
@@ -191,7 +206,7 @@ class NavegacionPrincipalTest {
         laBarraSeVe()
         estaElegido(tagPagos)
         noEstaElegido(tagOrdenes)
-        compose.onNodeWithTag(tagPagosProvisoria).assertIsDisplayed()
+        compose.onNodeWithTag(tagPantallaPagos).assertIsDisplayed()
         compose.onNodeWithText(pagosTitulo).assertIsDisplayed()
         compose.onNodeWithText(pagosLinea).assertIsDisplayed()
         compose.onNodeWithTag("pestana-pendientes").assertDoesNotExist()
@@ -203,7 +218,7 @@ class NavegacionPrincipalTest {
         assertEquals(listOf(Seccion.PAGOS, Seccion.ORDENES), secciones)
         estaElegido(tagOrdenes)
         noEstaElegido(tagPagos)
-        compose.onNodeWithTag(tagPagosProvisoria).assertDoesNotExist()
+        compose.onNodeWithTag(tagPantallaPagos).assertDoesNotExist()
         compose.onNode(
             hasTestTag("pestana-ingresadas") and (isSelected() or hasAnyDescendant(isSelected())),
             useUnmergedTree = true
@@ -236,11 +251,23 @@ class NavegacionPrincipalTest {
         every { monitor.estado } returns MutableStateFlow(Conexion.CON_CONEXION)
         val salon = SalonViewModel(repositorio)
         val navegacion = NavegacionViewModel(monitor)
+        val cobros = mockk<RepositorioDeCobros>()
+        every { cobros.estado } returns MutableStateFlow(EstadoDeCobros())
+        val indicador = IndicadorDePagosViewModel(repositorio, cobros)
         compose.setContent {
             TabbieTheme {
                 NavegacionConectada(
                     viewModel = navegacion,
-                    ordenes = { OrdenesConectada(viewModel = salon) }
+                    indicador = indicador,
+                    ordenes = { OrdenesConectada(viewModel = salon) },
+                    pagos = {
+                        PantallaPagos(
+                            estado = EstadoPagos.SinMesas,
+                            alVolverACargar = {},
+                            alConfirmar = {},
+                            alEliminar = {}
+                        )
+                    }
                 )
             }
         }
@@ -261,14 +288,14 @@ class NavegacionPrincipalTest {
         compose.onNodeWithTag(tagPagos).performClick()
         compose.waitForIdle()
         estaElegido(tagPagos)
-        compose.onNodeWithTag(tagPagosProvisoria).assertIsDisplayed()
+        compose.onNodeWithTag(tagPantallaPagos).assertIsDisplayed()
         compose.onNodeWithTag("pestana-ingresadas").assertDoesNotExist()
 
         compose.onNodeWithTag(tagOrdenes).performClick()
         compose.waitForIdle()
 
         estaElegido(tagOrdenes)
-        compose.onNodeWithTag(tagPagosProvisoria).assertDoesNotExist()
+        compose.onNodeWithTag(tagPantallaPagos).assertDoesNotExist()
         estaElegido("pestana-ingresadas")
         noEstaElegido("pestana-pendientes")
         enLaMesa1("1 × Milanesa napolitana").assertIsDisplayed()
@@ -296,7 +323,7 @@ class NavegacionPrincipalTest {
             "pestana-pendientes"
         ),
         Caso("con mesas", Seccion.ORDENES, conMesas, "pestana-pendientes", "mesa-1"),
-        Caso("Pagos", Seccion.PAGOS, EstadoSalon.Cargando, tagPagosProvisoria, tagPagosProvisoria)
+        Caso("Pagos", Seccion.PAGOS, EstadoSalon.Cargando, tagPantallaPagos, tagPantallaPagos)
     )
 
     private fun ponerCaso(caso: Caso) {

@@ -29,8 +29,13 @@ data class SolicitudDeCobro(
     val userId: String?,
     val monto: BigDecimal,
     val montoSinPropina: BigDecimal?,
-    val metodo: String
-)
+    val metodo: String,
+    val nombre: String? = null
+) {
+    /** Sin el nombre del comensal: un registro o un mensaje de error que la imprima no lo filtra (PA-6). */
+    override fun toString(): String =
+        "SolicitudDeCobro(id=$id, mesa=$mesa, sesionDeMesaId=$sesionDeMesaId, metodo=$metodo)"
+}
 
 /** Lo que encontró la actualización de solicitudes antes de terminar una acción (DP-153). */
 sealed interface ResultadoDeSolicitudes {
@@ -47,7 +52,8 @@ data class Cobro(val id: Int, val monto: BigDecimal, val metodo: String?, val us
 
 data class EstadoDeCobros(
     val solicitudes: List<SolicitudDeCobro>? = null,
-    val cobros: Map<Int, List<Cobro>> = emptyMap()
+    val cobros: Map<Int, List<Cobro>> = emptyMap(),
+    val errorSinDatos: Boolean = false
 )
 
 /**
@@ -143,6 +149,16 @@ class RepositorioDeCobros(
     suspend fun actualizarSolicitudes(): ResultadoDeSolicitudes =
         consultarSolicitudes(Origen.ACCION)
 
+    /**
+     * "Volver a cargar" del error de "Pagos": lo que pide el mozo, no un reintento. Solo actúa si T06
+     * falló sin datos (D5): vuelve a carga y saca la consulta en el momento.
+     */
+    fun volverACargar() {
+        if (!actual.value.errorSinDatos) return
+        actual.value = actual.value.copy(errorSinDatos = false)
+        solicitudesPeriodicas.adelantar()
+    }
+
     fun vaciar() {
         versionDeEventos++
         solicitudesVistas = false
@@ -185,6 +201,10 @@ class RepositorioDeCobros(
                 origen.texto,
                 *respuesta.paraElRegistro()
             )
+            val sinDatos = actual.value.solicitudes == null
+            if (sinDatos && !respuesta.sinConexion && respuesta.motivo != "sin-sesion") {
+                actual.value = actual.value.copy(errorSinDatos = true)
+            }
             return when {
                 respuesta.sinConexion -> ResultadoDeSolicitudes.SinConexion
                 respuesta.motivo == "sin-sesion" -> ResultadoDeSolicitudes.SinSesion
@@ -226,7 +246,7 @@ class RepositorioDeCobros(
                 .forEach { anotarSolicitud("solicitud quitada", origen, it) }
         }
         solicitudesVistas = true
-        actual.value = actual.value.copy(solicitudes = solicitudes)
+        actual.value = actual.value.copy(solicitudes = solicitudes, errorSinDatos = false)
     }
 
     /** T07 de a una mesa por vez: el cliente deja 5 conexiones por host y el stream ya ocupa una. */

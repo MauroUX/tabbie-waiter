@@ -12,6 +12,7 @@
 //   solicitudes=sin-sesion, y sigue accion terminada;
 // - controles: sin cambio de sesión, la misma actualización aplica la mesa y devuelve Mesas(...); y
 //   si quien llama cancela, la cancelación sale hacia quien llama, no se convierte en SinSesion.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter.comun.red
 
 import com.tabbie.waiter.DatosDePrueba
@@ -141,7 +142,8 @@ class CambioDeSesionEnLaActualizacionTest {
         userId = "101",
         monto = BigDecimal("1500"),
         montoSinPropina = BigDecimal("1400"),
-        metodo = "Cash"
+        metodo = "Cash",
+        nombre = DatosDePrueba.nombreDeComensal(1)
     )
     private val sinSesion =
         Actualizacion(ResultadoMesas.SinSesion, ResultadoDeSolicitudes.SinSesion)

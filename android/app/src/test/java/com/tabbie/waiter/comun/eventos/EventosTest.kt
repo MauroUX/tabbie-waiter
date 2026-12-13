@@ -5,6 +5,7 @@
 // eventos ilegibles, que no la cortan (WS-c2, WS-c3); la colección cancelada, que la cierra; y el
 // silencio más largo que las esperas del cliente base, que no es un error (DP-108). Este último es
 // el único con una espera real, de 600 ms.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter.comun.eventos
 
 import com.tabbie.waiter.DatosDePrueba
@@ -145,7 +146,8 @@ class EventosTest {
             userId = "101",
             monto = BigDecimal("1500"),
             montoSinPropina = BigDecimal("1400"),
-            metodo = "Cash"
+            metodo = "Cash",
+            nombre = DatosDePrueba.nombreDeComensal(1)
         )
         assertEquals(
             listOf(

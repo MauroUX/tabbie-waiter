@@ -2,6 +2,7 @@
 // Cubre: el pedido confirmado, que se lee en dos pasos (data y después data.body, DP-78); la
 // solicitud de cobro y la quitada; cada forma de no poder leerlos, que da PedidoIlegible o
 // SolicitudIlegible; y los eventos que no son de los tres, que dan null.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter.comun.eventos
 
 import com.tabbie.waiter.DatosDePrueba
@@ -96,7 +97,8 @@ class LectorDeEventosTest {
                     userId = "101",
                     monto = BigDecimal("1500"),
                     montoSinPropina = BigDecimal("1400"),
-                    metodo = "Cash"
+                    metodo = "Cash",
+                    nombre = DatosDePrueba.nombreDeComensal(1)
                 )
             ),
             leerSolicitud(solicitudLegible)
