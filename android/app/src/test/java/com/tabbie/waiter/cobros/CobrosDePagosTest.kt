@@ -16,6 +16,8 @@
 // - HU-06.h4: la T06 siguiente sin la solicitud; y la mesa que sale de T05 se lleva su solicitud en
 //   PagosViewModel aunque T06 la siga trayendo, sin otra T06;
 // - HU-06.h5: con reconectar() sale una T06 en el momento, y trae la solicitud nueva.
+// Revisión adversarial del PR #34 (hallazgo 1, DP-189, HU-06.c1, D5): un 500 sin datos y después
+// un corte vuelve a carga, sin quedarse en error.
 package com.tabbie.waiter.cobros
 
 import com.tabbie.waiter.DatosDePrueba
@@ -249,6 +251,24 @@ class CobrosDePagosTest {
         // Control positivo: el mismo repositorio, con un 500, sí lo pone.
         avanzar(15_000)
         assertTrue(repositorio.estado.value.errorSinDatos)
+    }
+
+    @Test
+    fun `Pagos · error · un 500 sin datos y después un corte vuelve a carga`() = runTest {
+        t06Responde({ error500() }, { sinRed() })
+        val repositorio = repositorioAlDia()
+
+        // Control positivo: el 500 sin datos sí pone errorSinDatos.
+        assertNull(repositorio.estado.value.solicitudes)
+        assertTrue(repositorio.estado.value.errorSinDatos)
+        assertEquals(EstadoPagos.Error, repositorio.pagos())
+
+        avanzar(15_000)
+
+        assertEquals(listOf(0L, 15_000L), consultasT06)
+        assertNull(repositorio.estado.value.solicitudes)
+        assertFalse(repositorio.estado.value.errorSinDatos)
+        assertEquals(EstadoPagos.Cargando, repositorio.pagos())
     }
 
     @Test

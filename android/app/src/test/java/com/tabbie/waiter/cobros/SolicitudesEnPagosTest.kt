@@ -8,6 +8,8 @@
 // sesión en el orden de Cobros; la de una sesión que no es de ninguna mesa no aparece ni cuenta);
 // HU-06.h1 (el conteo, sin MercadoPago); HU-06.h6 (toString sin el nombre); y cada fila de la tabla
 // de estados de D5.
+// Revisión adversarial del PR #34 (hallazgo 3, HU-06.h6, DP-186): un nombre con "@" no se muestra;
+// el comensal sigue identificado, con el nombre nulo, y el borde va con "Ana", "ana@" y "@ana".
 package com.tabbie.waiter.cobros
 
 import com.tabbie.waiter.cobros.SolicitudesDePrueba.solicitud
@@ -90,6 +92,21 @@ class SolicitudesEnPagosTest {
     fun `Borde del comensal · con userId 0 no está identificado y con 1 sí`() {
         assertEquals(Comensal.SinIdentificar, conUsuario("0").comensal())
         assertEquals(Comensal.Identificado("Comensal Inventado"), conUsuario("1").comensal())
+    }
+
+    @Test
+    fun `HU-06_h6 · un nombre con forma de email no se muestra y el comensal sigue identificado`() {
+        assertEquals(
+            Comensal.Identificado(null),
+            conUsuario("1", nombre = "ana@example.com").comensal()
+        )
+    }
+
+    @Test
+    fun `HU-06_h6 · borde de la arroba · Ana se ve, y ana@ o @ana no se ven`() {
+        assertEquals(Comensal.Identificado("Ana"), conUsuario("1", nombre = "Ana").comensal())
+        assertEquals(Comensal.Identificado(null), conUsuario("1", nombre = "ana@").comensal())
+        assertEquals(Comensal.Identificado(null), conUsuario("1", nombre = "@ana").comensal())
     }
 
     // ---------- montoAMostrar y propina (D3) ----------

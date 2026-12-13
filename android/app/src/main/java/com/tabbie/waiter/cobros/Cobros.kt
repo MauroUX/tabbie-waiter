@@ -202,7 +202,10 @@ class RepositorioDeCobros(
                 *respuesta.paraElRegistro()
             )
             val sinDatos = actual.value.solicitudes == null
-            if (sinDatos && !respuesta.sinConexion && respuesta.motivo != "sin-sesion") {
+            if (sinDatos && respuesta.sinConexion) {
+                // Un corte no es un error de T06: "Pagos" vuelve a carga, con el aviso de la navegación.
+                actual.value = actual.value.copy(errorSinDatos = false)
+            } else if (sinDatos && respuesta.motivo != "sin-sesion") {
                 actual.value = actual.value.copy(errorSinDatos = true)
             }
             return when {

@@ -524,7 +524,7 @@ Parte de la variante 06 (D-3). Tiene la misma forma que la de "Órdenes", sin cr
 Fondo Gris 100, radio 12 y relleno de 12 dp, dentro de la tarjeta de la mesa.
 
 - **Fila 1:**
-  - **El comensal:** su nombre en `--texto-cuerpo-fuerte`. Si no está identificado, "Comensal sin identificar", con el icono `person_off` en Gris 600 (HU-06.h7). Si está identificado pero la solicitud no trae su nombre, o lo trae en blanco, "Comensal sin nombre", con el mismo aspecto que un nombre (DP-186).
+  - **El comensal:** su nombre en `--texto-cuerpo-fuerte`. Si no está identificado, "Comensal sin identificar", con el icono `person_off` en Gris 600 (HU-06.h7). Si está identificado pero la solicitud no trae su nombre, lo trae en blanco o trae algo con `@`, que puede ser un email, "Comensal sin nombre", con el mismo aspecto que un nombre (DP-186).
   - **"Eliminar":** a la derecha, destructivo de texto con el icono de papelera, de 48 dp. Queda separado del nombre y lejos de "Confirmar pago" (H-05, DS-5).
 - **Fila 2:** el monto en `--texto-monto` y, a la derecha, la etiqueta del medio de pago.
 - **Fila 3**, solo si la solicitud trae propina: "Propina $ 150,00" en `--texto-chico` Gris 600.

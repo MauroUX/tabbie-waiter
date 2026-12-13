@@ -30,7 +30,7 @@ Una solicitud es de MercadoPago si su `method` es `Mercadopago` comparado sin ma
 
 - **Identificado:** el `userId`, como texto (`"12"` o `12`), es un entero en base 10 mayor que cero, sin espacios ni signo `+` (`toLongOrNull() > 0`). Si no (`"guest"`, `"0"`, `"-1"`, `"1.5"`, `" 12"`, `""` o ausente), es "Comensal sin identificar", aunque traiga `userName` (C11, DP-161).
 - **El nombre:** `LectorDeSolicitudes` lee `userName` (texto, opcional) en el campo nuevo `nombre` de `SolicitudDeCobro`. Una solicitud sin `userName` no es ilegible.
-- **Identificado sin nombre** (`userId` válido y `userName` ausente o en blanco): hueco de la guía. Propuesta: "Comensal sin nombre", con el mismo aspecto que un nombre, como texto nuevo de la guía (6.3). Ni ESC-5 ni el panel actual lo producen, pero el contrato no lo impide.
+- **Identificado sin nombre** (`userId` válido y `userName` ausente, en blanco o con `@`, que puede ser un email: decisión del humano tras la revisión adversarial): hueco de la guía. Propuesta: "Comensal sin nombre", con el mismo aspecto que un nombre, como texto nuevo de la guía (6.3). Ni ESC-5 ni el panel actual lo producen, pero el contrato no lo impide.
 - **Dato sensible (DP-84, PA-6):** `SolicitudDeCobro.toString()` no incluye el nombre, así un `anotar(…, "solicitud" to it)` o un mensaje de excepción no lo filtra. Las líneas del registro siguen con `solicitud`, `mesa` y `sesion` y nada más.
 
 ### D3 · Monto, propina y medio de pago (DP-187)
@@ -45,6 +45,7 @@ Una solicitud es de MercadoPago si su `method` es `Mercadopago` comparado sin ma
 - **Lo que se ve:** una tarjeta por mesa de `EstadoSalon.ConMesas`, por número; en cada una, las solicitudes de T06 cuyo `tableSessionId` es el `sesionDeMesaId` de esa mesa, sin las de MercadoPago, en el orden de Cobros (lo que ya estaba conserva su lugar y lo nuevo va al final, DP-110).
 - **El indicador cuenta lo que se ve:** la suma de las solicitudes de esas tarjetas. Una solicitud de una sesión que todavía no está en Salón (el evento llega antes que la T05 de la mesa nueva) no se cuenta hasta que su mesa aparece, y una de una mesa que se cerró deja de contarse cuando la mesa sale de T05, sin esperar a T06. Sin datos de Salón o de T06, 0.
 - **Una sola función** en `cobros/` (`lo que se ve en "Pagos"`) arma las tarjetas, y el indicador es su conteo: la pantalla y la insignia no pueden contar distinto.
+- **El orden, un hueco del contrato:** T06 llega sin orden y sin fecha, así que "de la más antigua a la más nueva" (HU-06.c2) no se puede garantizar en la primera carga; la app conserva el orden de llegada (decisión del humano tras la revisión adversarial).
 - **Por qué por sesión y no por número de mesa:** una solicitud de una sesión anterior de la misma mesa no es de los comensales que están sentados.
 
 ### D5 · Los estados de "Pagos" (DP-189)
@@ -58,7 +59,7 @@ Una solicitud es de MercadoPago si su `method` es `Mercadopago` comparado sin ma
 | `ConMesas` | falló sin datos, sin ser un corte (HTTP, cuerpo ilegible) | Error |
 | `ConMesas` | con datos | Con datos |
 
-- **El error de T06:** `EstadoDeCobros` suma `errorSinDatos: Boolean`, verdadero cuando una T06 falla, no por un corte ni por falta de sesión, y todavía no hay solicitudes; vuelve a falso con la primera T06 que responde. Con datos, una T06 que falla no cambia nada (guía, 4.11).
+- **El error de T06:** `EstadoDeCobros` suma `errorSinDatos: Boolean`, verdadero cuando una T06 falla, no por un corte ni por falta de sesión, y todavía no hay solicitudes; vuelve a falso con la primera T06 que responde o con un corte (la tabla: "la última falló por un corte" da carga). Con datos, una T06 que falla no cambia nada (guía, 4.11).
 - **"Volver a cargar"** llama a `RepositorioDeSalon.volverACargar()` (que solo actúa con el Salón en error) y a `RepositorioDeCobros.volverACargar()`, nuevo: si `errorSinDatos`, lo pasa a falso (la pantalla vuelve a Carga) y adelanta la T06. Es una consulta que pide el mozo, no un reintento (guía, 4.3).
 - **Sin conexión:** no es un estado de "Pagos": el aviso lo dibuja la navegación (DP-121).
 

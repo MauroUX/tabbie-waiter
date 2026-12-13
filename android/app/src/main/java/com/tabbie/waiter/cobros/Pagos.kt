@@ -12,7 +12,10 @@ fun SolicitudDeCobro.esDeMercadoPago(): Boolean =
         id.startsWith(PREFIJO_DE_MERCADOPAGO)
 
 sealed interface Comensal {
-    data class Identificado(val nombre: String?) : Comensal
+    data class Identificado(val nombre: String?) : Comensal {
+        /** Sin el nombre del comensal (PA-6). */
+        override fun toString(): String = "Identificado"
+    }
 
     data object SinIdentificar : Comensal
 }
@@ -21,7 +24,9 @@ sealed interface Comensal {
 fun SolicitudDeCobro.comensal(): Comensal {
     val identificado = userId != null && userId.isNotEmpty() && userId.all { it in '0'..'9' } &&
         (userId.toLongOrNull() ?: 0L) > 0L
-    return if (identificado) Comensal.Identificado(nombre) else Comensal.SinIdentificar
+    if (!identificado) return Comensal.SinIdentificar
+    // Un nombre con forma de email no se muestra (HU-06.h6): se trata como un comensal sin nombre.
+    return Comensal.Identificado(nombre?.takeUnless { it.contains('@') })
 }
 
 /** Lo que sube en la mesa: noTipAmount, o amount si no viene (D3). */

@@ -12,6 +12,9 @@
 // Los textos y los botones se buscan dentro de solicitud-<requestId>, en el árbol sin fusionar.
 // Por la disputa aceptada por el humano: en HU-06.h7 con userId 0, vacío o ausente, cada solicitud
 // va en su mesa, porque tres tarjetas sin comensal en una sola mesa no entran en 960 × 600 dp.
+// Revisión adversarial del PR #34 (hallazgo 3, HU-06.h6, DP-186): un comensal identificado con un
+// userName con forma de email dice "Comensal sin nombre", con "Confirmar pago" habilitado, y
+// ningún texto tiene "@".
 package com.tabbie.waiter.cobros
 
 import androidx.compose.runtime.getValue
@@ -378,6 +381,29 @@ class PantallaPagosTest {
         val textos = textosDeLaPantalla()
         // Control positivo: el árbol tiene los textos de la pantalla.
         assertTrue("No se leyó el árbol: $textos", textos.contains("Gonzalo"))
+        assertEquals(emptyList<String>(), textos.filter { it.contains("@") })
+    }
+
+    @Test
+    fun `HU-06_h6 · un userName con forma de email dice Comensal sin nombre y no muestra el @`() {
+        val conEmail = solicitud(
+            "sol-email",
+            mesa = 1,
+            sesion = 101,
+            userId = "7",
+            nombre = "ana@example.com",
+            monto = "1500",
+            montoSinPropina = "1500",
+            metodo = "Cash"
+        )
+        mostrar(conMesas(MesaDePagos(1, 101, listOf(conEmail))))
+
+        dice(item(conEmail.id), sinNombre)
+        noDice(item(conEmail.id), sinIdentificar, explicacion)
+        boton(conEmail.id, confirmar).assertIsEnabled()
+        val textos = textosDeLaPantalla()
+        // Control positivo: el árbol tiene los textos de la pantalla.
+        assertTrue("No se leyó el árbol: $textos", textos.contains(sinNombre))
         assertEquals(emptyList<String>(), textos.filter { it.contains("@") })
     }
 
