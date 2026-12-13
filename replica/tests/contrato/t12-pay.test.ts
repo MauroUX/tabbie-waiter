@@ -526,6 +526,14 @@ describe('T12 · rechazos', () => {
       // Un userId numérico que no es de ningún usuario, y uno que no es un entero positivo (DP-155).
       await confirmarPago(jwtMozo, sesionId, conCambios({ userId: usuarioInexistente })),
       await confirmarPago(jwtMozo, sesionId, conCambios({ userId: 0 })),
+      // Un userId que no es número ni texto: 400 antes de pasar por Number() (DP-155, hallazgo 4 del PR #31). El
+      // arreglo lleva el id del invitado, que existe: Number([id]) daría ese id y cobraría a su nombre. `{}` daría NaN
+      // e iría por C11. Un texto vacío pasa por Number() y da 0: 400 sin escribir.
+      await confirmarPago(jwtMozo, sesionId, conCambios({ userId: true })),
+      await confirmarPago(jwtMozo, sesionId, conCambios({ userId: [invitado.userId] })),
+      await confirmarPago(jwtMozo, sesionId, conCambios({ userId: {} })),
+      await confirmarPago(jwtMozo, sesionId, conCambios({ userId: null })),
+      await confirmarPago(jwtMozo, sesionId, conCambios({ userId: '' })),
       // Sesión cerrada, con su propia solicitud y su comensal.
       await confirmarPago(
         jwtMozo,
@@ -540,7 +548,11 @@ describe('T12 · rechazos', () => {
 
     // Nunca 500 (DP-138).
     expect(estados.filter((estado) => estado >= 500)).toEqual([]);
-    expect(estados).toEqual([400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 409, 404, 400, 401]);
+    expect(estados).toEqual([
+      ...Array<number>(15).fill(400),
+      // Sesión cerrada, sesión inexistente, id que no es número y sin JWT.
+      409, 404, 400, 401,
+    ]);
     // No cambia amountPaid, tips, payment ni las solicitudes de Redis.
     expect(await foto()).toEqual(antes);
   });

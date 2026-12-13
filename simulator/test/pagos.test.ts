@@ -16,6 +16,9 @@
 // Este archivo corre después de restaurante-2.test.ts (apoyo/orden-de-archivos.js, DP-164): para entonces las ocho
 // mesas del restaurante 1 están ocupadas, y HU-06.h4 empieza con `esc-5 --mesa 8 --monto 100`, que se suma a la sesión
 // activa de la mesa 8 (o la abre, si el archivo corre solo), y la cierra con `cerrar-otra-tablet`.
+// "Sin `--solicitud`…" suma una solicitud de la mesa 7 (esc-5, que se suma a su sesión) para comprobar que la
+// eliminación con `--mesa 8` la rechaza; al final la elimina como otra tablet, con un registro aparte, para dejar la
+// mesa 7 como estaba (limpieza, fuera del scenario).
 // Las solicitudes se comparan por sus ids y por `tableNumber` 8, no por la cantidad total del restaurante: en el perfil
 // de pruebas REDIS_EXPIRATION_TIME es corto y las solicitudes de otros archivos pueden vencer en el medio.
 // Decisiones: DP-129 (T14 borra las solicitudes de la sesión), DP-132 (el segundo mozo), DP-159 y DP-160 (T13 y su
@@ -43,6 +46,8 @@ import type { ResultadoDeCorrida } from './apoyo/simulador';
 import { datosJson, StreamDeEventos } from './apoyo/stream';
 
 const MESA = 8;
+/** La mesa de la solicitud que `eliminar-otra-tablet --mesa 8 --solicitud` tiene que rechazar sin mandar T13. */
+const OTRA_MESA = 7;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 const RESULTADOS = ['ok', 'rechazada', 'sin respuesta'];
 const ESCENARIOS_DEL_MOZO = ['eliminar-otra-tablet', 'cerrar-otra-tablet'];
@@ -52,6 +57,8 @@ const SOLICITUD_ELIMINADA = 'in-person-payment-request-deleted';
 describe('TK-13 · ESC-6, la eliminación y el cierre desde otra tablet en la mesa 8 del restaurante 1', () => {
   const directorio = directorioTemporal('registro-pagos');
   const registro = path.join(directorio, 'turno.jsonl');
+  /** Registro de la limpieza de la mesa 7, aparte del de este archivo. */
+  const registroDeLimpieza = path.join(directorio, 'limpieza.jsonl');
   /** Lo que cada scenario deja para el siguiente. */
   const mesa8 = { sesionId: 0, primera: '', segunda: '' };
   const streams: StreamDeEventos[] = [];
@@ -215,13 +222,14 @@ describe('TK-13 · ESC-6, la eliminación y el cierre desde otra tablet en la me
       mesa8.primera,
     ]);
 
-    // Código 0, y su línea de stdout trae ese requestId (sin leer T06, tableSessionId null: DP-162).
+    // Código 0, y su línea de stdout trae ese requestId, el restaurante 1 y el tableSessionId de la mesa 8, leído de T06
+    // (DP-162: con --solicitud también lee T06 antes de mandar T13).
     exigirCodigo('eliminar-otra-tablet --solicitud', conSolicitud.resultado, 0);
     expect(salidaJson<SalidaDeEliminacion>(conSolicitud.resultado)).toEqual({
       escenario: 'eliminar-otra-tablet',
       restaurantId: RESTAURANTE_1,
       mesa: MESA,
-      tableSessionId: null,
+      tableSessionId: mesa8.sesionId,
       requestId: mesa8.primera,
     });
     // El stream recibe in-person-payment-request-deleted con data.requestId igual a ese id (C9).
@@ -283,6 +291,33 @@ describe('TK-13 · ESC-6, la eliminación y el cierre desde otra tablet en la me
     expect(noExiste.lineas.filter(({ peticion }) => peticion === PETICION_TK13.eliminarSolicitud)).toEqual([
       expect.objectContaining({ escenario: 'eliminar-otra-tablet', requestId: inexistente, estado: 404, resultado: 'rechazada' }),
     ]);
+
+    // Una solicitud de la mesa 7: esc-5 se suma a su sesión (ocupada después de restaurante-2.test.ts).
+    const esc5Mesa7 = await correr(['esc-5', '--mesa', String(OTRA_MESA), '--monto', '100']);
+    exigirCodigo('esc-5 --mesa 7 --monto 100', esc5Mesa7.resultado, 0);
+    const deLaMesa7 = String(salidaJson<SalidaDeEscenario>(esc5Mesa7.resultado).requestId);
+    expect(idsDeLaMesa(await solicitudesOk(jwtDelMozo1()), OTRA_MESA)).toContain(deLaMesa7);
+    const deOtraMesa = await comoOtraTablet(['eliminar-otra-tablet', '--mesa', String(MESA), '--solicitud', deLaMesa7]);
+
+    // Código 1, con un mensaje que dice que esa solicitud es de la mesa 7 y no de la 8; ninguna línea de DELETE en el
+    // registro, y T06 sigue trayendo esa solicitud de la mesa 7 (DP-162). Los números se buscan como palabra suelta:
+    // ningún tramo de un uuid tiene un solo carácter.
+    exigirCodigo('eliminar-otra-tablet --mesa 8 con una solicitud de la mesa 7', deOtraMesa.resultado, 1);
+    expect({
+      nombraLaMesa7: /\b7\b/.test(deOtraMesa.resultado.stderr),
+      nombraLaMesa8: /\b8\b/.test(deOtraMesa.resultado.stderr),
+    }).toEqual({ nombraLaMesa7: true, nombraLaMesa8: true });
+    expect(deOtraMesa.lineas.filter(({ peticion }) => peticion === PETICION_TK13.eliminarSolicitud)).toEqual([]);
+    expect(idsDeLaMesa(await solicitudesOk(jwtDelMozo1()), OTRA_MESA)).toContain(deLaMesa7);
+
+    // Limpieza (fuera del scenario): se elimina esa solicitud de la mesa 7, como otra tablet, para dejar la mesa 7 como
+    // estaba. Va a un registro aparte, para que la prueba de las líneas del mozo siga viendo solo las de la mesa 8.
+    const limpieza = await correrSimulador(
+      ['eliminar-otra-tablet', '--mesa', String(OTRA_MESA), '--solicitud', deLaMesa7, '--registro', registroDeLimpieza],
+      { JWT_OTRA_TABLET: jwtDelMozo2() },
+    );
+    exigirCodigo('eliminar-otra-tablet --mesa 7 (limpieza)', limpieza, 0);
+    expect(idsDeLaMesa(await solicitudesOk(jwtDelMozo1()), OTRA_MESA)).not.toContain(deLaMesa7);
 
     // Se cierra la mesa 8, y después se corren otra vez la eliminación y el cierre.
     const cierre = await comoOtraTablet(['cerrar-otra-tablet', '--mesa', String(MESA)]);

@@ -58,7 +58,7 @@ Criterio heredado, copiado tal cual de [HU-06](../../../../../docs/backlog/histo
 
 - **GIVEN** la mesa 8 del restaurante 1 con las dos solicitudes de ESC-6 de los scenarios anteriores, y `/sse/waiters` del restaurante 1 abierto con el JWT del primer mozo
 - **WHEN** se corre `simulador eliminar-otra-tablet --mesa 8 --solicitud <requestId de la primera>`, con `JWT_OTRA_TABLET`
-- **THEN** la corrida termina con código 0, y su línea de stdout trae ese `requestId`
+- **THEN** la corrida termina con código 0, y su línea de stdout trae ese `requestId`, el restaurante 1 y el `tableSessionId` de la mesa 8, leído de T06 (DP-162)
 - **AND** el stream recibe `in-person-payment-request-deleted` con `data.requestId` igual a ese id (C9)
 - **AND** T06 del primer mozo trae una solicitud menos del restaurante: ya no trae esa y sigue trayendo la otra
 - **WHEN** se corre `simulador eliminar-otra-tablet --mesa 8`, sin `--solicitud`, con una sola solicitud en la mesa
@@ -86,7 +86,7 @@ Criterio heredado, copiado tal cual de [HU-06](../../../../../docs/backlog/histo
 
 ### Requirement: La eliminación y el cierre desde otra tablet eligen su objetivo sin adivinar
 
-La eliminación desde otra tablet SHALL eliminar la solicitud de `--solicitud`, o, sin ella, la única solicitud de la mesa en T06; con ninguna o con más de una, SHALL terminar con un error explícito sin mandar T13. El cierre desde otra tablet SHALL cerrar la sesión activa de la mesa en T05; si la mesa no está ocupada, SHALL terminar con un error explícito sin mandar T14 (DP-162).
+La eliminación desde otra tablet SHALL eliminar la solicitud de `--solicitud`, o, sin ella, la única solicitud de la mesa en T06; con ninguna o con más de una, SHALL terminar con un error explícito sin mandar T13. Con `--solicitud`, SHALL leer T06 antes: si T06 la trae de otra mesa, SHALL terminar con un error explícito sin mandar T13; si T06 no la trae, SHALL mandar T13 igual y dejar que la réplica responda. La eliminación SHALL actuar sobre el restaurante del segundo mozo, sin aceptar `--restaurante`. El cierre desde otra tablet SHALL cerrar la sesión activa de la mesa en T05; si la mesa no está ocupada, SHALL terminar con un error explícito sin mandar T14 (DP-162).
 
 Origen: el alcance del ticket ("Eliminación y cierre desde otra tablet") y la Definition of Done de Backend ("Los errores se manejan … nunca en silencio").
 
@@ -97,6 +97,8 @@ Origen: el alcance del ticket ("Eliminación y cierre desde otra tablet") y la D
 - **THEN** termina con código 1, con un mensaje que dice que la mesa 8 tiene 2 solicitudes, con sus ids, y que se elija una con `--solicitud`; esa corrida no deja ninguna línea de `DELETE` en el registro, y T06 sigue trayendo las dos
 - **WHEN** se corre `simulador eliminar-otra-tablet --mesa 8 --solicitud <un uuid que no existe>`
 - **THEN** termina con código 1, y el registro tiene la línea de `DELETE` con `estado: 404` y `resultado: "rechazada"`
+- **WHEN** se corre `simulador esc-5 --mesa 7 --monto 100`, y después `simulador eliminar-otra-tablet --mesa 8 --solicitud <requestId de esa solicitud de la mesa 7>`
+- **THEN** la eliminación termina con código 1, con un mensaje que dice que esa solicitud es de la mesa 7 y no de la 8, sin ninguna línea de `DELETE` en el registro, y T06 sigue trayendo esa solicitud de la mesa 7
 - **WHEN** se cierra la mesa 8 con `simulador cerrar-otra-tablet --mesa 8`, y después se corren otra vez `simulador eliminar-otra-tablet --mesa 8` y `simulador cerrar-otra-tablet --mesa 8`
 - **THEN** el cierre termina con código 0; la eliminación, con código 1 y un mensaje que dice que la mesa 8 no tiene solicitudes, sin mandar T13; y el segundo cierre, con código 1 y un mensaje que dice que la mesa 8 no está ocupada, sin mandar T14
 
@@ -138,8 +140,9 @@ Origen: Definition of Done propia de TK-03 ("Cada escenario se corre desde la l�
   - `simulador esc-6 --mesa 1 --monto 100 --metodo Tarjeta`;
   - `simulador eliminar-otra-tablet --solicitud 3f0c`, sin `--mesa`;
   - `simulador eliminar-otra-tablet --mesa 1 --solicitud 'a b'`;
-  - `simulador cerrar-otra-tablet --mesa 1 --monto 10`
-- **THEN** las cinco terminan con código 2, y la primera línea de stderr nombra el argumento que falta, sobra o es inválido, sin mandar ninguna petición ni agregar ninguna línea al registro (DP-161, DP-162)
+  - `simulador cerrar-otra-tablet --mesa 1 --monto 10`;
+  - `simulador eliminar-otra-tablet --mesa 1 --restaurante 22222222-2222-4222-8222-222222222222`
+- **THEN** las seis terminan con código 2, y la primera línea de stderr nombra el argumento que falta, sobra o es inválido, sin mandar ninguna petición ni agregar ninguna línea al registro (DP-161, DP-162)
 
 #### Scenario: `--invitado` vuelve a usar el mismo comensal
 

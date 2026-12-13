@@ -16,9 +16,9 @@ La réplica SHALL atender `POST /table-sessions/:id/pay` con **J y `@Roles(admin
   - un `payment` con `amount`, `currency 'UYU'`, el `method` y el `prepaid` del cuerpo, y el `userId` del cuerpo como número.
 - **Mesa saldada (sección 4, 3.3, DP-128, DP-155):** si queda `amountPaid ≥ total − 0.01`, marca `isPaid` y `paidAt` en los pedidos `confirmed` e `in_kitchen` sin pagar, como T11. Si además `prepaid` es falso, borra de Redis las solicitudes de la sesión. Nada de esto emite un evento (C9).
 - **La solicitud confirmada (3.3, DP-155, DP-157):** después del commit, borra de Redis la clave `in-person-request:restaurant-<restaurante de la mesa>:<paymentRequestId>`, sin evento (C9). **No revisa antes que la solicitud exista:** una solicitud que ya no está (otra tablet la confirmó o la eliminó, o venció) se cobra igual (RA-5, 0007). Si Redis falla después del commit, la réplica lo anota y responde igual con éxito (DP-139).
-- **Validación tardía de `userId` (C11, DP-156), reproducida a propósito (DP-50):** si `Number(userId)` es `NaN` (por ejemplo `"guest"`, o sin `userId`), la réplica escribe `amountPaid` y `tips` y después responde **400**: no inserta el `payment`, no marca pedidos y no borra solicitudes. La app no llama a `/pay` con esa solicitud (C11).
+- **Validación tardía de `userId` (C11, DP-156), reproducida a propósito (DP-50):** si falta `userId`, o si es un texto y `Number(userId)` es `NaN` (por ejemplo `"guest"`), la réplica escribe `amountPaid` y `tips` y después responde **400**: no inserta el `payment`, no marca pedidos y no borra solicitudes. La app no llama a `/pay` con esa solicitud (C11).
 - **Respuesta (DP-155):** **201** con la sesión: sus columnas, sin `users` ni `orders`, como T11.
-- **Rechazos (DP-155, DP-138):** id o cuerpo inválidos, un monto que no entra en `decimal(10,2)` (también en `amountPaid` o `tips` después de sumar), `noTipAmount` mayor que `total`, o un `userId` numérico que no es un entero positivo de un usuario existente, **400**; sin JWT, **401**; sesión inexistente, **404**; sesión cerrada, **409**. Ninguno escribe nada. El único rechazo que deja algo escrito es el de C11.
+- **Rechazos (DP-155, DP-138):** id o cuerpo inválidos, un monto que no entra en `decimal(10,2)` (también en `amountPaid` o `tips` después de sumar), `noTipAmount` mayor que `total`, un `userId` que no es número ni texto (`true`, un arreglo, un objeto o `null`), o un `userId` que, pasado por `Number()`, no es un entero positivo de un usuario existente (un texto vacío da 0), **400**; sin JWT, **401**; sesión inexistente, **404**; sesión cerrada, **409**. Ninguno escribe nada. El único rechazo que deja algo escrito es el de C11.
 
 #### Scenario: Confirmar una solicitud suma lo pagado y la propina, guarda el pago con su comensal y su método, y borra la solicitud sin evento
 
@@ -66,8 +66,8 @@ La réplica SHALL atender `POST /table-sessions/:id/pay` con **J y `@Roles(admin
 
 #### Scenario: T12 rechaza un cuerpo inválido, un monto mayor que el total, un usuario inexistente y una sesión cerrada o inexistente
 
-- **WHEN** el mozo confirma, en una mesa de `total` `"5000.00"`, con `amount` 5000.01, con `amount` -1, con `noTipAmount` mayor que `amount`, con `amount` `"10"`, con `amount` 1.234, con `amount` 100000000 y `noTipAmount` 0, sin `paymentRequestId`, con `method` 5, con `userId` 999999 (no existe) y con `userId` 0; y confirma en una sesión cerrada, en una que no existe, con un id que no es entero y sin JWT
-- **THEN** la réplica responde 400 a las diez primeras, 409, 404, 400 y 401, nunca 500, y no cambia `amountPaid`, `tips`, `payment` ni las solicitudes de Redis (DP-155, DP-138)
+- **WHEN** el mozo confirma, en una mesa de `total` `"5000.00"`, con `amount` 5000.01, con `amount` -1, con `noTipAmount` mayor que `amount`, con `amount` `"10"`, con `amount` 1.234, con `amount` 100000000 y `noTipAmount` 0, sin `paymentRequestId`, con `method` 5, con `userId` 999999 (no existe), con `userId` 0, con `userId` `true`, con `userId` `[7]`, con `userId` `{}`, con `userId` `null` y con `userId` `""`; y confirma en una sesión cerrada, en una que no existe, con un id que no es entero y sin JWT
+- **THEN** la réplica responde 400 a las quince primeras, 409, 404, 400 y 401, nunca 500, y no cambia `amountPaid`, `tips`, `payment` ni las solicitudes de Redis (DP-155, DP-138)
 
 #### Scenario: Confirmaciones, cobros, envíos a cocina y cancelaciones a la vez sobre la misma mesa no terminan en 500
 

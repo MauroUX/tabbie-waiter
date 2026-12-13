@@ -92,7 +92,8 @@ export class ConfirmacionDePagoDto {
     oneOf: [{ type: 'integer' }, { type: 'string' }],
     description:
       'user.id del comensal. Un entero positivo de un usuario existente; si Number(userId) es NaN ("guest", o falta), ' +
-      'T12 escribe los montos y responde 400 (C11, a propósito: DP-50, DP-156).',
+      'T12 escribe los montos y responde 400 (C11, a propósito: DP-50, DP-156). Un valor que no es número ni texto ' +
+      '(true, arreglo, objeto, null) responde 400 sin escribir nada (DP-155).',
   })
   userId: number | string;
 

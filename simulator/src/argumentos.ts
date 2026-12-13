@@ -67,8 +67,9 @@ export const USO = `Uso:
   simulador cobro-otra-tablet --mesa <n> (--monto <n> | --dejar-pagado <n> | --dejar-saldo <n>) [--restaurante <uuid>]
                   (montos con hasta 2 decimales; el segundo mozo sale de JWT_OTRA_TABLET o de Firebase, DP-132)
   simulador esc-6 --mesa <n> --monto <n> [las opciones de esc-5]   (la solicitud va con userId "guest", C11)
-  simulador eliminar-otra-tablet --mesa <n> [--solicitud <id>] [--restaurante <uuid>]
-                  (sin --solicitud, elimina la única solicitud de la mesa; el segundo mozo, como en cobro-otra-tablet)
+  simulador eliminar-otra-tablet --mesa <n> [--solicitud <id>]
+                  (sin --solicitud, elimina la única solicitud de la mesa; con ella, comprueba que sea de --mesa;
+                  el segundo mozo, como en cobro-otra-tablet)
   simulador cerrar-otra-tablet --mesa <n> [--restaurante <uuid>]
   comunes: [--registro <ruta>] [--replica <url>]   (sin --replica usa REPLICA_URL)`;
 
@@ -241,6 +242,11 @@ export function leerArgumentos(argv: string[], entorno: Record<string, string | 
     return { escenario, ...comunes };
   }
   if (escenario === 'eliminar-otra-tablet') {
+    if (valores.restaurante !== undefined) {
+      throw new ErrorDeArgumentos(
+        '--restaurante no se acepta en eliminar-otra-tablet: T13 elimina la solicitud del restaurante del mozo (DP-159)',
+      );
+    }
     if (valores.solicitud !== undefined && !/^[A-Za-z0-9-]{1,128}$/.test(valores.solicitud)) {
       throw new ErrorDeArgumentos(
         `--solicitud tiene que tener de 1 a 128 letras, números o guiones (recibió "${valores.solicitud}")`,

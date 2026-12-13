@@ -54,7 +54,7 @@ components:
           description: 'Se acepta y no se usa (DP-158): la sesión es la de la ruta.'
           type: integer
         userId:
-          description: 'user.id del comensal. Un entero positivo de un usuario existente; si Number(userId) es NaN ("guest", o falta), T12 escribe los montos y responde 400 (C11, a propósito: DP-50, DP-156).'
+          description: 'user.id del comensal. Un entero positivo de un usuario existente; si Number(userId) es NaN ("guest", o falta), T12 escribe los montos y responde 400 (C11, a propósito: DP-50, DP-156). Un valor que no es número ni texto (true, arreglo, objeto, null) responde 400 sin escribir nada (DP-155).'
           oneOf:
             - type: integer
             - type: string

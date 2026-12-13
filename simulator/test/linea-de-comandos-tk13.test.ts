@@ -1,13 +1,14 @@
 // Change tk-13-simulador-pagos · spec simulador-comensales · requirement "Cada escenario se corre desde la línea de
 // comandos con sus parámetros" · scenario "Argumentos inválidos de los escenarios de TK-13".
 // Decisiones: DP-161 (ESC-6 con las opciones de ESC-5: --monto obligatorio, --metodo de los valores de ESC-5), DP-162
-// (eliminar-otra-tablet exige --mesa, y --solicitud de 1 a 128 letras, números o guiones; cerrar-otra-tablet acepta solo
-// --mesa y --restaurante). Código 2 con argumentos inválidos (design.md de TK-03, D2).
+// (eliminar-otra-tablet acepta solo --mesa, obligatoria, y --solicitud, de 1 a 128 letras, números o guiones: actúa sobre
+// el restaurante del segundo mozo y no acepta --restaurante; cerrar-otra-tablet acepta solo --mesa y --restaurante).
+// Código 2 con argumentos inválidos (design.md de TK-03, D2).
 // "Sin mandar ninguna petición": el simulador llega por REPLICA_URL a un servidor de la prueba que anota lo que recibe
 // (apoyo/servidor.ts) y contesta 503 a todo. A las acciones del mozo se les pasa JWT_OTRA_TABLET firmado por la prueba
 // (DP-132), para que no falte nada más que el argumento que se prueba.
 // Control positivo (fuera del scenario): los mismos escenarios con argumentos válidos no terminan con 2 y sí mandan
-// peticiones al servidor de la prueba; sin eso, hoy los cinco casos terminarían con 2 por el "escenario desconocido".
+// peticiones al servidor de la prueba; sin eso, los casos podrían terminar con 2 por un "escenario desconocido".
 // El test usa su propio archivo de registro en un directorio temporal.
 import { rmSync } from 'node:fs';
 import path from 'node:path';
@@ -40,6 +41,11 @@ const INVALIDOS: Array<{ caso: string; argumentos: string[]; nombra: RegExp }> =
     caso: 'cerrar-otra-tablet con --monto',
     argumentos: ['cerrar-otra-tablet', '--mesa', '1', '--monto', '10'],
     nombra: /--monto/,
+  },
+  {
+    caso: 'eliminar-otra-tablet con --restaurante',
+    argumentos: ['eliminar-otra-tablet', '--mesa', '1', '--restaurante', '22222222-2222-4222-8222-222222222222'],
+    nombra: /--restaurante/,
   },
 ];
 
@@ -76,7 +82,7 @@ describe('Línea de comandos del simulador · TK-13', () => {
       resultados.push({ caso, codigo: corrida.codigo, nombraElArgumento: nombra.test(primera), primera });
     }
 
-    // Las cinco terminan con código 2, y la primera línea de stderr nombra el argumento que falta, sobra o es inválido.
+    // Las seis terminan con código 2, y la primera línea de stderr nombra el argumento que falta, sobra o es inválido.
     expect(
       resultados.map(({ caso, codigo, nombraElArgumento, primera }) => ({
         caso,

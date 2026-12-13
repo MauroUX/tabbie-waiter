@@ -208,6 +208,10 @@ export class TableSessionsService {
     const prepago = crudo.prepaid === true;
 
     // C11: Number(undefined) y Number("guest") son NaN. Un número que no es NaN tiene que ser de un usuario (DP-155).
+    // Un userId presente que no es número ni texto (true, arreglos, objetos, null) se rechaza sin escribir nada.
+    if (crudo.userId !== undefined && typeof crudo.userId !== 'number' && typeof crudo.userId !== 'string') {
+      throw new BadRequestException('userId tiene que ser un número o un texto');
+    }
     const numero = Number(crudo.userId);
     const conUsuario = !Number.isNaN(numero);
     if (conUsuario) {

@@ -43,3 +43,11 @@
 
 - [x] 5.1 Las dos suites en verde sobre una base recién cargada, con la huella intacta
 - [x] 5.2 `/opsx:verify`
+
+## 6. Revisión adversarial del PR #31
+
+- [x] 6.1 Hallazgo 1: un test de C11 por el total, visto en rojo con una mutación pasajera
+- [x] 6.2 Hallazgo 2: las notas de quién es cada JWT en la evidencia de SEG-c2, y el control de `evidencia-tk08`
+- [x] 6.3 Hallazgo 3: `eliminar-otra-tablet` sin `--restaurante`, y con `--solicitud` lee T06 antes (DP-162)
+- [x] 6.4 Hallazgo 4: T12 rechaza un `userId` que no es número ni texto (DP-155, DP-156)
+- [x] 6.5 Las dos suites en verde sobre una base recién cargada, con la huella nueva intacta, y el OpenAPI sin diferencias

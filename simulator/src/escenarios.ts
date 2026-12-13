@@ -132,8 +132,8 @@ async function sesionActivaDeLaMesa(
 }
 
 /**
- * `eliminar-otra-tablet` (DP-162): el segundo mozo elimina con T13 una solicitud. Con `--solicitud` no lee T06; sin ella
- * toma la única solicitud de la mesa, y con ninguna o con varias termina sin mandar T13.
+ * `eliminar-otra-tablet` (DP-162): el segundo mozo elimina con T13 una solicitud. Lee T06 siempre: con `--solicitud` comprueba que sea de
+ * la mesa pedida; sin ella toma la única solicitud de la mesa, y con ninguna o con varias termina sin mandar T13.
  */
 async function eliminarDesdeOtraTablet(
   argumentos: Extract<Argumentos, { escenario: 'eliminar-otra-tablet' }>,
@@ -143,16 +143,19 @@ async function eliminarDesdeOtraTablet(
   const mozo = await iniciarSesionDelMozo(turno, entorno);
   let requestId = argumentos.solicitud;
   let tableSessionId: number | null = null;
+  const todas = await enviar(turno, mozo, {
+    peticion: PETICION.solicitudesDelMozo,
+    metodo: 'GET',
+    ruta: '/payments/in-person-requests',
+    conJwt: true,
+  });
+  const lista = (Array.isArray(todas) ? todas : []) as Array<{ id?: unknown; tableNumber?: unknown; tableSessionId?: unknown }>;
+  const sesionDe = (solicitud: { tableSessionId?: unknown }): number | null => {
+    const sesion = Number(solicitud.tableSessionId);
+    return Number.isFinite(sesion) ? sesion : null;
+  };
   if (requestId === undefined) {
-    const todas = await enviar(turno, mozo, {
-      peticion: PETICION.solicitudesDelMozo,
-      metodo: 'GET',
-      ruta: '/payments/in-person-requests',
-      conJwt: true,
-    });
-    const deLaMesa = (Array.isArray(todas) ? todas : []).filter(
-      (solicitud: { tableNumber?: unknown }) => Number(solicitud?.tableNumber) === turno.mesa,
-    ) as Array<{ id?: unknown; tableSessionId?: unknown }>;
+    const deLaMesa = lista.filter((solicitud) => Number(solicitud?.tableNumber) === turno.mesa);
     if (deLaMesa.length === 0) {
       throw new Error(`la mesa ${turno.mesa} no tiene solicitudes de cobro: no hay nada que eliminar`);
     }
@@ -167,10 +170,17 @@ async function eliminarDesdeOtraTablet(
       throw new Error('la solicitud de T06 no trae su id como texto');
     }
     requestId = unica.id;
-    const sesionDeLaSolicitud = Number(unica.tableSessionId);
-    tableSessionId = Number.isFinite(sesionDeLaSolicitud) ? sesionDeLaSolicitud : null;
+    tableSessionId = sesionDe(unica);
+  } else {
+    const dada = lista.find((solicitud) => solicitud?.id === requestId);
+    if (dada !== undefined) {
+      if (Number(dada.tableNumber) !== turno.mesa) {
+        throw new Error(`la solicitud ${requestId} es de la mesa ${String(dada.tableNumber)}, no de la ${turno.mesa}`);
+      }
+      tableSessionId = sesionDe(dada);
+    }
   }
-  await enviar(turno, mozo, {
+  const eliminada = await enviar(turno, mozo, {
     peticion: PETICION.eliminarSolicitud,
     metodo: 'DELETE',
     ruta: `/payments/in-person-requests/${encodeURIComponent(requestId)}`,
@@ -178,7 +188,11 @@ async function eliminarDesdeOtraTablet(
     requestId,
     ...(tableSessionId === null ? {} : { tableSessionId }),
   });
-  return { escenario: turno.escenario, restaurantId: turno.restauranteId, mesa: turno.mesa, tableSessionId, requestId };
+  const restaurantId = (eliminada as { restaurantId?: unknown } | null)?.restaurantId;
+  if (typeof restaurantId !== 'string') {
+    throw new Error('T13 no trae restaurantId como texto');
+  }
+  return { escenario: turno.escenario, restaurantId, mesa: turno.mesa, tableSessionId, requestId };
 }
 
 /** `cerrar-otra-tablet` (DP-162): lee T05 y cierra con T14 la sesión activa de la mesa; manda el JWT aunque T14 no lo pida (O3). */
