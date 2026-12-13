@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Mandar a cocina" (TK-12): guía, secciones 4.1, 4.10 y 6.3; DP-170 -->
+    <string name="cocina_mandar">Mandar a cocina</string>
+    <string name="cocina_mandando">Mandando…</string>
+    <string name="accion_actualizando">Actualizando…</string>
+    <string name="cocina_terminado">Pedidos de la mesa %1$d mandados a cocina.</string>
+    <string name="cocina_fallido">No se pudo confirmar el envío. Revisa la mesa antes de volver a intentar.</string>
+    <plurals name="cocina_a_medias">
+        <item quantity="one">%1$d pedido no se mandó a cocina.</item>
+        <item quantity="other">%1$d pedidos no se mandaron a cocina.</item>
+    </plurals>
+    <plurals name="cocina_a_medias_al_pie">
+        <item quantity="one">%1$d pedido de la mesa %2$d no se mandó a cocina.</item>
+        <item quantity="other">%1$d pedidos de la mesa %2$d no se mandaron a cocina.</item>
+    </plurals>
+    <string name="cocina_llego_pedido">Llegó un pedido nuevo durante el envío y quedó en Pendientes.</string>
+    <string name="cocina_nada_para_mandar">La mesa %1$d ya no tiene pedidos para mandar a cocina.</string>
+</resources>

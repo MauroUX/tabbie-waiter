@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -17,7 +18,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tabbie.waiter.R
+import com.tabbie.waiter.comun.acciones.Aviso
+import com.tabbie.waiter.comun.acciones.EstadoDeAccion
+import com.tabbie.waiter.comun.acciones.resolver
+import com.tabbie.waiter.comun.ui.componentes.AvisoAlPie
+import com.tabbie.waiter.comun.ui.componentes.AvisoEnTarjeta
 import com.tabbie.waiter.comun.ui.componentes.BloqueDeCategoria
+import com.tabbie.waiter.comun.ui.componentes.Boton
 import com.tabbie.waiter.comun.ui.componentes.EstadoDeCarga
 import com.tabbie.waiter.comun.ui.componentes.EstadoDeError
 import com.tabbie.waiter.comun.ui.componentes.EstadoVacio
@@ -32,14 +39,24 @@ private const val SEPARADOR_DE_OPCIONES = " · "
 
 /** Conecta la pantalla con su ViewModel. */
 @Composable
-fun OrdenesConectada(viewModel: SalonViewModel = hiltViewModel()) {
+fun OrdenesConectada(
+    viewModel: SalonViewModel = hiltViewModel(),
+    cocina: MandarACocinaViewModel = hiltViewModel()
+) {
     val estado = viewModel.estado.collectAsStateWithLifecycle()
     val pestana = viewModel.pestana.collectAsStateWithLifecycle()
+    val envios = cocina.estados.collectAsStateWithLifecycle()
+    val avisos = cocina.avisos.collectAsStateWithLifecycle()
+    val avisoAlPie = cocina.avisoAlPie.collectAsStateWithLifecycle()
     PantallaOrdenes(
         estado = estado.value,
         pestana = pestana.value,
         alElegirPestana = viewModel::elegirPestana,
-        alVolverACargar = viewModel::volverACargar
+        alVolverACargar = viewModel::volverACargar,
+        envios = envios.value,
+        avisos = avisos.value,
+        avisoAlPie = avisoAlPie.value,
+        alMandarACocina = cocina::mandar
     )
 }
 
@@ -50,7 +67,11 @@ fun PantallaOrdenes(
     pestana: Pestana,
     alElegirPestana: (Pestana) -> Unit,
     alVolverACargar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    envios: Map<Int, EstadoDeAccion> = emptyMap(),
+    avisos: Map<Int, Aviso.EnTarjeta> = emptyMap(),
+    avisoAlPie: Aviso.AlPie? = null,
+    alMandarACocina: (MesaActiva) -> Unit = {}
 ) {
     Column(modifier.fillMaxSize()) {
         FranjaDePestanas {
@@ -88,14 +109,28 @@ fun PantallaOrdenes(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                is EstadoSalon.ConMesas -> MesasDeLaPestana(estado.mesas, pestana)
+                is EstadoSalon.ConMesas ->
+                    MesasDeLaPestana(estado.mesas, pestana, envios, avisos, alMandarACocina)
             }
+        }
+        // Debajo de la grilla, que se achica por arriba: nada queda tapado (DS-29).
+        if (avisoAlPie != null) {
+            AvisoAlPie(
+                texto = avisoAlPie.texto.resolver(),
+                modifier = Modifier.testTag("aviso-al-pie")
+            )
         }
     }
 }
 
 @Composable
-private fun MesasDeLaPestana(mesas: List<MesaActiva>, pestana: Pestana) {
+private fun MesasDeLaPestana(
+    mesas: List<MesaActiva>,
+    pestana: Pestana,
+    envios: Map<Int, EstadoDeAccion>,
+    avisos: Map<Int, Aviso.EnTarjeta>,
+    alMandarACocina: (MesaActiva) -> Unit
+) {
     val tarjetas = remember(mesas, pestana) {
         mesas.mesasEn(pestana).map { it to it.gruposEn(pestana) }
     }
@@ -123,7 +158,19 @@ private fun MesasDeLaPestana(mesas: List<MesaActiva>, pestana: Pestana) {
         verticalArrangement = Arrangement.spacedBy(Medidas.espacio3)
     ) {
         items(tarjetas, key = { it.first.numero }) { (mesa, grupos) ->
-            TarjetaDeOrdenes(mesa, grupos)
+            val hayConfirmados = mesa.pedidos.any { it.estado == EstadoDePedido.CONFIRMADO }
+            val aviso = avisos[mesa.numero]
+            TarjetaDeOrdenes(mesa, grupos) {
+                if (pestana == Pestana.PENDIENTES && (hayConfirmados || aviso != null)) {
+                    PieDeMandarACocina(
+                        mesa = mesa,
+                        hayConfirmados = hayConfirmados,
+                        envio = envios[mesa.numero],
+                        aviso = aviso,
+                        alMandarACocina = alMandarACocina
+                    )
+                }
+            }
         }
     }
 }
@@ -158,5 +205,40 @@ fun TarjetaDeOrdenes(
             }
         }
         pie()
+    }
+}
+
+/**
+ * El pie de la tarjeta en "Pendientes" (O-04, O-13 a O-16): el aviso de la mesa arriba y "Mandar a
+ * cocina" de lado a lado. En curso dice "Mandando…" y mientras actualiza, "Actualizando…".
+ */
+@Composable
+private fun PieDeMandarACocina(
+    mesa: MesaActiva,
+    hayConfirmados: Boolean,
+    envio: EstadoDeAccion?,
+    aviso: Aviso.EnTarjeta?,
+    alMandarACocina: (MesaActiva) -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Medidas.espacio2)) {
+        if (aviso != null) {
+            AvisoEnTarjeta(
+                tipo = aviso.tipo,
+                texto = aviso.texto.resolver(),
+                modifier = Modifier.testTag("aviso-mesa-${mesa.numero}")
+            )
+        }
+        if (hayConfirmados) {
+            Boton(
+                texto = stringResource(R.string.cocina_mandar),
+                alTocar = { alMandarACocina(mesa) },
+                modifier = Modifier.fillMaxWidth().testTag("mandar-a-cocina-${mesa.numero}"),
+                enCurso = when (envio) {
+                    null -> null
+                    EstadoDeAccion.EnCurso -> stringResource(R.string.cocina_mandando)
+                    EstadoDeAccion.Actualizando -> stringResource(R.string.accion_actualizando)
+                }
+            )
+        }
     }
 }

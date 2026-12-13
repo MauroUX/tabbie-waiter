@@ -332,7 +332,8 @@ class PantallaOrdenesTest {
                 "2 × Limonada",
                 "Entradas",
                 "1 × Provoleta",
-                "Con chimichurri"
+                "Con chimichurri",
+                "Mandar a cocina"
             ),
             textosDe(1)
         )
@@ -359,7 +360,8 @@ class PantallaOrdenesTest {
                 "1 × Provoleta",
                 "Otros",
                 "1 × Pan de campo",
-                "2 × Producto sin nombre"
+                "2 × Producto sin nombre",
+                "Mandar a cocina"
             ),
             textosDe(1)
         )
@@ -371,7 +373,10 @@ class PantallaOrdenesTest {
 
         hayTarjeta(2)
         // La fila va en el bloque "Otros", sin cantidad.
-        assertEquals(listOf("Mesa 2", "Pedidos", "Otros", "Pedido sin detalle"), textosDe(2))
+        assertEquals(
+            listOf("Mesa 2", "Pedidos", "Otros", "Pedido sin detalle", "Mandar a cocina"),
+            textosDe(2)
+        )
         laTarjetaNoDice(2, "Sin pedidos", "×")
     }
 
@@ -396,7 +401,8 @@ class PantallaOrdenesTest {
                 "1 × Provoleta",
                 "Otros",
                 "1 × Pan de campo",
-                "1 × Soda"
+                "1 × Soda",
+                "Mandar a cocina"
             ),
             textosDe(1)
         )
@@ -433,7 +439,8 @@ class PantallaOrdenesTest {
                 "1 × Agua mineral",
                 "Entradas",
                 "1 × Provoleta",
-                "Con chimichurri"
+                "Con chimichurri",
+                "Mandar a cocina"
             ),
             antes[0]
         )
