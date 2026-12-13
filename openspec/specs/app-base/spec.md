@@ -82,7 +82,7 @@ Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../docs/archi
 
 Ante `in-person-payment-request` (T17), la app SHALL agregar la solicitud a su estado sin esperar a la consulta periódica, en 2 s o menos desde que el comensal la pidió (RNF-1), y ante `in-person-payment-request-deleted` SHALL quitarla (RF-22). Si uno de los dos no se puede leer, la conexión MUST seguir abierta, la app MUST NOT mostrar nada de ese evento y SHALL volver a consultar las solicitudes (DP-29). Una consulta que salió antes del evento MUST NOT deshacer lo que cambió el evento. El registro de diagnóstico SHALL anotar cada solicitud que entra al estado o sale de él, con su ID, su mesa y su origen, y MUST NOT anotar el nombre del comensal, tampoco con un evento que no se puede leer (PA-6, DP-84).
 
-La réplica no emite `in-person-payment-request-deleted` hasta TK-13, así que en este cambio ese evento se prueba solo con MockWebServer.
+En TK-06 la réplica todavía no emitía `in-person-payment-request-deleted`, así que ese cambio probó el evento solo con MockWebServer. Desde TK-13, la réplica lo emite con T13 (DP-160).
 
 Criterio heredado, copiado tal cual de [walking-skeleton.md](../../../docs/architecture/walking-skeleton.md#51-criterios-del-skeleton) (DP-08).
 
