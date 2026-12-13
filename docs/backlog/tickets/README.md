@@ -575,6 +575,7 @@ Fuente: decisión del humano sobre el change y el plan de `tk-12-mandar-a-cocina
   - **La revisión** es una T05:
     - si no responde, no manda nada y avisa el envío fallido;
     - si la mesa ya no está (por número y sesión) o no le queda nada para mandar, avisa al pie sin mandar nada.
+  - **Un `PUT` por pedido,** aunque la T05 de la revisión traiga el mismo pedido dos veces (revisión adversarial del PR #32).
   - **T08** va en `ApiTabbie` sin `@Body` y devuelve `Unit`: la respuesta no se lee.
 
   Afecta a TK-12.
@@ -588,6 +589,7 @@ Fuente: decisión del humano sobre el change y el plan de `tk-12-mandar-a-cocina
     Un error tapa la información.
   - **Si la tarjeta sale de "Pendientes",** el aviso va al pie.
   - **El aviso final es el del desenlace:** si no hay ninguno, se quita el que haya puesto el paso a "Actualizando…".
+  - **El aviso es de la mesa tal como estaba al tocar,** con su `sesionDeMesaId`: si vuelve otro grupo a la misma mesa, su tarjeta no lo muestra. Lo anota `MandarACocinaViewModel` al tocar, y la clave sigue siendo el número de mesa (revisión adversarial del PR #32).
 
   Afecta a TK-12.
 - **DP-170 · Textos nuevos:** "1 pedido de la mesa %d no se mandó a cocina." / "%d pedidos de la mesa %d no se mandaron a cocina.", al pie, para el envío a medias que deja la mesa sin pedidos `confirmed` (por ejemplo, el rechazado lo canceló el comensal). Entran en la guía, secciones 5.1 y 6.3. Los textos de "Órdenes" van en `res/values/strings_ordenes.xml`. Afecta a TK-12.

@@ -54,7 +54,10 @@ fun OrdenesConectada(
         alElegirPestana = viewModel::elegirPestana,
         alVolverACargar = viewModel::volverACargar,
         envios = envios.value,
-        avisos = avisos.value,
+        avisos = cocina.avisosVigentes(
+            avisos.value,
+            (estado.value as? EstadoSalon.ConMesas)?.mesas.orEmpty()
+        ),
         avisoAlPie = avisoAlPie.value,
         alMandarACocina = cocina::mandar
     )

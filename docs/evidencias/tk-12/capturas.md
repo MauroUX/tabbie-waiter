@@ -59,3 +59,11 @@ Cada captura se saca mientras un método de `MandarACocinaDispositivoTest` esper
 | Maqueta | 1280×800 | 1920×1200 |
 |---|---|---|
 | ![O-16](../../design/ordenes/O-16.png) | ![O-16 a 1280×800](capturas/O-16-1280.png) | ![O-16 a 1920×1200](capturas/O-16-1920.png) |
+
+## HU-04.c1 · El E2E del flujo principal
+
+La captura del final de `bash android/scripts/e2e.sh` (`FlujoPrincipalE2ETest`, congelado), corrido de nuevo después de los arreglos de la revisión adversarial. La salida y el registro de diagnóstico están en [e2e.txt](e2e.txt).
+
+| Maqueta | 1280×800 |
+|---|---|
+| ![O-12b](../../design/ordenes/O-12b.png) | ![El final del E2E a 1280×800](capturas/e2e-final-1280.png) |

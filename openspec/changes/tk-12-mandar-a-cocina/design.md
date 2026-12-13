@@ -372,7 +372,8 @@ alMandarACocina: (MesaActiva) -> Unit = {}
 - **Un alcance de la app sobrevive a la pantalla** → la acción cambia un estado que nadie mira. Es lo buscado (la actualización es del Salón, que es único), y se corta al cambiar la sesión.
 - **Varias acciones a la vez, en mesas distintas,** actualizan cada una por su lado → más T05 y T06 durante un momento. DP-152 ya acota cada actualización, y no se repite ninguna petición que cambia datos.
 - **El punto de espera es código de depuración en el camino de una acción** → solo existe en `src/debug/`, sin armar no hace nada, y tiene tope.
-- **Un aviso de error en la tarjeta queda hasta la próxima acción** → si la mesa sale de "Pendientes" por otra tablet, no se ve, y vuelve si la mesa vuelve con su `sesionDeMesaId`. Se acepta: es lo que dice la guía.
+- **Un aviso de error en la tarjeta queda hasta la próxima acción** → si la mesa sale de "Pendientes" por otra tablet, no se ve, y vuelve si la mesa vuelve con su `sesionDeMesaId`. Se acepta: es lo que dice la guía. Si vuelve otro grupo (otro `sesionDeMesaId`), su tarjeta no lo muestra: `MandarACocinaViewModel` anota la sesión al tocar, y `OrdenesConectada` muestra solo los avisos de la misma sesión. Si el ViewModel se recrea con un aviso puesto, no tiene la sesión anotada y lo muestra (riesgo residual).
+- **Un pedido repetido en la T05 de la revisión** → se manda una sola vez (`distinct()`).
 - **Las capturas de TK-09 que cambian** → el cambio es el que pide O-04, y las ve el humano antes de grabarlas.
 
 ## Migration Plan

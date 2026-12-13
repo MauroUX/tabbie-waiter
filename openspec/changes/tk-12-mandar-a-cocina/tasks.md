@@ -67,3 +67,9 @@
   - `android/CLAUDE.md`;
   - TK-15 y TK-16;
   - DP-31 y DP-32 en `componentes.md`, según lo que se encontró (paso 7 del ticket).
+
+## 6. Arreglos de la revisión adversarial (PR #32)
+
+- [x] 6.1 Hallazgo 1: el aviso de la tarjeta no pasa a otro grupo en la misma mesa. Test en `salon/MandarACocinaFallosTest.kt`, primero en rojo.
+- [x] 6.2 Hallazgo 2: un pedido repetido en la T05 de la revisión sale en un solo `PUT`. Tests unitario y de red en `salon/MandarACocinaFallosTest.kt`, primero en rojo.
+- [x] 6.3 El E2E vuelve a correr después de los arreglos, con su evidencia en `docs/evidencias/tk-12/`.

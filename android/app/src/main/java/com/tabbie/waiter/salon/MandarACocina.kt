@@ -53,6 +53,8 @@ class MandarACocina @Inject constructor(
                     val aMandar = actual?.pedidos.orEmpty()
                         .filter { it.estado == EstadoDePedido.CONFIRMADO && it.id in vistos }
                         .map { it.id }
+                        // Un pedido que T05 trae repetido sale en un solo PUT (C5, RNF-6).
+                        .distinct()
                         .sorted()
                     if (aMandar.isEmpty()) {
                         sinActuar(

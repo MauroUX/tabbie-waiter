@@ -8,10 +8,12 @@ import com.tabbie.waiter.comun.acciones.EstadoDeAccion
 import com.tabbie.waiter.comun.acciones.ReglasDeAcciones
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /**
  * Separado de [SalonViewModel]: solo lee las reglas de las acciones y lanza "Mandar a cocina" (D11).
@@ -38,8 +40,27 @@ class MandarACocinaViewModel @Inject constructor(
 
     val avisoAlPie: StateFlow<Aviso.AlPie?> get() = reglas.avisoAlPie
 
+    /** La sesión de cada mesa al tocar "Mandar a cocina": su aviso es de esa sesión, no del número. */
+    private val sesionesDeLosToques = MutableStateFlow(emptyMap<Int, Int>())
+
     fun mandar(mesa: MesaActiva) {
+        sesionesDeLosToques.update { it + (mesa.numero to mesa.sesionDeMesaId) }
         reglas.lanzar(mandarACocina.para(mesa))
+    }
+
+    /**
+     * Los avisos de [avisos] que siguen siendo de las [mesas] dibujadas: el de una mesa que volvió
+     * con otro grupo (otro `sesionDeMesaId`) no pasa a su tarjeta (D5, DP-169).
+     */
+    fun avisosVigentes(
+        avisos: Map<Int, Aviso.EnTarjeta>,
+        mesas: List<MesaActiva>
+    ): Map<Int, Aviso.EnTarjeta> {
+        val sesiones = sesionesDeLosToques.value
+        return avisos.filter { (numero, _) ->
+            val delToque = sesiones[numero] ?: return@filter true
+            mesas.none { it.numero == numero && it.sesionDeMesaId != delToque }
+        }
     }
 
     private fun <T> Map<ClaveDeAccion, T>.deMandarACocina(): Map<Int, T> = entries
