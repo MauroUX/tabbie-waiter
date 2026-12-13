@@ -12,6 +12,7 @@
 // - nunca consulta T07;
 // - un evento de solicitud que llega mientras la T06 está en curso no se pisa (regla de versión,
 //   DP-110): el resultado y el estado traen la solicitud del evento.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter.cobros
 
 import com.tabbie.waiter.DatosDePrueba
@@ -74,7 +75,8 @@ class ActualizacionDeSolicitudesTest {
         userId = "101",
         monto = BigDecimal("1500"),
         montoSinPropina = BigDecimal("1400"),
-        metodo = "Cash"
+        metodo = "Cash",
+        nombre = DatosDePrueba.nombreDeComensal(mesa)
     )
 
     private fun t06(vararg solicitudes: String): JsonArray =

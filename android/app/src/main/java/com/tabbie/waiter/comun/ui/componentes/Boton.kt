@@ -58,48 +58,50 @@ enum class VarianteDeBoton {
 /** Cómo se dibuja un botón: fondo, borde (o ninguno) y color del texto y del icono. */
 private class Aspecto(val fondo: Color, val borde: Color?, val contenido: Color)
 
-private fun aspectoDe(variante: VarianteDeBoton, presionado: Boolean): Aspecto = when (variante) {
-    VarianteDeBoton.Primario -> {
-        val fondo = if (presionado) Colores.primarioPresionado else Colores.primario
-        Aspecto(fondo, fondo, Colores.textoSobreColor)
+private fun aspectoDe(variante: VarianteDeBoton, presionado: Boolean, fondoBase: Color): Aspecto =
+    when (variante) {
+        VarianteDeBoton.Primario -> {
+            val fondo = if (presionado) Colores.primarioPresionado else Colores.primario
+            Aspecto(fondo, fondo, Colores.textoSobreColor)
+        }
+
+        VarianteDeBoton.Secundario -> Aspecto(
+            if (presionado) Colores.secundarioPresionado else Colores.superficie,
+            Colores.bordeControl,
+            Colores.texto
+        )
+
+        VarianteDeBoton.DestructivoConBorde -> Aspecto(
+            if (presionado) Colores.destructivoPresionadoFondo else Colores.superficie,
+            Colores.destructivo,
+            Colores.destructivo
+        )
+
+        VarianteDeBoton.DestructivoLleno -> {
+            val fondo =
+                if (presionado) Colores.destructivoLlenoPresionado else Colores.destructivoLleno
+            Aspecto(fondo, fondo, Colores.textoSobreColor)
+        }
+
+        VarianteDeBoton.DestructivoDeTexto -> Aspecto(
+            if (presionado) Colores.destructivoPresionadoFondo else fondoBase,
+            null,
+            Colores.destructivo
+        )
     }
-
-    VarianteDeBoton.Secundario -> Aspecto(
-        if (presionado) Colores.secundarioPresionado else Colores.superficie,
-        Colores.bordeControl,
-        Colores.texto
-    )
-
-    VarianteDeBoton.DestructivoConBorde -> Aspecto(
-        if (presionado) Colores.destructivoPresionadoFondo else Colores.superficie,
-        Colores.destructivo,
-        Colores.destructivo
-    )
-
-    VarianteDeBoton.DestructivoLleno -> {
-        val fondo =
-            if (presionado) Colores.destructivoLlenoPresionado else Colores.destructivoLleno
-        Aspecto(fondo, fondo, Colores.textoSobreColor)
-    }
-
-    VarianteDeBoton.DestructivoDeTexto -> Aspecto(
-        if (presionado) Colores.destructivoPresionadoFondo else Colores.superficie,
-        null,
-        Colores.destructivo
-    )
-}
 
 /** Los botones sin borde dibujan el fondo sobre la superficie: la de texto no tiene fondo propio. */
-private fun aspectoDeshabilitadoDe(variante: VarianteDeBoton): Aspecto = when (variante) {
-    VarianteDeBoton.Primario, VarianteDeBoton.DestructivoLleno ->
-        Aspecto(Colores.deshabilitadoFondo, null, Colores.deshabilitadoTexto)
+private fun aspectoDeshabilitadoDe(variante: VarianteDeBoton, fondoBase: Color): Aspecto =
+    when (variante) {
+        VarianteDeBoton.Primario, VarianteDeBoton.DestructivoLleno ->
+            Aspecto(Colores.deshabilitadoFondo, null, Colores.deshabilitadoTexto)
 
-    VarianteDeBoton.Secundario, VarianteDeBoton.DestructivoConBorde ->
-        Aspecto(Colores.superficieAgrupada, null, Colores.deshabilitadoTexto)
+        VarianteDeBoton.Secundario, VarianteDeBoton.DestructivoConBorde ->
+            Aspecto(Colores.superficieAgrupada, null, Colores.deshabilitadoTexto)
 
-    VarianteDeBoton.DestructivoDeTexto ->
-        Aspecto(Colores.superficie, null, Colores.deshabilitadoTexto)
-}
+        VarianteDeBoton.DestructivoDeTexto ->
+            Aspecto(fondoBase, null, Colores.deshabilitadoTexto)
+    }
 
 /**
  * El anillo de foco de teclado de la sección 2.3: 2 dp, [Colores.marca], a 2 dp por fuera del
@@ -123,7 +125,10 @@ internal fun Modifier.anilloDeFoco(visible: Boolean, radio: Dp): Modifier = if (
     }
 }
 
-/** Botón de la sección 4.1 de la guía. Con [enCurso], muestra ese rótulo y no se puede tocar. */
+/**
+ * Botón de la sección 4.1 de la guía. Con [enCurso], muestra ese rótulo y no se puede tocar.
+ * [fondoBase] es el fondo del destructivo de texto, que no tiene uno propio: el de la superficie donde va.
+ */
 @Composable
 fun Boton(
     texto: String,
@@ -133,14 +138,15 @@ fun Boton(
     habilitado: Boolean = true,
     enCurso: String? = null,
     @DrawableRes icono: Int? = null,
+    fondoBase: Color = Colores.superficie,
     interacciones: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val presionado by interacciones.collectIsPressedAsState()
     val conFoco by interacciones.collectIsFocusedAsState()
     val aspecto = when {
-        enCurso != null -> aspectoDe(variante, presionado = false)
-        !habilitado -> aspectoDeshabilitadoDe(variante)
-        else -> aspectoDe(variante, presionado)
+        enCurso != null -> aspectoDe(variante, presionado = false, fondoBase)
+        !habilitado -> aspectoDeshabilitadoDe(variante, fondoBase)
+        else -> aspectoDe(variante, presionado, fondoBase)
     }
     val relleno = if (variante == VarianteDeBoton.DestructivoDeTexto) {
         Medidas.espacio3

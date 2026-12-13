@@ -1,0 +1,25 @@
+método: com.tabbie.waiter.pagos.PagosDispositivoTest#HU_06_h4_cierre_laSolicitudDeLaMesaCerradaDejaDeVerseEn30sOMenos
+inicio: 2026-12-13T22:17:27Z
+fin: 2026-12-13T22:17:47Z
+resultado: pasó
+
+--- salida de la prueba
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      pagos.PagosDispositivoTest#HU_06_h4_cierre_laSolicitudDeLaMesaCerradaDejaDeVerseEn30sOMenos
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+
+--- registro de diagnóstico (etiqueta TabbieDiag)
+--------- beginning of main
+2026-12-13T22:17:41.190759Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-14T14:17:40Z
+2026-12-13T22:17:41.207798Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-14T14:17:40Z
+2026-12-13T22:17:41.377962Z solicitudes actualizadas origen=consulta cantidad=1
+2026-12-13T22:17:41.378888Z solicitud agregada origen=consulta solicitud=4db1fb80-f7c5-4666-8d22-5fcc7864f6fe mesa=1 sesion=1
+2026-12-13T22:17:41.385535Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-13T22:17:41.474317Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-13T22:17:41.680017Z cobros actualizados origen=consulta sesion=2 cantidad=0
+2026-12-13T22:17:44.230864Z mesas actualizadas origen=consulta cantidad=1 sesiones=[2]
+
+--- tiempos medidos (etiqueta TabbiePrueba)
+tiempo paso=h4-cierre que=dejo-de-verse ms=1716

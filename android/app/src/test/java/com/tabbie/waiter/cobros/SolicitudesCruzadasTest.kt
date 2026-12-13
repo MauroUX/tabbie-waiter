@@ -13,6 +13,7 @@
 //   Solicitudes([]), lo que quedó en el estado y no su respuesta vieja;
 // - controles: una sola T06 de acción con [sol-1] se aplica y la devuelve; una sola T06 periódica
 //   con [sol-1], retenida y soltada, también se aplica.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter.cobros
 
 import com.tabbie.waiter.DatosDePrueba
@@ -62,7 +63,8 @@ class SolicitudesCruzadasTest {
         userId = "101",
         monto = BigDecimal("1500"),
         montoSinPropina = BigDecimal("1400"),
-        metodo = "Cash"
+        metodo = "Cash",
+        nombre = DatosDePrueba.nombreDeComensal(1)
     )
 
     @Before

@@ -18,7 +18,8 @@ internal object LectorDeSolicitudes {
             userId = texto(solicitud["userId"]),
             monto = monto(solicitud["amount"]) ?: return null,
             montoSinPropina = monto(solicitud["noTipAmount"]),
-            metodo = texto(solicitud["method"]) ?: return null
+            metodo = texto(solicitud["method"]) ?: return null,
+            nombre = texto(solicitud["userName"])
         )
     }
 

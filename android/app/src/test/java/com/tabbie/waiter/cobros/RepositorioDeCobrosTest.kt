@@ -11,6 +11,7 @@
 // DP-120, WS-c7): corta la T06 y la ronda de T07 colgadas y las saca en el momento, anotadas siempre
 // con origen reconexion (también sin mesas, con cantidad=0, y la primera ronda si todavía no había
 // empezado); y después T06 y T07 vuelven a los 15000 ms de la reconexión, no a los 14999.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter.cobros
 
 import com.tabbie.waiter.DatosDePrueba
@@ -80,7 +81,8 @@ class RepositorioDeCobrosTest {
         userId = "101",
         monto = BigDecimal("1500"),
         montoSinPropina = BigDecimal("1400"),
-        metodo = "Cash"
+        metodo = "Cash",
+        nombre = DatosDePrueba.nombreDeComensal(mesa)
     )
 
     private fun t06(vararg solicitudes: String): JsonArray =
@@ -359,7 +361,8 @@ class RepositorioDeCobrosTest {
             userId = "101",
             monto = BigDecimal("1800"),
             montoSinPropina = BigDecimal("1400"),
-            metodo = "Cash"
+            metodo = "Cash",
+            nombre = DatosDePrueba.nombreDeComensal(1)
         )
         val jsonAConOtroMonto = DatosDePrueba.solicitud("sol-a", 1, 11, amount = "1800")
         t06Responde({ t06(jsonA, jsonB) }, { t06(jsonB, jsonAConOtroMonto) })

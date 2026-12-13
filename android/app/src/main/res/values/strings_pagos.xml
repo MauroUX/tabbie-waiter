@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pagos_cargando">Cargando pagos…</string>
+    <string name="pagos_error_titulo">No se pudieron cargar los pagos</string>
+    <string name="pagos_error_linea">La app vuelve a consultar sola en unos segundos.</string>
+    <string name="pagos_vacio_titulo">No hay mesas ocupadas</string>
+    <string name="pagos_vacio_linea">Cuando un comensal ocupe una mesa, aparece acá.</string>
+    <string name="pagos_sin_solicitudes">Sin solicitudes de cobro</string>
+    <string name="solicitud_sin_identificar">Comensal sin identificar</string>
+    <string name="solicitud_sin_nombre">Comensal sin nombre</string>
+    <string name="solicitud_propina">Propina %1$s</string>
+    <string name="solicitud_confirmar_pago">Confirmar pago</string>
+    <string name="solicitud_eliminar">Eliminar</string>
+    <string name="solicitud_sin_comensal_explicacion">No se puede confirmar sin comensal. Registra el monto como cobro manual y después elimina esta solicitud.</string>
+    <string name="medio_efectivo">Efectivo</string>
+    <string name="medio_pos">POS</string>
+    <plurals name="insignia_pagos_descripcion">
+        <item quantity="one">%d solicitud de cobro</item>
+        <item quantity="other">%d solicitudes de cobro</item>
+    </plurals>
+</resources>
