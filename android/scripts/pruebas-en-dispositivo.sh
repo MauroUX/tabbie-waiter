@@ -10,7 +10,9 @@
 # y lo corre android/scripts/e2e.sh (DP-107). Tampoco corre com.tabbie.waiter.medicion, que deja la app abierta para
 # android/scripts/medir-eventos.sh (DP-113), ni com.tabbie.waiter.ordenes, que necesita la máquina al lado y lo
 # corre android/scripts/ordenes-en-dispositivo.sh (DP-149), ni com.tabbie.waiter.sesion, que necesita sus datos y
-# lo corre android/scripts/sesion-en-dispositivo.sh (DP-181).
+# lo corre android/scripts/sesion-en-dispositivo.sh (DP-181). Tampoco corre
+# com.tabbie.waiter.pagos, que también necesita la máquina al lado y lo corre android/scripts/pagos-en-dispositivo.sh
+# (DP-193).
 #
 # Uso, desde la raíz del repo o desde android/:
 #   bash android/scripts/pruebas-en-dispositivo.sh <local|demo|tabbie> [clase de prueba] [-- <argumentos de Gradle>]
@@ -88,7 +90,7 @@ fi
 if [ -n "$clase" ]; then
   argumentos="$argumentos -e class $(comillas "$clase")"
 else
-  argumentos="$argumentos -e notPackage com.tabbie.waiter.e2e,com.tabbie.waiter.medicion,com.tabbie.waiter.ordenes,com.tabbie.waiter.sesion"
+  argumentos="$argumentos -e notPackage com.tabbie.waiter.e2e,com.tabbie.waiter.medicion,com.tabbie.waiter.ordenes,com.tabbie.waiter.pagos,com.tabbie.waiter.sesion"
 fi
 # -r: un código por prueba, para distinguir la que pasó de la que se salteó. El resumen "OK (N tests)" cuenta las dos.
 salida=$(adb shell "am instrument -w -r $argumentos com.tabbie.waiter.test/androidx.test.runner.AndroidJUnitRunner" 2>&1)

@@ -11,8 +11,6 @@
     <string name="navegacion_ordenes">Órdenes</string>
     <string name="navegacion_pagos">Pagos</string>
     <string name="logo_descripcion">Tabbie</string>
-    <string name="pagos_provisoria_titulo">Pagos todavía no está disponible</string>
-    <string name="pagos_provisoria_linea">Por ahora, sigue las mesas en Órdenes.</string>
     <string name="pestana_pendientes">Pendientes</string>
     <string name="pestana_ingresadas">Ingresadas</string>
     <string name="salon_cargando">Cargando mesas…</string>

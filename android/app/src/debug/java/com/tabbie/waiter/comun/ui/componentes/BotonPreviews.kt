@@ -1,13 +1,22 @@
 // S-008 · Las muestras de Boton (sistema-de-diseno.md, sección 4.1): las cinco variantes en sus
 // cuatro estados, "Actualizando…" y el foco de teclado. Los rótulos son los de componentes.html.
+// Change tk-14-pagos-solicitudes (TK-14): el destructivo de texto sobre la superficie agrupada de
+// una tarjeta de solicitud (guía, sección 5.5), con fondoBase = Colores.superficieAgrupada.
 package com.tabbie.waiter.comun.ui.componentes
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.tabbie.waiter.R
+import com.tabbie.waiter.comun.ui.tema.Colores
+import com.tabbie.waiter.comun.ui.tema.Medidas
+import com.tabbie.waiter.comun.ui.tema.TabbieTheme
 
 @Composable
 private fun MuestraDeBoton(
@@ -209,6 +218,22 @@ fun BotonDestructivoDeTextoDeshabilitado() {
         habilitado = false,
         icono = R.drawable.ic_delete
     )
+}
+
+@Preview
+@Composable
+fun BotonDestructivoDeTextoSobreSuperficieAgrupada() {
+    TabbieTheme {
+        Box(Modifier.background(Colores.superficieAgrupada).padding(Medidas.espacio4)) {
+            Boton(
+                texto = "Eliminar",
+                alTocar = {},
+                variante = VarianteDeBoton.DestructivoDeTexto,
+                icono = R.drawable.ic_delete,
+                fondoBase = Colores.superficieAgrupada
+            )
+        }
+    }
 }
 
 @Preview

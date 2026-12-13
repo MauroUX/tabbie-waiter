@@ -1,0 +1,20 @@
+método: com.tabbie.waiter.pagos.PagosDispositivoTest#pagosVacio_P03_sinMesasOcupadasDiceNoHayMesasOcupadas
+inicio: 2026-12-13T22:21:35Z
+fin: 2026-12-13T22:22:01Z
+resultado: pasó
+
+--- salida de la prueba
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      pagos.PagosDispositivoTest#pagosVacio_P03_sinMesasOcupadasDiceNoHayMesasOcupadas
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+
+--- registro de diagnóstico (etiqueta TabbieDiag)
+--------- beginning of main
+2026-12-13T22:21:48.721599Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-14T14:21:49Z
+2026-12-13T22:21:48.745676Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-14T14:21:49Z
+2026-12-13T22:21:48.888515Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-13T22:21:48.889645Z mesas actualizadas origen=consulta cantidad=0 sesiones=[]
+
+--- tiempos medidos (etiqueta TabbiePrueba)

@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -85,7 +87,9 @@ fun ItemDeBarraLateral(
     rotulo: String,
     activo: Boolean,
     alTocar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    insignia: Int = 0,
+    descripcionDeInsignia: String? = null
 ) {
     val color = if (activo) Colores.texto else Colores.textoSecundario
     Box(
@@ -109,18 +113,27 @@ fun ItemDeBarraLateral(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Medidas.espacio1)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(anchoDeLaPildora, altoDeLaPildora)
-                    .clip(Formas.pildora)
-                    .then(if (activo) Modifier.background(Colores.seleccion) else Modifier),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(icono),
-                    contentDescription = null,
-                    modifier = Modifier.size(Medidas.icono),
-                    tint = color
+            Box(Modifier.size(anchoDeLaPildora, altoDeLaPildora)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(Formas.pildora)
+                        .then(if (activo) Modifier.background(Colores.seleccion) else Modifier),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(icono),
+                        contentDescription = null,
+                        modifier = Modifier.size(Medidas.icono),
+                        tint = color
+                    )
+                }
+                Insignia(
+                    cantidad = insignia,
+                    descripcion = descripcionDeInsignia.orEmpty(),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = Medidas.espacio1, y = -Medidas.espacio1)
                 )
             }
             Text(
