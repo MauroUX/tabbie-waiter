@@ -18,6 +18,7 @@
 //   milisegundos, y en runTest el tope virtual le ganaría.
 // Las 10 repeticiones de cada forma, en tiempo real y en paralelo, están en
 // tiemporeal/WsC11EnTiempoRealTest.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter.comun.red
 
 import com.tabbie.waiter.DatosDePrueba
@@ -86,7 +87,8 @@ class WsC11Test {
                 userId = "101",
                 monto = BigDecimal("1500"),
                 montoSinPropina = BigDecimal("1400"),
-                metodo = "Cash"
+                metodo = "Cash",
+                nombre = DatosDePrueba.nombreDeComensal(1)
             )
         )
     )

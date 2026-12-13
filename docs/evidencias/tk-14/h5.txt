@@ -1,0 +1,59 @@
+método: com.tabbie.waiter.pagos.PagosDispositivoTest#HU_06_h5_laSolicitudPedidaSinRedApareceEn5sOMenosAlVolver
+inicio: 2026-12-13T22:20:27Z
+fin: 2026-12-13T22:21:02Z
+resultado: pasó
+
+--- salida de la prueba
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      pagos.PagosDispositivoTest#HU_06_h5_laSolicitudPedidaSinRedApareceEn5sOMenosAlVolver
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+
+--- registro de diagnóstico (etiqueta TabbieDiag)
+--------- beginning of main
+2026-12-13T22:20:39.703946Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-14T14:20:39Z
+2026-12-13T22:20:39.732571Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-14T14:20:39Z
+2026-12-13T22:20:39.929057Z solicitudes actualizadas origen=consulta cantidad=1
+2026-12-13T22:20:39.929199Z solicitud agregada origen=consulta solicitud=32b44628-6779-4805-b282-694800e3d7f6 mesa=1 sesion=1
+2026-12-13T22:20:39.930676Z mesas actualizadas origen=consulta cantidad=2 sesiones=[1,2]
+2026-12-13T22:20:40.004969Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-13T22:20:40.194387Z cobros actualizados origen=consulta sesion=2 cantidad=0
+2026-12-13T22:20:41.127020Z conexion de eventos cerrada origen=eventos motivo=sin-conexion
+2026-12-13T22:20:41.142641Z conexion de eventos en espera origen=eventos espera=500ms
+2026-12-13T22:20:41.650867Z conexion de eventos cerrada origen=eventos motivo=sin-conexion
+2026-12-13T22:20:41.654112Z conexion de eventos en espera origen=eventos espera=1000ms
+2026-12-13T22:20:41.708Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:42.664935Z conexion de eventos cerrada origen=eventos motivo=sin-conexion
+2026-12-13T22:20:42.666735Z conexion de eventos en espera origen=eventos espera=2000ms
+2026-12-13T22:20:42.704722Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:43.704720Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:44.673993Z conexion de eventos cerrada origen=eventos motivo=sin-conexion
+2026-12-13T22:20:44.674670Z conexion de eventos en espera origen=eventos espera=4000ms
+2026-12-13T22:20:44.704335Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:45.708434Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:46.707981Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:47.221204Z aviso de sin conexion mostrado origen=monitor
+2026-12-13T22:20:47.725535Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:49.217936Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:50.091161Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:51.096300Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:53.099779Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:54.006063Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:54.929946Z consulta de solicitudes fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:55.003113Z consulta de cobros fallida origen=consulta sesion=1 motivo=sin-conexion
+2026-12-13T22:20:55.015206Z consulta de cobros fallida origen=consulta sesion=2 motivo=sin-conexion
+2026-12-13T22:20:55.016019Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:56.014840Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:57.014774Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:58.016898Z consulta de mesas fallida origen=consulta motivo=sin-conexion
+2026-12-13T22:20:59.058805Z mesas actualizadas origen=reconexion cantidad=2 sesiones=[1,2]
+2026-12-13T22:20:59.062261Z aviso de sin conexion quitado origen=monitor
+2026-12-13T22:20:59.085309Z conexion de eventos abierta origen=reconexion respuesta=200 vence=2026-12-14T14:20:39Z
+2026-12-13T22:20:59.139042Z solicitudes actualizadas origen=reconexion cantidad=2
+2026-12-13T22:20:59.141510Z solicitud agregada origen=reconexion solicitud=adec1e3a-f3ec-4c84-8077-7c5048866f4a mesa=2 sesion=2
+2026-12-13T22:20:59.147240Z cobros actualizados origen=reconexion sesion=1 cantidad=0
+2026-12-13T22:20:59.164959Z cobros actualizados origen=reconexion sesion=2 cantidad=0
+
+--- tiempos medidos (etiqueta TabbiePrueba)
+tiempo paso=h5 que=vuelta ms=911

@@ -18,6 +18,7 @@
 // (13999 y 14000 ms) y el Monitor de conexión, que no oye a la acción y sí a la T05 de la
 // actualización (DP-116). Las listas de T05 se leen con el cliente real antes de runTest, como
 // TopeDeConsultaTest.
+// Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
 package com.tabbie.waiter.comun.red
 
 import com.tabbie.waiter.DatosDePrueba
@@ -593,7 +594,8 @@ class ClienteDeAccionesTest {
         userId = "101",
         monto = BigDecimal("1500"),
         montoSinPropina = BigDecimal("1400"),
-        metodo = "Cash"
+        metodo = "Cash",
+        nombre = DatosDePrueba.nombreDeComensal(1)
     )
     private val mesa1 = ResultadoMesas.Mesas(
         listOf(
