@@ -18,7 +18,7 @@ Cada punto de la Definition of Done de TK-11 con su evidencia: la de [Para todos
 
 | Punto | Evidencia |
 |---|---|
-| El change de OpenSpec, con un scenario por criterio heredado | `openspec/changes/tk-11-inicio-de-sesion/`, siete scenarios; `openspec validate --strict` válido |
+| El change de OpenSpec, con un scenario por criterio heredado | `openspec/changes/archive/2026-12-13-tk-11-inicio-de-sesion/` (archivado), siete scenarios, sincronizados en `openspec/specs/sesion/spec.md`; `openspec validate --strict` válido |
 | Cada test se escribió primero y falló | Contra el esqueleto: 80 de 518 en rojo, 71 con `NotImplementedError: TK-11`, 4 del campo sin el `testTag` en el editable y 9 capturas sin referencia; los de antes, en verde. Congelados por su huella (24 archivos) y `sha256sum -c` en OK después de implementar |
 | La documentación que el cambio deja vieja, en el mismo PR | `android/CLAUDE.md`, `docs/architecture/componentes.md` y DP-175 a DP-184 en `docs/backlog/tickets/README.md` |
 | El PR sale de una rama `mc` y lo revisa `adversarial-reviewer` | `mc/tk-11-inicio-de-sesion`; el informe, como comentario del PR |
