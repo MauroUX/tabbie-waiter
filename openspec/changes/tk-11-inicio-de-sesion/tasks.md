@@ -42,3 +42,9 @@
 - [x] 5.2 `android/CLAUDE.md`: el script nuevo, la segunda cuenta y la regla de D1
 - [x] 5.3 `componentes.md` donde la navegación decide según la sesión
 - [x] 5.4 `docs/evidencias/tk-11/hecho-cuando.md`: cada punto de la DoD con su evidencia
+
+## 6. Revisión adversarial del PR #33
+
+- [x] 6.1 Hallazgos 1 y 2 (DP-179): `CierreDeFirebaseTest` en rojo y congelado; Firebase se cierra en sus propios fallos, con el canje cancelado y al abrir sin sesión guardada
+- [x] 6.2 Hallazgo 3 (DP-182): `ErroresDelKeystoreTest` en rojo y congelado; un error del Keystore que no es `GeneralSecurityException` deja la sesión ilegible, sin cerrar la app
+- [x] 6.3 Toda la suite local en verde (525), la huella en OK y ktlint

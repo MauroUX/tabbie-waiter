@@ -7,7 +7,6 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import com.tabbie.waiter.sesion.SesionActiva
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.GeneralSecurityException
@@ -58,6 +57,12 @@ class SerializadorDeSesion(private val cifrador: Cifrador) : Serializer<SesionAc
             throw CorruptionException("La sesión guardada no se pudo leer", e)
         } catch (e: DateTimeException) {
             throw CorruptionException("La sesión guardada tiene un vencimiento inválido", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // El AndroidKeyStore también falla con RuntimeException (ProviderException,
+            // IllegalStateException): la sesión es igual de ilegible (DP-182).
+            throw CorruptionException("La sesión guardada no se pudo descifrar", e)
         }
     }
 
@@ -117,7 +122,8 @@ class AlmacenDeSesionEnDataStore(archivo: File, cifrador: Cifrador, alcance: Cor
         }
     } catch (e: CancellationException) {
         throw e
-    } catch (e: IOException) {
+    } catch (e: Exception) {
+        // Nunca lanza: lo que no se pudo leer se trata como ilegible y se borra (DP-182).
         LecturaDeSesion.Ilegible
     }
 

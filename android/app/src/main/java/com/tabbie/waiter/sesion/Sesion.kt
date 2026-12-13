@@ -14,11 +14,13 @@ import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -113,7 +115,11 @@ class RepositorioDeSesion @Inject constructor(
             // Si mientras tanto se decidió otra cosa, esa decisión manda.
             if (sesionEnMemoria.estado.value != EstadoDeSesion.Leyendo) return
             when (lectura) {
-                LecturaDeSesion.Vacia -> sesionEnMemoria.quitar()
+                LecturaDeSesion.Vacia -> {
+                    // Una sesión de Firebase sin sesión de la app nunca vale (DP-179).
+                    firebase.cerrarSesion()
+                    sesionEnMemoria.quitar()
+                }
 
                 LecturaDeSesion.Ilegible -> {
                     limpiar()
@@ -162,19 +168,21 @@ class RepositorioDeSesion @Inject constructor(
         sesionEnMemoria.quitar()
     }
 
+    // Firebase pudo haber iniciado sesión antes de fallar (por ejemplo, al pedir el ID token): todo
+    // fallo de Firebase también lo cierra (design D4, DP-179).
     suspend fun iniciarSesion(email: String, contrasena: String): ResultadoInicioDeSesion =
         when (val resultado = firebase.iniciarSesion(email, contrasena)) {
             ResultadoFirebase.CredencialesRechazadas ->
-                fallo(ResultadoInicioDeSesion.Rechazada, "credenciales-rechazadas")
+                falloDelCanje(ResultadoInicioDeSesion.Rechazada, "credenciales-rechazadas")
 
             ResultadoFirebase.SinConexion ->
-                fallo(ResultadoInicioDeSesion.SinConexion, "sin-conexion")
+                falloDelCanje(ResultadoInicioDeSesion.SinConexion, "sin-conexion")
 
             ResultadoFirebase.SinConfiguracion ->
                 fallo(ResultadoInicioDeSesion.Fallida, "sin-configuracion-de-firebase")
 
             ResultadoFirebase.Fallida ->
-                fallo(ResultadoInicioDeSesion.Fallida, "firebase-fallido")
+                falloDelCanje(ResultadoInicioDeSesion.Fallida, "firebase-fallido")
 
             is ResultadoFirebase.IdToken -> canjear(resultado.valor)
         }
@@ -182,6 +190,10 @@ class RepositorioDeSesion @Inject constructor(
     private suspend fun canjear(idToken: String): ResultadoInicioDeSesion {
         val respuesta = try {
             api.canjear(CuerpoDeCanje(idToken))
+        } catch (e: CancellationException) {
+            // Cancelado mientras espera el canje (DP-179): Firebase se cierra antes de propagarlo.
+            withContext(NonCancellable) { firebase.cerrarSesion() }
+            throw e
         } catch (e: UnknownServiceException) {
             return falloDelCanje(ResultadoInicioDeSesion.SinConexion, "http-sin-cifrar-bloqueado")
         } catch (e: IOException) {
@@ -195,8 +207,6 @@ class RepositorioDeSesion @Inject constructor(
             }
         } catch (e: SerializationException) {
             return falloDelCanje(ResultadoInicioDeSesion.Fallida, "respuesta-invalida")
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
             return falloDelCanje(ResultadoInicioDeSesion.Fallida, "error-inesperado")
         }

@@ -44,3 +44,11 @@ Cada punto de la Definition of Done de TK-11 con su evidencia: la de [Para todos
 ## Las demás pruebas en el dispositivo
 
 `bash android/scripts/pruebas-en-dispositivo.sh local`, con ESC-1 en las mesas 1 y 2: pasaron 6 (WS-c1, SEG-c7 local y `CifradorDelKeystoreTest`) y se salteó SEG-c7 de demo, que se corrió aparte con `demo … -PurlBase=http://10.0.2.2:3000/` y pasó.
+
+## Después de la revisión adversarial del PR #33
+
+| Hallazgo | Evidencia |
+|---|---|
+| 1 y 2 · Firebase quedaba iniciado si fallaba después de `signIn`, si se cancelaba el canje, y nada lo cerraba al reabrir (DP-179) | `CierreDeFirebaseTest`: 4 tests, los 4 en rojo antes del arreglo (`cerrarSesion()` no se llamaba) y en verde después |
+| 3 · Un error del Keystore que no es `GeneralSecurityException` cerraba la app al abrir (DP-182) | `ErroresDelKeystoreTest`: 3 tests con `ProviderException` e `IllegalStateException`, en rojo antes del arreglo (la excepción salía de `leer()`) y en verde después |
+| La suite | `./gradlew testLocalDebugUnitTest spotlessCheck`: 525 tests en verde; la huella de los 26 archivos congelados, en OK |

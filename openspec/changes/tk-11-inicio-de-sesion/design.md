@@ -41,7 +41,7 @@
 - `TabbieWaiterApp.onCreate` lanza `RepositorioDeSesion.recuperar()`:
   - guardada, con `vence` posterior a `reloj.instant()` → `ConSesion`, y anota `sesion recuperada` con rol, restaurante y vencimiento;
   - guardada, con `vence` igual o anterior → borra el almacén, cierra Firebase, `SinSesion` y anota `sesion vencida`;
-  - ilegible (el `Cifrador` falla, por ejemplo porque la clave ya no está) → borra el almacén, cierra Firebase, `SinSesion` y anota `sesion guardada ilegible`;
+  - ilegible (el `Cifrador` falla con cualquier error, por ejemplo porque la clave ya no está o el Keystore lanza `ProviderException`) → borra el almacén, cierra Firebase, `SinSesion` y anota `sesion guardada ilegible`;
   - vacía → `SinSesion`, sin anotar.
 - `recuperar()` y `descartar()` van con un mismo `Mutex`, y `recuperar()` no hace nada si el estado ya no es `Leyendo`: así la regla de D1 y la lectura no se pisan.
 - `RaizDeLaApp(estado, inicio, operacion)`: en `Leyendo` dibuja solo el fondo (`leyendo-sesion`), sin el inicio de sesión ni la operación. La lectura de DataStore y el descifrado tardan decenas de ms.
@@ -50,7 +50,7 @@
 ### D4 · El rechazo y los fallos, sin rastros (DP-179)
 
 - El rol se controla en `canjear`, antes de `SesionEnMemoria.guardar`: si `user.role != "waiter"` (exacto), cierra Firebase, no toca el almacén ni la memoria, anota `sesion rechazada motivo=no-es-mozo rol=<rol>` y devuelve `NoEsMozo`.
-- Cualquier fallo después de que Firebase inició sesión (canje 401, 5xx, corte, respuesta ilegible, JWT sin `exp`) también cierra Firebase. Así la tablet nunca queda con sesión de Firebase y sin sesión de la app.
+- Cualquier fallo después de que Firebase inició sesión (canje 401, 5xx, corte, respuesta ilegible, JWT sin `exp`) también cierra Firebase, y también los fallos de Firebase mismo (sin conexión o sin ID token después de iniciar) y el canje cancelado mientras espera. Al abrir sin sesión guardada, se cierra Firebase por si quedó una. Así la tablet nunca queda con sesión de Firebase y sin sesión de la app.
 - `AutenticacionFirebase` suma `fun cerrarSesion()` (`FirebaseAuth.signOut()`).
 - **En el dispositivo,** entre el rechazo y la reapertura, el script comprueba con `run-as` que `files/datastore/sesion.cifrada` no existe o tiene cero bytes, y que ningún archivo de `shared_prefs/` contiene `com.google.firebase.auth.FIREBASE_USER`, sin mostrar el contenido. Después de reabrir, la prueba comprueba `FirebaseAuth.getInstance().currentUser == null`.
 
