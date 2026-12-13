@@ -4,10 +4,12 @@
 // en memoria, el cliente HTTP, el Salón y Cobros (con su tope de IO), y
 // ActualizacionDeSalonYCobros(salon, cobros, sesionEnMemoria.sesion), que vigila la sesión. En
 // runBlocking: la actualización corre en Dispatchers.Default, y la prueba espera a que T05 y T06
-// lleguen a la réplica antes de cambiar la sesión y soltarlas. Cubre:
-// - con la sesión del restaurante 1, T05 y T06 retenidas, se guarda la sesión de otro restaurante y
-//   se sueltan (T05 con la mesa 1 activa): el Salón no pasa a ConMesas y actualizar() devuelve
-//   Actualizacion(SinSesion, SinSesion);
+// lleguen a la réplica antes de cambiar la sesión. Con la sesión cambiada, espera a que la
+// actualización termine y recién entonces las suelta: el vigilante cancela las consultas desde otro
+// hilo, y soltarlas antes deja una carrera entre esa cancelación y la respuesta que se aplica. Cubre:
+// - con la sesión del restaurante 1, T05 y T06 retenidas, se guarda la sesión de otro restaurante:
+//   actualizar() devuelve Actualizacion(SinSesion, SinSesion) sin esperar las respuestas, y una vez
+//   sueltas (T05 con la mesa 1 activa) el Salón no pasa a ConMesas;
 // - con ClienteDeAcciones encima: la línea de la actualización dice mesas=sin-sesion
 //   solicitudes=sin-sesion, y sigue accion terminada;
 // - controles: sin cambio de sesión, la misma actualización aplica la mesa y devuelve Mesas(...); y
@@ -166,8 +168,8 @@ class CambioDeSesionEnLaActualizacionTest {
             esperarQueLleguenLasDos()
 
             sesionEnMemoria.guardar(sesionDeOtroRestaurante)
-            replica.soltar.countDown()
             val resultado = enCurso.await()
+            replica.soltar.countDown()
 
             assertEquals(sinSesion, resultado)
             assertEquals(antes, salon.estado.value)
@@ -191,8 +193,8 @@ class CambioDeSesionEnLaActualizacionTest {
             esperarQueLleguenLasDos()
 
             sesionEnMemoria.guardar(sesionDeOtroRestaurante)
-            replica.soltar.countDown()
             val terminada = enCurso.await()
+            replica.soltar.countDown()
 
             assertEquals(ResultadoDeAccion.Hecha("hecha"), terminada.envio)
             assertEquals(sinSesion, terminada.actualizacion)
