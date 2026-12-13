@@ -495,6 +495,45 @@ Fuente: decisión del humano sobre el change y el plan de `tk-09-ordenes`. El de
 - **DP-148 · Las capturas de "Órdenes":** un `@Preview` por estado a 960 × 600 dp y, para O-01 a O-07 y O-11, otro a 1280 × 800 dp (sufijo `Referencia`), que `CapturasTest` captura a su tamaño; las referencias que ya existían no cambian. El de O-06 muestra las mesas 5, 6 y 7, porque un `@Preview` no se desplaza. En el emulador, O-03, O-04, O-06, O-07 y O-11 a 1280×800 y a 1920×1200 (con `wm size` y `wm density`), sacadas mientras una prueba del dispositivo espera algo en pantalla. O-01, O-02 y O-05, solo el `@Preview`: la carga dura unos 200 ms después de iniciar sesión, y un error que no sea un corte o un pedido en cocina no se provocan sin tocar la réplica. Van en `docs/evidencias/tk-09/capturas/`, al lado de su maqueta.
 - **DP-149 · Las pruebas de "Órdenes" en el dispositivo:** `OrdenesDispositivoTest` (HU-02.h1, h6 sin red y sin respuesta, h7 y h8) no entra en "todas las pruebas" del dispositivo. La corre `scripts/ordenes-en-dispositivo.sh`: recrea la base con `local.env`, prepara los datos de cada método con el simulador, borra los datos de la app y corre un método por vez. La prueba y la máquina se avisan con archivos en `/data/local/tmp/`, y los ids salen del registro del simulador. Las esperas tienen tope (30 s en h1 y h8; 5 s para la vuelta en h6) y se miden con el reloj del dispositivo. La evidencia queda en `docs/evidencias/tk-09/`.
 
+## Decisiones tomadas en TK-07 (2026-12-12)
+
+Fuente: decisión del humano sobre el change y el plan de `tk-07-cliente-de-acciones`. El detalle de cada una está en el `design.md` del change.
+
+- **DP-150 · Un solo envío por acción:** OkHttp manda una segunda vez un `POST` ante un 307, un 308 o un 503 con `Retry-After: 0`, aunque `retryOnConnectionFailure` esté apagado. Ante un 301, un 302 o un 303 lo manda como `GET` ([sonda](../../evidencias/tk-07/repeticiones-de-okhttp.md)).
+  - **La guardia:** en el cliente HTTP único, para toda petición que no es `GET` ni `HEAD`, deja salir un solo envío a la red. Si OkHttp intenta otro, por cualquier causa, no sale, y la acción termina rechazada con el código de la primera respuesta.
+  - **Las consultas no cambian, ni el canje (T01):** el canje no cambia datos, y OkHttp lo sigue como antes de TK-07.
+  - **Un solo cliente:** `UnSoloClienteTest` falla si una fuente arma otro `OkHttpClient`, deriva uno con `newBuilder()` fuera de `ClienteHttp` o toca sus interceptores.
+  - Afecta a TK-12, TK-15 y TK-16.
+- **DP-151 · Lo que devuelve una acción:** cada petición termina de una de cuatro formas:
+  - **hecha**, con su valor;
+  - **rechazada**, con el código HTTP;
+  - **sin respuesta**, a los 10 s;
+  - **fallida**, con su motivo.
+
+  La acción devuelve además lo que encontró la actualización de mesas y de solicitudes. Sin respuesta y fallida significan lo mismo para el mozo: la app no sabe si se registró (0007). Una acción de varias peticiones (DP-32) las manda en serie y se actualiza una sola vez, al final. Un aviso `alActualizar` le dice a la pantalla cuándo pasar a "Actualizando…" (guía, sección 4.1).
+
+  **Si quien llama cancela la acción** (o vence un tope suyo), no es "sin respuesta": el registro anota `resultado=cancelada` y `accion cancelada`, no se actualiza y la cancelación sale hacia quien llama. Lo mismo vale para el tope de una consulta (`consultaConTope`): solo su propio tope es "sin respuesta". Afecta a TK-12, TK-15 y TK-16.
+- **DP-152 · Cuánto tarda una acción:**
+  - cada petición, 10 s (DP-26);
+  - la actualización, T05 y T06 a la vez, cada una con su tope de 4 s;
+  - una acción de una petición termina en 14 s como mucho desde que se manda;
+  - con la revisión previa de cada historia, que es otra T05, son 18 s como mucho del toque al resultado.
+
+  Si la actualización no responde, la acción termina igual. Afecta a TK-12, TK-15 y TK-16.
+- **DP-153 · La actualización antes de terminar:**
+  - **Las mesas:** `RepositorioDeSalon.consultarMesas`, sin cambiarla. Su T05 le informa al Monitor como cualquier sondeo (DP-116).
+  - **Las solicitudes:** `RepositorioDeCobros.actualizarSolicitudes`.
+  - **El registro:** el origen nuevo `accion`.
+  - **El Monitor:** las peticiones de una acción no le informan.
+  - **Dos T06 cruzadas:** cada T06 toma un número al salir, y la respuesta de una que salió antes que otra ya aplicada se descarta. La acción devuelve lo que quedó en el estado.
+  - **Si la sesión cambia durante la actualización,** se corta antes de aplicar nada y devuelve sin sesión en las dos (PA-2).
+
+  Afecta a TK-12, TK-15 y TK-16.
+- **DP-154 · Cómo se prueba WS-c11:**
+  - **T11:** se declara solo en una interfaz de Retrofit de la prueba, armada con el cliente de la app. `ApiTabbie` no la tiene hasta HU-05.
+  - **En la suite:** cada forma una vez, con MockWebServer, y los bordes en tiempo virtual.
+  - **En tiempo real, fuera de la CI (DP-122):** las 10 repeticiones de cada forma, con la tabla y los registros en `docs/evidencias/tk-07/`.
+
 ## Decisiones tomadas en TK-13 (2026-12-12)
 
 Fuente: decisión del humano sobre el change y el plan de `tk-13-simulador-pagos`, que aprobó las propuestas para los huecos del contrato de T12, T13 y su evento, y las del simulador. El contexto no los fijaba y el código de Tabbie no se leyó (0010). El detalle de cada una está en el `design.md` del change (D1).

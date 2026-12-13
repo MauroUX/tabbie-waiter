@@ -1,0 +1,8 @@
+2026-12-12T22:11:23.319803300Z accion enviada origen=accion accion=T11
+2026-12-12T22:11:33.337489900Z resultado de la accion origen=accion accion=T11 resultado=sin-respuesta
+2026-12-12T22:11:33.346509700Z solicitudes actualizadas origen=accion cantidad=1
+2026-12-12T22:11:33.346509700Z solicitud agregada origen=accion solicitud=sol-1 mesa=1 sesion=11
+2026-12-12T22:11:33.348513Z mesas actualizadas origen=accion cantidad=1 sesiones=[11]
+2026-12-12T22:11:33.348513Z pedido confirmado origen=accion pedido=501 mesa=1 sesion=11
+2026-12-12T22:11:33.349017800Z actualizacion antes de terminar origen=accion accion=T11 mesas=ok solicitudes=ok
+2026-12-12T22:11:33.349017800Z accion terminada origen=accion accion=T11

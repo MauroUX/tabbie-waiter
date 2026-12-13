@@ -59,7 +59,7 @@ Por su fila de la [tabla de trazabilidad](../../context/panel-mozos-actual.md#2-
 
 - [TK-14](TK-14-pagos-solicitudes.md): "Pagos" con sus tarjetas.
 - [TK-12](TK-12-mandar-a-cocina.md): las reglas comunes de Acciones.
-- [TK-07](TK-07-cliente-de-acciones.md): el cliente de las acciones.
+- [TK-07](TK-07-cliente-de-acciones.md): el cliente de las acciones (`ClienteDeAcciones`), que no repite, termina cada petición como hecha, rechazada, sin respuesta o fallida, y actualiza mesas y solicitudes antes de terminar (DP-150 a DP-153).
 - [TK-08](TK-08-simulador-ordenes.md): el cobro de otra tablet, para una mesa que pagó el total (HU-08.c2), una con saldo (HU-08.c3) y una a $0,01 del total (HU-08.h7).
 - [TK-13](TK-13-simulador-pagos.md): el cierre desde otra tablet, para HU-08.h4.
 

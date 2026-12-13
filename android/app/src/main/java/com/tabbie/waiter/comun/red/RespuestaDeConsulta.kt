@@ -4,9 +4,8 @@ import java.io.IOException
 import java.net.UnknownServiceException
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 
@@ -33,11 +32,10 @@ suspend fun <T> consultaConTope(
     contexto: CoroutineContext,
     bloque: suspend () -> T
 ): RespuestaDeConsulta<T> = try {
-    RespuestaDeConsulta.Datos(
-        withContext(contexto) { withTimeout(ClienteHttp.ESPERA_CONSULTA) { bloque() } }
-    )
-} catch (e: TimeoutCancellationException) {
-    RespuestaDeConsulta.Fallo(sinConexion = true, motivo = "sin-respuesta")
+    // withTimeoutOrNull solo traga su propio tope: el de quien llama sale como cancelación.
+    withContext(contexto) {
+        withTimeoutOrNull(ClienteHttp.ESPERA_CONSULTA) { RespuestaDeConsulta.Datos(bloque()) }
+    } ?: RespuestaDeConsulta.Fallo(sinConexion = true, motivo = "sin-respuesta")
 } catch (e: UnknownServiceException) {
     RespuestaDeConsulta.Fallo(sinConexion = true, motivo = "http-sin-cifrar-bloqueado")
 } catch (e: IOException) {

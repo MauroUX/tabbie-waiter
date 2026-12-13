@@ -32,6 +32,17 @@ data class SolicitudDeCobro(
     val metodo: String
 )
 
+/** Lo que encontró la actualización de solicitudes antes de terminar una acción (DP-153). */
+sealed interface ResultadoDeSolicitudes {
+    data class Solicitudes(val solicitudes: List<SolicitudDeCobro>) : ResultadoDeSolicitudes
+
+    data object SinConexion : ResultadoDeSolicitudes
+
+    data object Fallida : ResultadoDeSolicitudes
+
+    data object SinSesion : ResultadoDeSolicitudes
+}
+
 data class Cobro(val id: Int, val monto: BigDecimal, val metodo: String?, val userId: Int?)
 
 data class EstadoDeCobros(
@@ -64,6 +75,10 @@ class RepositorioDeCobros(
     /** Sube con cada evento de solicitud: una T06 que salió antes no pisa lo que cambió el evento. */
     private var versionDeEventos = 0
     private var solicitudesVistas = false
+
+    /** Cada T06 toma un número al salir; una respuesta no se aplica si una que salió después ya se aplicó. */
+    private var t06Salidas = 0
+    private var t06Aplicada = 0
 
     /** La ronda de T07, desde que arranca; null antes (todavía no hay mesas) y después de cortarse. */
     private var rondas: ConsultaPeriodica? = null
@@ -124,6 +139,10 @@ class RepositorioDeCobros(
         rondas?.reconectar() ?: run { primeraRondaConReconexion = true }
     }
 
+    /** La T06 de la actualización antes de terminar una acción (DP-153). */
+    suspend fun actualizarSolicitudes(): ResultadoDeSolicitudes =
+        consultarSolicitudes(Origen.ACCION)
+
     fun vaciar() {
         versionDeEventos++
         solicitudesVistas = false
@@ -156,8 +175,9 @@ class RepositorioDeCobros(
         )
     }
 
-    private suspend fun consultarSolicitudes(origen: Origen) {
+    private suspend fun consultarSolicitudes(origen: Origen): ResultadoDeSolicitudes {
         val version = versionDeEventos
+        val numero = ++t06Salidas
         val respuesta = consultar { api.solicitudes() }
         if (respuesta is RespuestaDeConsulta.Fallo) {
             registro.anotar(
@@ -165,14 +185,22 @@ class RepositorioDeCobros(
                 origen.texto,
                 *respuesta.paraElRegistro()
             )
-            return
+            return when {
+                respuesta.sinConexion -> ResultadoDeSolicitudes.SinConexion
+                respuesta.motivo == "sin-sesion" -> ResultadoDeSolicitudes.SinSesion
+                else -> ResultadoDeSolicitudes.Fallida
+            }
         }
         // Ya llegó otro evento, que pidió otra consulta: esta respuesta puede estar vieja.
-        if (version != versionDeEventos) return
+        if (version != versionDeEventos || numero < t06Aplicada) {
+            return ResultadoDeSolicitudes.Solicitudes(actual.value.solicitudes.orEmpty())
+        }
+        t06Aplicada = numero
         val elementos = (respuesta as RespuestaDeConsulta.Datos).valor
         val leidas = elementos.map { LectorDeSolicitudes.leer(it) }
         val solicitudes = leidas.filterNotNull()
         aplicar(solicitudes, ilegibles = leidas.size - solicitudes.size, origen = origen)
+        return ResultadoDeSolicitudes.Solicitudes(actual.value.solicitudes.orEmpty())
     }
 
     private fun aplicar(recibidas: List<SolicitudDeCobro>, ilegibles: Int, origen: Origen) {

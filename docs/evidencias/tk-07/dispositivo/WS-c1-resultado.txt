@@ -1,0 +1,3 @@
+PASÓ      WsC1DispositivoTest#WS_c1_elEmailSoloSeIgnoraEnLasEtiquetasDelSdkDeFirebase
+PASÓ      WsC1DispositivoTest#WS_c1_elPrimerMozoDelRestaurante1IniciaSesionYVeLasDosMesasDeESC1
+Pasaron 2 · se saltearon 0 · fallaron 0
