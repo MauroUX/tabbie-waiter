@@ -1,0 +1,28 @@
+paso: c2-h5
+inicio: 2026-12-13T20:46:27Z
+fin: 2026-12-13T20:46:52Z
+resultado: pasó
+
+--- método: com.tabbie.waiter.sesion.SesionDispositivoTest#HU_01_c2_laCuentaQueNoEsDeMozoVeElMensajeYNuncaLaOperacion
+resultado: pasó
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      sesion.SesionDispositivoTest#HU_01_c2_laCuentaQueNoEsDeMozoVeElMensajeYNuncaLaOperacion
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+--- registro de diagnóstico (etiqueta TabbieDiag)
+2026-12-13T20:46:39.773381Z sesion rechazada origen=inicio-de-sesion motivo=no-es-mozo rol=user
+
+--- comprobaciones de run-as (sin contenido)
+files/datastore/sesion.cifrada: no existe · OK
+shared_prefs/: ningún archivo tiene la sesión de Firebase · OK
+--- método: com.tabbie.waiter.sesion.SesionDispositivoTest#HU_01_h5_alReabrirDespuesDelRechazoSeVeElInicioDeSesion
+resultado: pasó
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      sesion.SesionDispositivoTest#HU_01_h5_alReabrirDespuesDelRechazoSeVeElInicioDeSesion
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+--- registro de diagnóstico (etiqueta TabbieDiag)
+2026-12-13T20:46:39.773381Z sesion rechazada origen=inicio-de-sesion motivo=no-es-mozo rol=user
+

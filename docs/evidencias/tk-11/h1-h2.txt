@@ -1,0 +1,25 @@
+paso: h1-h2
+inicio: 2026-12-13T20:30:41Z
+fin: 2026-12-13T20:31:06Z
+resultado: pasó
+
+--- método: com.tabbie.waiter.sesion.SesionDispositivoTest#HU_01_h1_conUnaContrasenaIncorrectaSigueEnElInicioDeSesion
+resultado: pasó
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      sesion.SesionDispositivoTest#HU_01_h1_conUnaContrasenaIncorrectaSigueEnElInicioDeSesion
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+--- registro de diagnóstico (etiqueta TabbieDiag)
+2026-12-13T20:30:51.317029Z sesion fallida origen=inicio-de-sesion motivo=credenciales-rechazadas
+
+--- método: com.tabbie.waiter.sesion.SesionDispositivoTest#HU_01_h2_sinRedAvisaQueNoHayConexion
+resultado: pasó
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      sesion.SesionDispositivoTest#HU_01_h2_sinRedAvisaQueNoHayConexion
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+--- registro de diagnóstico (etiqueta TabbieDiag)
+2026-12-13T20:31:02.718648Z sesion fallida origen=inicio-de-sesion motivo=sin-conexion
+

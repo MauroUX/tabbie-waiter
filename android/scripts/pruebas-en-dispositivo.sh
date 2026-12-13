@@ -9,7 +9,8 @@
 # Sin clase corre todas las pruebas, menos las del paquete com.tabbie.waiter.e2e: el E2E necesita sus propios datos
 # y lo corre android/scripts/e2e.sh (DP-107). Tampoco corre com.tabbie.waiter.medicion, que deja la app abierta para
 # android/scripts/medir-eventos.sh (DP-113), ni com.tabbie.waiter.ordenes, que necesita la máquina al lado y lo
-# corre android/scripts/ordenes-en-dispositivo.sh (DP-149).
+# corre android/scripts/ordenes-en-dispositivo.sh (DP-149), ni com.tabbie.waiter.sesion, que necesita sus datos y
+# lo corre android/scripts/sesion-en-dispositivo.sh (DP-181).
 #
 # Uso, desde la raíz del repo o desde android/:
 #   bash android/scripts/pruebas-en-dispositivo.sh <local|demo|tabbie> [clase de prueba] [-- <argumentos de Gradle>]
@@ -56,6 +57,10 @@ if [ -z "$contrasena" ]; then
   exit 2
 fi
 email=${EMAIL_MOZO1_R1:-waiterapp.mozo1.r1@example.com}
+# La cuenta que no es de mozo (HU-01.c2 y HU-01.h5, DP-181): opcional; sin ella, esas pruebas se saltean o las
+# corre sesion-en-dispositivo.sh, que la exige.
+contrasena_usuario=$(contrasena_de_usuario)
+email_usuario=${EMAIL_USUARIO_R1:-waiterapp.usuario.r1@example.com}
 
 # Entre comillas simples para el shell del dispositivo.
 comillas() {
@@ -73,16 +78,24 @@ until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]
 done
 
 argumentos="-e emailMozo $(comillas "$email") -e contrasenaMozo $(comillas "$contrasena")"
+if [ -n "$contrasena_usuario" ]; then
+  argumentos="$argumentos -e emailUsuario $(comillas "$email_usuario") -e contrasenaUsuario $(comillas "$contrasena_usuario")"
+fi
+# CAPTURAS=1280 (o 1920): las pruebas de la sesión sacan las capturas de I-01 a I-07 (DP-184).
+if [ -n "${CAPTURAS:-}" ]; then
+  argumentos="$argumentos -e capturas $(comillas "$CAPTURAS")"
+fi
 if [ -n "$clase" ]; then
   argumentos="$argumentos -e class $(comillas "$clase")"
 else
-  argumentos="$argumentos -e notPackage com.tabbie.waiter.e2e,com.tabbie.waiter.medicion,com.tabbie.waiter.ordenes"
+  argumentos="$argumentos -e notPackage com.tabbie.waiter.e2e,com.tabbie.waiter.medicion,com.tabbie.waiter.ordenes,com.tabbie.waiter.sesion"
 fi
 # -r: un código por prueba, para distinguir la que pasó de la que se salteó. El resumen "OK (N tests)" cuenta las dos.
 salida=$(adb shell "am instrument -w -r $argumentos com.tabbie.waiter.test/androidx.test.runner.AndroidJUnitRunner" 2>&1)
 # La salida no repite los argumentos, pero el error de una prueba puede traer lo que dice un campo de la pantalla.
 salida=${salida//"$contrasena"/<contraseña>}
-unset contrasena argumentos
+[ -z "$contrasena_usuario" ] || salida=${salida//"$contrasena_usuario"/<contraseña>}
+unset contrasena contrasena_usuario argumentos
 
 printf '%s\n' "$salida" | tr -d '\r' | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g' | awk '
   # Los códigos de -r: 1 empieza, 0 pasó, -1 y -2 falló, -3 ignorada, -4 salteada por assumeTrue.

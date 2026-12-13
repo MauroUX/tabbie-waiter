@@ -1,0 +1,14 @@
+paso: teclado
+inicio: 2026-12-13T20:31:06Z
+fin: 2026-12-13T20:31:18Z
+resultado: pasó
+
+--- método: com.tabbie.waiter.sesion.SesionDispositivoTest#RNF_10_conElTecladoAbiertoSeVenElCampoYEntrar
+resultado: pasó
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      sesion.SesionDispositivoTest#RNF_10_conElTecladoAbiertoSeVenElCampoYEntrar
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+--- registro de diagnóstico (etiqueta TabbieDiag)
+

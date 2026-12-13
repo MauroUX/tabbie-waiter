@@ -30,6 +30,8 @@ sealed interface ResultadoFirebase {
 /** Email y contraseña en Firebase Authentication. */
 interface AutenticacionFirebase {
     suspend fun iniciarSesion(email: String, contrasena: String): ResultadoFirebase
+
+    fun cerrarSesion()
 }
 
 /** La implementación con el SDK de Firebase; se prueba en el emulador (design D7). */
@@ -61,5 +63,10 @@ class AutenticacionFirebaseSdk @Inject constructor(
             // error genérico y el registro lo anota con su propio motivo.
             ResultadoFirebase.Fallida
         }
+    }
+
+    override fun cerrarSesion() {
+        if (FirebaseApp.getApps(contexto).isEmpty()) return
+        FirebaseAuth.getInstance().signOut()
     }
 }

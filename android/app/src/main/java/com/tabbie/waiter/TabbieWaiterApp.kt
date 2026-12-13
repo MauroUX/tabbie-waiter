@@ -1,6 +1,7 @@
 package com.tabbie.waiter
 
 import android.app.Application
+import com.tabbie.waiter.sesion.RepositorioDeSesion
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -14,11 +15,15 @@ class TabbieWaiterApp : Application() {
     @Inject
     lateinit var sincronizacion: Sincronizacion
 
+    @Inject
+    lateinit var repositorioDeSesion: RepositorioDeSesion
+
     override fun onCreate() {
         super.onCreate()
+        val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        // Lee la sesión guardada: hasta que termina, la pantalla es solo el fondo (design D3).
+        alcance.launch { repositorioDeSesion.recuperar() }
         // Sin sesión no hace nada: espera a que la haya.
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
-            sincronizacion.correr()
-        }
+        alcance.launch { sincronizacion.correr() }
     }
 }

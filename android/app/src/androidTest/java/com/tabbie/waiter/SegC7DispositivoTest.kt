@@ -5,6 +5,8 @@
 // Change tk-09-ordenes (TK-09): lista-mesas no existe desde TK-09, así que "no existe" pasaría siempre.
 // La reemplaza algo que se ve: el mozo sigue en el inicio de sesión (campo-email a la vista) y la
 // navegación principal no aparece (DP-144).
+// Change tk-11-inicio-de-sesion (TK-11): arranca sin sesión guardada, con la regla
+// SinSesionGuardada antes que la de Compose (design D1, DP-175). Nada más cambia en la prueba.
 package com.tabbie.waiter
 
 import android.security.NetworkSecurityPolicy
@@ -26,7 +28,10 @@ import retrofit2.HttpException
 
 @RunWith(AndroidJUnit4::class)
 class SegC7DispositivoTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val sinSesion = SinSesionGuardada()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun apiHacia(urlBase: String): ApiTabbie =

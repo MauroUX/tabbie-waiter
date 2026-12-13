@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -57,7 +58,9 @@ fun CampoDeTexto(
     prefijo: String? = null,
     habilitado: Boolean = true,
     opcionesDeTeclado: KeyboardOptions = KeyboardOptions.Default,
-    interacciones: MutableInteractionSource = remember { MutableInteractionSource() }
+    interacciones: MutableInteractionSource = remember { MutableInteractionSource() },
+    modificadorDelCampo: Modifier = Modifier,
+    accionesDeTeclado: KeyboardActions = KeyboardActions.Default
 ) {
     CampoBase(
         valor = valor,
@@ -71,6 +74,8 @@ fun CampoDeTexto(
         opcionesDeTeclado = opcionesDeTeclado,
         interacciones = interacciones,
         transformacion = VisualTransformation.None,
+        modificadorDelCampo = modificadorDelCampo,
+        accionesDeTeclado = accionesDeTeclado,
         alFinal = null
     )
 }
@@ -83,7 +88,10 @@ fun CampoDeContrasena(
     rotulo: String,
     modifier: Modifier = Modifier,
     habilitado: Boolean = true,
-    visibleAlInicio: Boolean = false
+    visibleAlInicio: Boolean = false,
+    modificadorDelCampo: Modifier = Modifier,
+    opcionesDeTeclado: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    accionesDeTeclado: KeyboardActions = KeyboardActions.Default
 ) {
     var visible by rememberSaveable { mutableStateOf(visibleAlInicio) }
     CampoBase(
@@ -95,13 +103,15 @@ fun CampoDeContrasena(
         error = null,
         prefijo = null,
         habilitado = habilitado,
-        opcionesDeTeclado = KeyboardOptions(keyboardType = KeyboardType.Password),
+        opcionesDeTeclado = opcionesDeTeclado,
         interacciones = remember { MutableInteractionSource() },
         transformacion = if (visible) {
             VisualTransformation.None
         } else {
             PasswordVisualTransformation(PUNTO_DE_CONTRASENA)
         },
+        modificadorDelCampo = modificadorDelCampo,
+        accionesDeTeclado = accionesDeTeclado,
         alFinal = {
             BotonDeIcono(
                 icono = if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
@@ -132,6 +142,8 @@ private fun CampoBase(
     opcionesDeTeclado: KeyboardOptions,
     interacciones: MutableInteractionSource,
     transformacion: VisualTransformation,
+    modificadorDelCampo: Modifier,
+    accionesDeTeclado: KeyboardActions,
     alFinal: (@Composable () -> Unit)?
 ) {
     val conFoco by interacciones.collectIsFocusedAsState()
@@ -168,6 +180,7 @@ private fun CampoBase(
             onValueChange = alCambiar,
             modifier = Modifier
                 .fillMaxWidth()
+                .then(modificadorDelCampo)
                 .semantics {
                     contentDescription = rotulo
                     if (error != null) error(error)
@@ -175,6 +188,7 @@ private fun CampoBase(
             enabled = habilitado,
             textStyle = estiloDelValor,
             keyboardOptions = opcionesDeTeclado,
+            keyboardActions = accionesDeTeclado,
             singleLine = true,
             visualTransformation = transformacion,
             interactionSource = interacciones,
