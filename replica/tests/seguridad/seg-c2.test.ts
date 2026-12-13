@@ -12,7 +12,8 @@
 // Al terminar deja la base y Redis como los encontró: las claves de las solicitudes que creó y lo que creó la réplica
 // (apoyo/limpieza.ts con el restaurante 1 y los emails de los dos invitados: sesiones, su intermedia, pedidos, pagos e
 // invitados; nada de eso son datos iniciales). Con EVIDENCIA_DIR, guarda docs/evidencias/tk-13/seg-c2.md
-// (apoyo/evidencia.ts, con la carpeta y el change de TK-13).
+// (apoyo/evidencia.ts, con la carpeta y el change de TK-13), con una nota antes de cada tramo que dice de quién es el
+// JWT (o que va sin JWT), con su userId.
 import { randomUUID } from 'node:crypto';
 import { abrirConexion } from '../apoyo/base';
 import type { Conexion } from '../apoyo/base';
@@ -66,12 +67,18 @@ describe('SEG-c2 · O2: los cobros aceptan cualquier JWT, de cualquier restauran
       'tk-13',
       'tk-13-simulador-pagos',
     );
-    const jwtMozo1 = jwtVigente(await idDeUsuario(base, EMAIL.mozo1DelRestaurante1), 'waiter');
-    const jwtMozoR2 = jwtVigente(await idDeUsuario(base, EMAIL_DEL_MOZO_DEL_RESTAURANTE_2), 'waiter');
+    const idMozo1 = await idDeUsuario(base, EMAIL.mozo1DelRestaurante1);
+    const idMozoR2 = await idDeUsuario(base, EMAIL_DEL_MOZO_DEL_RESTAURANTE_2);
+    const jwtMozo1 = jwtVigente(idMozo1, 'waiter');
+    const jwtMozoR2 = jwtVigente(idMozoR2, 'waiter');
     const producto = await primerProducto(base, RESTAURANTE_1);
     const mesaEnT05 = (mesas: Registro[]): Registro | undefined => mesas.find((mesa) => Number(mesa.number) === MESA);
 
     // Dado: la mesa 5 del restaurante 1 está libre.
+    evidencia.nota(
+      `Con el JWT del primer mozo del restaurante 1 (userId ${idMozo1}), firmado por la prueba: T05, la mesa ${MESA} ` +
+        'está libre.',
+    );
     const inicial = await evidencia.pedir('GET', rutaMesas(RESTAURANTE_1), { jwt: jwtMozo1 });
     exigirEstado('T05 inicial', inicial, 200);
     expect(mesaEnT05(inicial.body as Registro[])).toBeUndefined();
@@ -79,6 +86,7 @@ describe('SEG-c2 · O2: los cobros aceptan cualquier JWT, de cualquier restauran
     // El invitado A la ocupa (ESC-1), confirma un pedido (ESC-2) y pide cobrar (ESC-5).
     const guestIdA = randomUUID();
     emailsDeInvitados.push(emailDeInvitado(guestIdA));
+    evidencia.nota(`Sin JWT: el invitado A obtiene el suyo con POST /auth/guest y se une a la mesa ${MESA}.`);
     const entradaA = await evidencia.pedir('POST', '/auth/guest', { cuerpo: { guestId: guestIdA } });
     exigirEstado('POST /auth/guest de A', entradaA, 201);
     const userIdA = Number(entradaA.body.user.id);
@@ -86,6 +94,9 @@ describe('SEG-c2 · O2: los cobros aceptan cualquier JWT, de cualquier restauran
     const union = await evidencia.pedir('POST', rutaJoin(RESTAURANTE_1, MESA), { cuerpo: { userId: userIdA } });
     exigirEstado('/join de A', union, 201);
     const sesionId = Number(union.body.id);
+    evidencia.nota(
+      `Con el JWT del invitado A (userId ${userIdA}), que está en la mesa ${MESA}: pedido, confirm y solicitud de cobro.`,
+    );
     const pedido = await evidencia.pedir('POST', '/orders', {
       jwt: jwtA,
       cuerpo: { tableSessionId: sesionId, items: [{ productId: producto.id, quantity: 1 }] },
@@ -111,6 +122,9 @@ describe('SEG-c2 · O2: los cobros aceptan cualquier JWT, de cualquier restauran
     clavesDeSolicitudes.push(claveDeSolicitud(RESTAURANTE_1, requestId));
 
     // T05 del primer mozo trae la mesa con saldo pendiente, y T06 trae la solicitud.
+    evidencia.nota(
+      `Con el JWT del primer mozo del restaurante 1 (userId ${idMozo1}): T05 con saldo pendiente y T06 con la solicitud.`,
+    );
     const conSaldo = await evidencia.pedir('GET', rutaMesas(RESTAURANTE_1), { jwt: jwtMozo1 });
     exigirEstado('T05 con saldo pendiente', conSaldo, 200);
     const sesionAntes = mesaEnT05(conSaldo.body as Registro[])?.activeSession as Registro | undefined;
@@ -126,11 +140,17 @@ describe('SEG-c2 · O2: los cobros aceptan cualquier JWT, de cualquier restauran
     // Otro invitado, B, que no está en la mesa, obtiene su JWT.
     const guestIdB = randomUUID();
     emailsDeInvitados.push(emailDeInvitado(guestIdB));
+    evidencia.nota('Sin JWT: otro invitado, B, obtiene el suyo con POST /auth/guest.');
     const entradaB = await evidencia.pedir('POST', '/auth/guest', { cuerpo: { guestId: guestIdB } });
     exigirEstado('POST /auth/guest de B', entradaB, 201);
     const jwtB = String(entradaB.body.access_token);
+    const userIdB = Number(entradaB.body.user.id);
 
     // Con el JWT de B: T07, T11 por $1 y T12 con la solicitud.
+    evidencia.nota(
+      `Con el JWT del invitado B (userId ${userIdB}), que no está en la mesa ${MESA}: T07, T11 por $1 y T12 con la ` +
+        `solicitud del invitado A.`,
+    );
     const pagosDeB = await evidencia.pedir('GET', `/table-sessions/${sesionId}/payments`, { jwt: jwtB });
     const cobroDeB = await evidencia.pedir('POST', `/table-sessions/${sesionId}/add-payment`, {
       jwt: jwtB,
@@ -153,6 +173,9 @@ describe('SEG-c2 · O2: los cobros aceptan cualquier JWT, de cualquier restauran
     expect([pagosDeB.status, cobroDeB.status, confirmacionDeB.status]).toEqual([200, 201, 201]);
 
     // T05 del primer mozo: amountPaid subió $1 más el noTipAmount de la solicitud.
+    evidencia.nota(
+      `Con el JWT del primer mozo del restaurante 1 (userId ${idMozo1}): T05 después de los cobros del invitado B.`,
+    );
     const despues = await evidencia.pedir('GET', rutaMesas(RESTAURANTE_1), { jwt: jwtMozo1 });
     exigirEstado('T05 después de los cobros de B', despues, 200);
     const sesionDespues = mesaEnT05(despues.body as Registro[])?.activeSession as Registro | undefined;
@@ -162,6 +185,10 @@ describe('SEG-c2 · O2: los cobros aceptan cualquier JWT, de cualquier restauran
     });
 
     // Con el JWT del mozo del restaurante 2: T07 200 y T11 por $1 201.
+    evidencia.nota(
+      `Con el JWT del mozo del restaurante 2 (userId ${idMozoR2}), firmado por la prueba: T07 y T11 por $1 sobre la ` +
+        `sesión ${sesionId} del restaurante 1.`,
+    );
     const pagosDeR2 = await evidencia.pedir('GET', `/table-sessions/${sesionId}/payments`, { jwt: jwtMozoR2 });
     const cobroDeR2 = await evidencia.pedir('POST', `/table-sessions/${sesionId}/add-payment`, {
       jwt: jwtMozoR2,

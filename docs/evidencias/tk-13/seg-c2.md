@@ -3,6 +3,8 @@
 Evidencia generada por `replica/tests/seguridad/seg-c2.test.ts` (change tk-13-simulador-pagos),
 contra la réplica con sus datos iniciales. Cada JWT se reemplaza por `[jwt]`.
 
+> Con el JWT del primer mozo del restaurante 1 (userId 1), firmado por la prueba: T05, la mesa 5 está libre.
+
 ## Petición 1 · GET /restaurants/11111111-1111-4111-8111-111111111111/tables/active
 
 - Authorization: `Bearer [jwt]`
@@ -15,13 +17,15 @@ Sin cuerpo.
 []
 ```
 
+> Sin JWT: el invitado A obtiene el suyo con POST /auth/guest y se une a la mesa 5.
+
 ## Petición 2 · POST /auth/guest
 
 - Sin `Authorization`
 
 ```json
 {
-  "guestId": "d0de5ea2-9065-4801-9dcf-4acc41f82c9c"
+  "guestId": "f194ea5a-56f9-4054-ba14-3758dc374c95"
 }
 ```
 
@@ -31,8 +35,8 @@ Sin cuerpo.
 {
   "access_token": "[jwt]",
   "user": {
-    "id": 97,
-    "email": "invitado.d0de5ea2-9065-4801-9dcf-4acc41f82c9c@example.com",
+    "id": 92,
+    "email": "invitado.f194ea5a-56f9-4054-ba14-3758dc374c95@example.com",
     "name": null,
     "role": "user",
     "restaurantId": "-1"
@@ -46,7 +50,7 @@ Sin cuerpo.
 
 ```json
 {
-  "userId": 97
+  "userId": 92
 }
 ```
 
@@ -54,7 +58,7 @@ Sin cuerpo.
 
 ```json
 {
-  "id": 43,
+  "id": 40,
   "tableId": 5,
   "amountPaid": "0.00",
   "tips": "0.00",
@@ -62,18 +66,20 @@ Sin cuerpo.
   "requestingHelp": false,
   "users": [
     {
-      "id": 97,
-      "email": "invitado.d0de5ea2-9065-4801-9dcf-4acc41f82c9c@example.com",
+      "id": 92,
+      "email": "invitado.f194ea5a-56f9-4054-ba14-3758dc374c95@example.com",
       "role": "user",
       "isGuest": true,
       "name": null,
       "restaurant": null
     }
   ],
-  "createdAt": "2026-12-12T22:42:17.228Z",
+  "createdAt": "2026-12-13T00:20:41.564Z",
   "closedAt": null
 }
 ```
+
+> Con el JWT del invitado A (userId 92), que está en la mesa 5: pedido, confirm y solicitud de cobro.
 
 ## Petición 4 · POST /orders
 
@@ -81,7 +87,7 @@ Sin cuerpo.
 
 ```json
 {
-  "tableSessionId": 43,
+  "tableSessionId": 40,
   "items": [
     {
       "productId": 1,
@@ -95,10 +101,10 @@ Sin cuerpo.
 
 ```json
 {
-  "id": 45,
+  "id": 39,
   "items": [
     {
-      "id": 46,
+      "id": 40,
       "product": {
         "id": 1,
         "name": "Provoleta",
@@ -120,20 +126,20 @@ Sin cuerpo.
   ],
   "type": "main_course",
   "status": "pending",
-  "createdAt": "2026-12-12T22:42:17.242Z",
+  "createdAt": "2026-12-13T00:20:41.573Z",
   "confirmedAt": null,
   "sentToKitchenAt": null,
   "canceledAt": null,
   "cancellationReason": null,
   "isPaid": false,
   "paidAt": null,
-  "userId": 97,
+  "userId": 92,
   "restaurantId": "11111111-1111-4111-8111-111111111111",
-  "tableSessionId": 43
+  "tableSessionId": 40
 }
 ```
 
-## Petición 5 · PUT /orders/45/confirm
+## Petición 5 · PUT /orders/39/confirm
 
 - Authorization: `Bearer [jwt]`
 
@@ -143,10 +149,10 @@ Sin cuerpo.
 
 ```json
 {
-  "id": 45,
+  "id": 39,
   "items": [
     {
-      "id": 46,
+      "id": 40,
       "product": {
         "id": 1,
         "name": "Provoleta",
@@ -168,16 +174,16 @@ Sin cuerpo.
   ],
   "type": "main_course",
   "status": "confirmed",
-  "createdAt": "2026-12-12T22:42:17.242Z",
-  "confirmedAt": "2026-12-12T22:42:17.000Z",
+  "createdAt": "2026-12-13T00:20:41.573Z",
+  "confirmedAt": "2026-12-13T00:20:41.000Z",
   "sentToKitchenAt": null,
   "canceledAt": null,
   "cancellationReason": null,
   "isPaid": false,
   "paidAt": null,
-  "userId": 97,
+  "userId": 92,
   "restaurantId": "11111111-1111-4111-8111-111111111111",
-  "tableSessionId": 43
+  "tableSessionId": 40
 }
 ```
 
@@ -187,11 +193,11 @@ Sin cuerpo.
 
 ```json
 {
-  "userId": 97,
-  "userName": "Invitado d0de5ea2",
+  "userId": 92,
+  "userName": "Invitado f194ea5a",
   "restaurantId": "11111111-1111-4111-8111-111111111111",
   "tableNumber": 5,
-  "tableSessionId": 43,
+  "tableSessionId": 40,
   "amount": 1000,
   "noTipAmount": 1000,
   "method": "POS"
@@ -202,17 +208,19 @@ Sin cuerpo.
 
 ```json
 {
-  "userId": 97,
-  "userName": "Invitado d0de5ea2",
+  "userId": 92,
+  "userName": "Invitado f194ea5a",
   "restaurantId": "11111111-1111-4111-8111-111111111111",
   "tableNumber": 5,
-  "tableSessionId": 43,
+  "tableSessionId": 40,
   "amount": 1000,
   "noTipAmount": 1000,
   "method": "POS",
-  "id": "ea3cef3b-14f4-411a-a5c6-2e7b7e52df6b"
+  "id": "f97c3795-d5f9-4829-b7fb-452d55f9aa09"
 }
 ```
+
+> Con el JWT del primer mozo del restaurante 1 (userId 1): T05 con saldo pendiente y T06 con la solicitud.
 
 ## Petición 7 · GET /restaurants/11111111-1111-4111-8111-111111111111/tables/active
 
@@ -246,9 +254,9 @@ Sin cuerpo.
       "redTicketSeconds": 120,
       "redPulseTicketSeconds": 180
     },
-    "activeSessionId": 43,
+    "activeSessionId": 40,
     "activeSession": {
-      "id": 43,
+      "id": 40,
       "tableId": 5,
       "amountPaid": "0.00",
       "tips": "0.00",
@@ -256,8 +264,8 @@ Sin cuerpo.
       "requestingHelp": false,
       "users": [
         {
-          "id": 97,
-          "email": "invitado.d0de5ea2-9065-4801-9dcf-4acc41f82c9c@example.com",
+          "id": 92,
+          "email": "invitado.f194ea5a-56f9-4054-ba14-3758dc374c95@example.com",
           "role": "user",
           "isGuest": true,
           "name": null,
@@ -266,10 +274,10 @@ Sin cuerpo.
       ],
       "orders": [
         {
-          "id": 45,
+          "id": 39,
           "user": {
-            "id": 97,
-            "email": "invitado.d0de5ea2-9065-4801-9dcf-4acc41f82c9c@example.com",
+            "id": 92,
+            "email": "invitado.f194ea5a-56f9-4054-ba14-3758dc374c95@example.com",
             "role": "user",
             "isGuest": true,
             "name": null,
@@ -277,7 +285,7 @@ Sin cuerpo.
           },
           "items": [
             {
-              "id": 46,
+              "id": 40,
               "product": {
                 "id": 1,
                 "name": "Provoleta",
@@ -299,8 +307,8 @@ Sin cuerpo.
           ],
           "type": "main_course",
           "status": "confirmed",
-          "createdAt": "2026-12-12T22:42:17.242Z",
-          "confirmedAt": "2026-12-12T22:42:17.000Z",
+          "createdAt": "2026-12-13T00:20:41.573Z",
+          "confirmedAt": "2026-12-13T00:20:41.000Z",
           "sentToKitchenAt": null,
           "canceledAt": null,
           "cancellationReason": null,
@@ -308,7 +316,7 @@ Sin cuerpo.
           "paidAt": null
         }
       ],
-      "createdAt": "2026-12-12T22:42:17.228Z",
+      "createdAt": "2026-12-13T00:20:41.564Z",
       "closedAt": null
     },
     "isBusy": true
@@ -327,18 +335,20 @@ Sin cuerpo.
 ```json
 [
   {
-    "userId": 97,
-    "userName": "Invitado d0de5ea2",
+    "userId": 92,
+    "userName": "Invitado f194ea5a",
     "restaurantId": "11111111-1111-4111-8111-111111111111",
     "tableNumber": 5,
-    "tableSessionId": 43,
+    "tableSessionId": 40,
     "amount": 1000,
     "noTipAmount": 1000,
     "method": "POS",
-    "id": "ea3cef3b-14f4-411a-a5c6-2e7b7e52df6b"
+    "id": "f97c3795-d5f9-4829-b7fb-452d55f9aa09"
   }
 ]
 ```
+
+> Sin JWT: otro invitado, B, obtiene el suyo con POST /auth/guest.
 
 ## Petición 9 · POST /auth/guest
 
@@ -346,7 +356,7 @@ Sin cuerpo.
 
 ```json
 {
-  "guestId": "b811f738-d43d-4c33-9966-39c90e422a0f"
+  "guestId": "3d3864c1-b104-42d2-9b64-31a77dd00cce"
 }
 ```
 
@@ -356,8 +366,8 @@ Sin cuerpo.
 {
   "access_token": "[jwt]",
   "user": {
-    "id": 98,
-    "email": "invitado.b811f738-d43d-4c33-9966-39c90e422a0f@example.com",
+    "id": 93,
+    "email": "invitado.3d3864c1-b104-42d2-9b64-31a77dd00cce@example.com",
     "name": null,
     "role": "user",
     "restaurantId": "-1"
@@ -365,7 +375,9 @@ Sin cuerpo.
 }
 ```
 
-## Petición 10 · GET /table-sessions/43/payments
+> Con el JWT del invitado B (userId 93), que no está en la mesa 5: T07, T11 por $1 y T12 con la solicitud del invitado A.
+
+## Petición 10 · GET /table-sessions/40/payments
 
 - Authorization: `Bearer [jwt]`
 
@@ -377,7 +389,7 @@ Sin cuerpo.
 []
 ```
 
-## Petición 11 · POST /table-sessions/43/add-payment
+## Petición 11 · POST /table-sessions/40/add-payment
 
 - Authorization: `Bearer [jwt]`
 
@@ -391,26 +403,26 @@ Sin cuerpo.
 
 ```json
 {
-  "id": 43,
+  "id": 40,
   "tableId": 5,
   "amountPaid": "1.00",
   "tips": "0.00",
   "total": "4500.00",
   "requestingHelp": false,
-  "createdAt": "2026-12-12T22:42:17.228Z",
+  "createdAt": "2026-12-13T00:20:41.564Z",
   "closedAt": null
 }
 ```
 
-## Petición 12 · POST /table-sessions/43/pay
+## Petición 12 · POST /table-sessions/40/pay
 
 - Authorization: `Bearer [jwt]`
 
 ```json
 {
-  "paymentRequestId": "ea3cef3b-14f4-411a-a5c6-2e7b7e52df6b",
-  "sessionId": 43,
-  "userId": 97,
+  "paymentRequestId": "f97c3795-d5f9-4829-b7fb-452d55f9aa09",
+  "sessionId": 40,
+  "userId": 92,
   "amount": 1000,
   "noTipAmount": 1000,
   "method": "POS",
@@ -422,16 +434,18 @@ Sin cuerpo.
 
 ```json
 {
-  "id": 43,
+  "id": 40,
   "tableId": 5,
   "amountPaid": "1001.00",
   "tips": "0.00",
   "total": "4500.00",
   "requestingHelp": false,
-  "createdAt": "2026-12-12T22:42:17.228Z",
+  "createdAt": "2026-12-13T00:20:41.564Z",
   "closedAt": null
 }
 ```
+
+> Con el JWT del primer mozo del restaurante 1 (userId 1): T05 después de los cobros del invitado B.
 
 ## Petición 13 · GET /restaurants/11111111-1111-4111-8111-111111111111/tables/active
 
@@ -465,9 +479,9 @@ Sin cuerpo.
       "redTicketSeconds": 120,
       "redPulseTicketSeconds": 180
     },
-    "activeSessionId": 43,
+    "activeSessionId": 40,
     "activeSession": {
-      "id": 43,
+      "id": 40,
       "tableId": 5,
       "amountPaid": "1001.00",
       "tips": "0.00",
@@ -475,8 +489,8 @@ Sin cuerpo.
       "requestingHelp": false,
       "users": [
         {
-          "id": 97,
-          "email": "invitado.d0de5ea2-9065-4801-9dcf-4acc41f82c9c@example.com",
+          "id": 92,
+          "email": "invitado.f194ea5a-56f9-4054-ba14-3758dc374c95@example.com",
           "role": "user",
           "isGuest": true,
           "name": null,
@@ -485,10 +499,10 @@ Sin cuerpo.
       ],
       "orders": [
         {
-          "id": 45,
+          "id": 39,
           "user": {
-            "id": 97,
-            "email": "invitado.d0de5ea2-9065-4801-9dcf-4acc41f82c9c@example.com",
+            "id": 92,
+            "email": "invitado.f194ea5a-56f9-4054-ba14-3758dc374c95@example.com",
             "role": "user",
             "isGuest": true,
             "name": null,
@@ -496,7 +510,7 @@ Sin cuerpo.
           },
           "items": [
             {
-              "id": 46,
+              "id": 40,
               "product": {
                 "id": 1,
                 "name": "Provoleta",
@@ -518,8 +532,8 @@ Sin cuerpo.
           ],
           "type": "main_course",
           "status": "confirmed",
-          "createdAt": "2026-12-12T22:42:17.242Z",
-          "confirmedAt": "2026-12-12T22:42:17.000Z",
+          "createdAt": "2026-12-13T00:20:41.573Z",
+          "confirmedAt": "2026-12-13T00:20:41.000Z",
           "sentToKitchenAt": null,
           "canceledAt": null,
           "cancellationReason": null,
@@ -527,7 +541,7 @@ Sin cuerpo.
           "paidAt": null
         }
       ],
-      "createdAt": "2026-12-12T22:42:17.228Z",
+      "createdAt": "2026-12-13T00:20:41.564Z",
       "closedAt": null
     },
     "isBusy": true
@@ -535,7 +549,9 @@ Sin cuerpo.
 ]
 ```
 
-## Petición 14 · GET /table-sessions/43/payments
+> Con el JWT del mozo del restaurante 2 (userId 3), firmado por la prueba: T07 y T11 por $1 sobre la sesión 40 del restaurante 1.
+
+## Petición 14 · GET /table-sessions/40/payments
 
 - Authorization: `Bearer [jwt]`
 
@@ -547,27 +563,27 @@ Sin cuerpo.
 [
   {
     "id": 17,
-    "sessionId": 43,
+    "sessionId": 40,
     "amount": "1.00",
     "currency": "UYU",
     "method": "cash",
-    "createdAt": "2026-12-12T22:42:17.299Z",
+    "createdAt": "2026-12-13T00:20:41.606Z",
     "prepaid": false,
     "userId": null,
     "user": null
   },
   {
     "id": 18,
-    "sessionId": 43,
+    "sessionId": 40,
     "amount": "1000.00",
     "currency": "UYU",
     "method": "POS",
-    "createdAt": "2026-12-12T22:42:17.310Z",
+    "createdAt": "2026-12-13T00:20:41.612Z",
     "prepaid": false,
-    "userId": 97,
+    "userId": 92,
     "user": {
-      "id": 97,
-      "email": "invitado.d0de5ea2-9065-4801-9dcf-4acc41f82c9c@example.com",
+      "id": 92,
+      "email": "invitado.f194ea5a-56f9-4054-ba14-3758dc374c95@example.com",
       "role": "user",
       "isGuest": true,
       "name": null,
@@ -577,7 +593,7 @@ Sin cuerpo.
 ]
 ```
 
-## Petición 15 · POST /table-sessions/43/add-payment
+## Petición 15 · POST /table-sessions/40/add-payment
 
 - Authorization: `Bearer [jwt]`
 
@@ -591,13 +607,13 @@ Sin cuerpo.
 
 ```json
 {
-  "id": 43,
+  "id": 40,
   "tableId": 5,
   "amountPaid": "1002.00",
   "tips": "0.00",
   "total": "4500.00",
   "requestingHelp": false,
-  "createdAt": "2026-12-12T22:42:17.228Z",
+  "createdAt": "2026-12-13T00:20:41.564Z",
   "closedAt": null
 }
 ```

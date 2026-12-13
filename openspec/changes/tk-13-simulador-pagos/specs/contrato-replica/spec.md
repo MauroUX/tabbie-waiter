@@ -51,6 +51,14 @@ La réplica SHALL atender `POST /table-sessions/:id/pay` con **J y `@Roles(admin
 - **AND** la sesión queda con `amountPaid` `"1000.00"` y `tips` `"100.00"`: se reproduce a propósito que el contexto escribe los montos antes de validar `userId` (C11, DP-50, DP-156)
 - **AND** T07 no trae ningún pago nuevo, la solicitud sigue en T06 y el pedido sigue sin pagar (DP-156)
 
+#### Scenario: C11 · aunque el monto cubra el total, T12 con `userId: "guest"` no marca los pedidos ni borra las solicitudes de la sesión
+
+- **GIVEN** una mesa con un pedido `confirmed` de 5000, una solicitud de cobro con `userId: "guest"` y otra solicitud de la misma sesión
+- **WHEN** el mozo confirma la de `"guest"` con `{…, userId: "guest", amount: 5500, noTipAmount: 5000, method: "Cash"}`, que cubre el total
+- **THEN** la réplica responde 400
+- **AND** la sesión queda con `amountPaid` `"5000.00"` y `tips` `"500.00"` (C11, DP-156)
+- **AND** el pedido sigue sin pagar, T07 no trae ningún pago y T06 sigue trayendo las dos solicitudes: en el camino de C11 no se salda la mesa ni se borra ninguna solicitud (DP-156)
+
 #### Scenario: T12 reproduce O2: un invitado y un mozo de otro restaurante también confirman
 
 - **WHEN** un invitado, con su JWT, y el mozo de otro restaurante, con el suyo, confirman cada uno una solicitud de $1 de la mesa
@@ -124,7 +132,7 @@ Criterio heredado, copiado tal cual de [seguridad.md](../../../../../docs/archit
 - **THEN** la réplica responde 200, 201 y 201
 - **AND** T05 del primer mozo del restaurante 1 trae la mesa con `amountPaid` subido en $1 más el `noTipAmount` de la solicitud
 - **AND**, con el JWT del mozo del restaurante 2 (firmado por la prueba, DP-15), `GET /table-sessions/<id>/payments` responde 200 y `POST /table-sessions/<id>/add-payment` con `{"amount": 1}` responde 201
-- **AND** la prueba borra lo que creó, también en Redis, y, con `EVIDENCIA_DIR` definida, guarda sus peticiones y respuestas en `docs/evidencias/tk-13/seg-c2.md`, sin JWT (DP-163)
+- **AND** la prueba borra lo que creó, también en Redis, y, con `EVIDENCIA_DIR` definida, guarda sus peticiones y respuestas en `docs/evidencias/tk-13/seg-c2.md`, sin JWT, con una nota antes de cada tramo que dice de quién es el JWT: el del otro invitado, con su `userId`, y el del mozo del restaurante 2, con el suyo (DP-163)
 
 ## MODIFIED Requirements
 
@@ -140,4 +148,4 @@ Origen: Definition of Done propia de TK-08 ("La evidencia de SEG-c1, SEG-c3 y SE
 - **WHEN** la prueba lee `docs/evidencias/tk-08/seg-c1.md`, `seg-c3.md`, `seg-c4.md` y `docs/evidencias/tk-13/seg-c2.md` del repo montado (corre también en la CI, sin depender del orden de la suite)
 - **THEN** cada uno tiene cada petición (método, ruta y cuerpo) y su respuesta (código y cuerpo), y donde iba un JWT dice `[jwt]`
 - **AND** no tienen ningún `eyJ…`, todos los emails son de `example.com` y los tokens de MercadoPago empiezan con `FALSO-NO-ES-MERCADOPAGO-`
-- **AND** la de SEG-c2 trae al menos una respuesta 201 de `POST /table-sessions/<id>/pay` (control positivo: es la evidencia de O2)
+- **AND** la de SEG-c2 trae al menos una respuesta 201 de `POST /table-sessions/<id>/pay` hecha después de la nota del JWT del otro invitado y antes de cualquier otra nota, y una respuesta 201 de `POST /table-sessions/<id>/add-payment` después de la nota del JWT del mozo del restaurante 2 (control positivo: es la evidencia de O2, y dice quién cobró)

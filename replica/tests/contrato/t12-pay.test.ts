@@ -2,7 +2,8 @@
 // Scenarios: "Confirmar una solicitud suma lo pagado y la propina, guarda el pago con su comensal y su método, y borra la
 // solicitud sin evento", "El pago que salda la mesa marca los pedidos y borra las solicitudes de la sesión, salvo con
 // `prepaid`", "Una solicitud que ya no está se cobra igual (RA-5)", "C11 · con `userId: \"guest\"`, T12 escribe los
-// montos y responde 400", "T12 reproduce O2: un invitado y un mozo de otro restaurante también confirman" y "T12
+// montos y responde 400", "C11 · aunque el monto cubra el total, T12 con `userId: \"guest\"` no marca los pedidos ni
+// borra las solicitudes de la sesión", "T12 reproduce O2: un invitado y un mozo de otro restaurante también confirman" y "T12
 // rechaza un cuerpo inválido, un monto mayor que el total, un usuario inexistente y una sesión cerrada o inexistente".
 // El scenario de confirmaciones, cobros, envíos a cocina y cancelaciones a la vez está en t12-concurrencia.test.ts.
 // Decisiones: DP-155 (guards, cuerpo, efecto, payment, respuesta, tope contra el total y rechazos; `prepaid` decide si
@@ -314,6 +315,81 @@ describe('T12 · C11, reproducido a propósito (DP-50)', () => {
     expect(idsOrdenados(await solicitudesOk(jwtMozo))).toEqual([requestId]);
     const pedido = await leerPedido(base, pedidoId);
     expect({ isPaid: pedido.isPaid, paidAt: pedido.paidAt }).toEqual({ isPaid: 0, paidAt: null });
+  });
+});
+
+describe('T12 · C11 con un monto que cubre el total, reproducido a propósito (DP-50)', () => {
+  // Restaurante propio: T06 trae todas las solicitudes del restaurante, y la del otro test de C11 quedaría en la lista.
+  const contexto = conRestaurante('T12 C11 Total', { mesas: [1], precios: ['5000'] });
+
+  // C11 se reproduce a propósito (DP-50, DP-156): escribe los montos, pero no salda la mesa ni borra solicitudes.
+  test('T12 · C11 · aunque el monto cubra el total, T12 con `userId: "guest"` no marca los pedidos ni borra las solicitudes de la sesión', async () => {
+    const base = contexto.base();
+    const r = contexto.restaurante();
+    const jwtMozo = jwtVigente(r.mozo, 'waiter');
+    // Una mesa con un pedido confirmed de 5000.
+    const invitado = await contexto.invitados.entrar();
+    const sesionId = Number((await unirseOk(r.id, 1, invitado.userId)).id);
+    const pedidoId = await pedidoConfirmado(invitado, sesionId, r.productos[0]);
+    expect((await leerSesion(base, sesionId)).total).toBe('5000.00');
+    // Una solicitud con userId "guest" (como la de ESC-6) por el total, y otra de la misma sesión con el userId numérico.
+    const deGuest = await pedirCobroOk(
+      invitado.jwt,
+      solicitudDeCobro({
+        userId: 'guest',
+        restaurantId: r.id,
+        tableNumber: 1,
+        tableSessionId: sesionId,
+        amount: 5500,
+        noTipAmount: 5000,
+        method: 'Cash',
+      }),
+    );
+    const otra = await pedirCobroOk(
+      invitado.jwt,
+      solicitudDeCobro({
+        userId: invitado.userId,
+        restaurantId: r.id,
+        tableNumber: 1,
+        tableSessionId: sesionId,
+        amount: 1000,
+        noTipAmount: 1000,
+        method: 'Cash',
+      }),
+    );
+    const requestId = String(deGuest.id);
+    expect(idsOrdenados(await solicitudesOk(jwtMozo))).toEqual(idsOrdenados([deGuest, otra]));
+    const t07Antes = await pagosDeSesion(jwtMozo, sesionId);
+    exigirEstado('T07 antes', t07Antes, 200);
+    expect(t07Antes.body).toEqual([]);
+    const inicial = await leerSesion(base, sesionId);
+    expect({ amountPaid: inicial.amountPaid, tips: inicial.tips }).toEqual({ amountPaid: '0.00', tips: '0.00' });
+
+    const respuesta = await confirmarPago(jwtMozo, sesionId, {
+      paymentRequestId: requestId,
+      sessionId: sesionId,
+      userId: 'guest',
+      amount: 5500,
+      noTipAmount: 5000,
+      method: 'Cash',
+      prepaid: false,
+    });
+
+    // 400.
+    exigirEstado('T12 con userId "guest" por el total', respuesta, 400);
+    // La sesión queda con amountPaid "5000.00" y tips "500.00" (C11, DP-156).
+    const despues = await leerSesion(base, sesionId);
+    expect({ amountPaid: despues.amountPaid, tips: despues.tips }).toEqual({ amountPaid: '5000.00', tips: '500.00' });
+    // El pedido sigue sin pagar: en el camino de C11 no se salda la mesa (DP-156).
+    const pedido = await leerPedido(base, pedidoId);
+    expect({ isPaid: pedido.isPaid, paidAt: pedido.paidAt }).toEqual({ isPaid: 0, paidAt: null });
+    // T07 no trae ningún pago, ni hay payment en la base.
+    const t07 = await pagosDeSesion(jwtMozo, sesionId);
+    exigirEstado('T07 después', t07, 200);
+    expect(t07.body).toEqual([]);
+    expect(await leerPagos(base, sesionId)).toEqual([]);
+    // T06 sigue trayendo las dos solicitudes: en el camino de C11 no se borra ninguna (DP-156).
+    expect(idsOrdenados(await solicitudesOk(jwtMozo))).toEqual(idsOrdenados([deGuest, otra]));
   });
 });
 
