@@ -394,7 +394,10 @@ private fun OcupacionDeLaMesa(mesa: MesaActiva, ahora: () -> Instant?, color: Co
 private fun MontosDeLaMesa(mesa: MesaActiva) {
     val total = mesa.total
     val modificador = Modifier.testTag("montos-mesa-${mesa.numero}")
-    if (total == null || total.signum() == 0) {
+    // Con total $ 0,00 y algo pagado (un pedido pagado y después cancelado: el back no revierte
+    // amountPaid, contexto C6), se muestra lo pagado y no "Sin consumo" (DP-201).
+    val hayPagado = (mesa.pagado?.signum() ?: 0) > 0
+    if (total == null || (total.signum() == 0 && !hayPagado)) {
         Text(
             text = stringResource(R.string.tarjeta_sin_consumo),
             color = Colores.textoSecundario,

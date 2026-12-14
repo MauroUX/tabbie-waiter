@@ -72,6 +72,7 @@ Amplía DP-140, con el mismo criterio: solo lo que se usa y todo con valores por
 - **Saldada:** `amountPaid >= total − 0,01`, con `BigDecimal` desde el texto. `amountPaid` ausente cuenta como 0. Con `total` ausente la mesa **no** está saldada: no se esconde la demora por un dato que no llegó. Con `total` $ 0,00 está saldada, por la regla, y no tiene píldora.
 - **Bordes:** con total 8400,00, pagado 8399,99 está saldada y 8399,98 no.
 - **La línea de los montos:** "Pagado %s de %s" con `formatearMonto`. Con `total` nulo o $ 0,00, "Sin consumo" en Gris 600 (DS-27). Lo pagado mayor que el total se muestra tal cual.
+- **Total $ 0,00 con algo pagado** (revisión adversarial del PR #35, hallazgo 1): un pedido pagado y después cancelado deja `total` en "0.00" y `amountPaid` sin revertir (contexto, C6). La línea dice "Pagado $ 2.000,00 de $ 0,00" y no "Sin consumo", así el mozo ve el cobro sin consumo. Con `total` nulo no cambia: "Sin consumo". La mesa sigue saldada y sin píldora.
 
 ### D8 · La tarjeta y los componentes nuevos (DP-202)
 

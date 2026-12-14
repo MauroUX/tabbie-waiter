@@ -438,7 +438,7 @@ Es blanca, con radio 12 y elevación de tarjeta, y ocupa una columna de la grill
 | Zona | Contenido | Criterio |
 |---|---|---|
 | **Cabecera**, con el color de la demora (sección 5.2) y relleno de 12 dp | **Fila 1:** "Mesa 4" en `--texto-mesa` a la izquierda, y la píldora del cronómetro a la derecha.<br>**Fila 2:** icono `group` y "2 comensales · Ana, Beto", en `--texto-chico`.<br>**Fila 3:** icono `schedule` y "Ocupada hace 25 min", en `--texto-chico`.<br>En los niveles 0 a 2 todo el texto va en Negro Nocturno. En el nivel 3 va en blanco. | HU-02.c4, HU-02.c5, HU-02.h5 |
-| **Montos**, sobre blanco | Una línea: "Pagado $ 2.000,00 de $ 5.000,00", en `--texto-chico` con los montos en `--texto-chico-fuerte` (DS-24). Con total $ 0,00 o sin total, "Sin consumo" en Gris 600 (DS-27, DP-201). | HU-02.c4 |
+| **Montos**, sobre blanco | Una línea: "Pagado $ 2.000,00 de $ 5.000,00", en `--texto-chico` con los montos en `--texto-chico-fuerte` (DS-24). Con total $ 0,00 o sin total, "Sin consumo" en Gris 600 (DS-27, DP-201); pero con total $ 0,00 y algo pagado, "Pagado $ 2.000,00 de $ 0,00", para que se vea el cobro de un pedido cancelado (DP-201). | HU-02.c4 |
 | **Pedido de ayuda**, solo si la mesa lo pidió y no está marcada en esta tablet | La píldora "Pide ayuda" (sección 5.3) y, con HU-10, el botón "Atendido" | HU-02.c4, HU-10 |
 | **Pedidos** | Un título "Pedidos" en `--texto-chico-fuerte` y, con HU-12, "Cancelar pedidos" a su derecha. Debajo, un bloque Gris 100 por categoría, con radio 8. Si la mesa no tiene pedidos en esa pestaña, la línea "Sin pedidos". | HU-02.c2, HU-02.h1, HU-02.h2 |
 | **Mensaje**, solo después de una acción | El aviso en la tarjeta (sección 4.10) | HU-04.h1, HU-04.h2, HU-04.h4 |
