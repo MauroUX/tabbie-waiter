@@ -8,6 +8,8 @@
 // cada pedido confirmado que entra al estado.
 // Change tk-09-ordenes (TK-09): Salón lee el total de la sesión de T05 (DP-143), y mesaDeT05 lo trae en
 // "4500.00", así que las mesas esperadas llevan total = BigDecimal("4500.00"). Lo demás no cambia.
+// Change tk-10-tarjeta-y-cronometro (TK-10) · Las mesas esperadas suman lo que ya traía su sesión de
+// mesaDeT05 (conLaSesionDeT05) y el confirmedAt de su pedido.
 package com.tabbie.waiter.salon
 
 import com.tabbie.waiter.DatosDePrueba
@@ -17,6 +19,7 @@ import com.tabbie.waiter.comun.red.ClienteHttp
 import com.tabbie.waiter.sesion.SesionActiva
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import java.math.BigDecimal
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -35,6 +38,29 @@ class RepositorioDeSalonTest {
 
     // El total de la sesión con que llega cada mesa de DatosDePrueba.mesaDeT05.
     private val total = BigDecimal("4500.00")
+
+    /** El confirmedAt del pedido de cada mesa de DatosDePrueba.mesaDeT05. */
+    private val confirmadoEnT05 = Instant.parse("2026-11-19T21:36:00Z")
+
+    /** El pedido confirmado [id] de mesaDeT05, con su confirmedAt. */
+    private fun pedido(id: Int) =
+        Pedido(id, EstadoDePedido.CONFIRMADO, confirmadoEn = confirmadoEnT05)
+
+    /**
+     * La mesa con lo que trae la sesión de DatosDePrueba.mesaDeT05 desde TK-10: un comensal con su
+     * nombre, amountPaid "0.00", createdAt 21:30, requestingHelp false y los umbrales 300, 600 y 900
+     * del restaurante.
+     */
+    private fun MesaActiva.conLaSesionDeT05() = copy(
+        comensales = Comensales(
+            cantidad = 1,
+            nombres = listOf(DatosDePrueba.nombreDeComensal(numero))
+        ),
+        pagado = BigDecimal("0.00"),
+        ocupadaDesde = Instant.parse("2026-11-19T21:30:00Z"),
+        pideAyuda = false,
+        umbrales = Umbrales(amarillo = 300, rojo = 600, rojoParpadeante = 900)
+    )
 
     // Un restaurante distinto del de los datos iniciales: la ruta solo puede salir de la sesión.
     private val restaurante = "5a1a0000-0000-4000-8000-0000000000aa"
@@ -96,8 +122,8 @@ class RepositorioDeSalonTest {
         assertEquals(
             ResultadoMesas.Mesas(
                 listOf(
-                    MesaActiva(1, 12, listOf(Pedido(501, EstadoDePedido.CONFIRMADO)), total),
-                    MesaActiva(2, 11, listOf(Pedido(502, EstadoDePedido.CONFIRMADO)), total)
+                    MesaActiva(1, 12, listOf(pedido(501)), total).conLaSesionDeT05(),
+                    MesaActiva(2, 11, listOf(pedido(502)), total).conLaSesionDeT05()
                 )
             ),
             resultado
@@ -132,8 +158,8 @@ class RepositorioDeSalonTest {
         assertEquals(
             ResultadoMesas.Mesas(
                 listOf(
-                    MesaActiva(1, 11, listOf(Pedido(501, EstadoDePedido.CONFIRMADO)), total),
-                    MesaActiva(2, 12, listOf(Pedido(502, EstadoDePedido.CONFIRMADO)), total)
+                    MesaActiva(1, 11, listOf(pedido(501)), total).conLaSesionDeT05(),
+                    MesaActiva(2, 12, listOf(pedido(502)), total).conLaSesionDeT05()
                 )
             ),
             resultado

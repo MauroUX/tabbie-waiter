@@ -28,18 +28,47 @@ class UsuarioDeCanje(val role: String, val restaurantId: String)
 
 /** Una mesa de T05, solo con lo que usa la app: los campos de O4 no se declaran. */
 @Serializable
-class MesaDeRed(val id: Int, val number: Int, val activeSession: SesionDeMesaDeRed? = null)
+class MesaDeRed(
+    val id: Int,
+    val number: Int,
+    val activeSession: SesionDeMesaDeRed? = null,
+    val restaurant: UmbralesDeRed? = null
+)
+
+/** Del restaurante de la mesa, solo los tres umbrales (DP-195). */
+@Serializable
+class UmbralesDeRed(
+    val yellowTicketSeconds: Int? = null,
+    val redTicketSeconds: Int? = null,
+    val redPulseTicketSeconds: Int? = null
+)
 
 @Serializable
 class SesionDeMesaDeRed(
     val id: Int,
     val orders: List<PedidoDeRed> = emptyList(),
-    @Serializable(with = Monto::class) val total: BigDecimal? = null
+    @Serializable(with = Monto::class) val total: BigDecimal? = null,
+    @Serializable(with = Monto::class) val amountPaid: BigDecimal? = null,
+    val createdAt: String? = null,
+    val requestingHelp: Boolean? = null,
+    val users: List<ComensalDeRed> = emptyList()
 )
+
+/** Un usuario de la sesión, solo con su nombre: nunca el email (DP-195). */
+@Serializable
+class ComensalDeRed(val name: String? = null) {
+    /** Sin el nombre: no sale en ningún texto ni registro (DP-84, PA-6). */
+    override fun toString(): String = "ComensalDeRed"
+}
 
 /** Un pedido de T05: sin `note`, `price` ni el usuario, que no se usan o son de O4. */
 @Serializable
-class PedidoDeRed(val id: Int, val status: String, val items: List<ItemDeRed> = emptyList())
+class PedidoDeRed(
+    val id: Int,
+    val status: String,
+    val items: List<ItemDeRed> = emptyList(),
+    val confirmedAt: String? = null
+)
 
 @Serializable
 class ItemDeRed(

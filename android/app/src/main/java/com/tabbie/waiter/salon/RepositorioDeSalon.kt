@@ -4,14 +4,19 @@ import com.tabbie.waiter.comun.diagnostico.Origen
 import com.tabbie.waiter.comun.diagnostico.RegistroDiagnostico
 import com.tabbie.waiter.comun.eventos.EventoDeTabbie
 import com.tabbie.waiter.comun.red.ApiTabbie
+import com.tabbie.waiter.comun.red.ComensalDeRed
 import com.tabbie.waiter.comun.red.Conexion
 import com.tabbie.waiter.comun.red.ConsultaPeriodica
 import com.tabbie.waiter.comun.red.ItemDeRed
 import com.tabbie.waiter.comun.red.MesaDeRed
 import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.comun.red.RespuestaDeConsulta
+import com.tabbie.waiter.comun.red.UmbralesDeRed
 import com.tabbie.waiter.comun.red.consultaConTope
 import com.tabbie.waiter.sesion.SesionEnMemoria
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
@@ -123,10 +128,20 @@ class RepositorioDeSalon(
                     sesionDeMesaId = sesion.id,
                     pedidos = sesion.orders.mapNotNull { pedido ->
                         estadoDe(pedido.status)?.let {
-                            Pedido(pedido.id, it, pedido.items.map(::itemDe))
+                            Pedido(
+                                pedido.id,
+                                it,
+                                pedido.items.map(::itemDe),
+                                instanteDe(pedido.confirmedAt)
+                            )
                         }
                     },
-                    total = sesion.total
+                    total = sesion.total,
+                    comensales = comensalesDe(sesion.users),
+                    pagado = sesion.amountPaid,
+                    ocupadaDesde = instanteDe(sesion.createdAt),
+                    pideAyuda = sesion.requestingHelp ?: false,
+                    umbrales = umbralesDe(mesa.restaurant)
                 )
             }
         }
@@ -176,6 +191,31 @@ class RepositorioDeSalon(
             .sortedBy { it.id }
             .flatMap { opcion -> opcion.values.sortedBy { it.id }.map { it.description } }
     )
+
+    /** Una fecha ISO 8601 con desfasaje; una ilegible queda nula y no tira la consulta (DP-195). */
+    private fun instanteDe(texto: String?): Instant? = texto?.let {
+        try {
+            OffsetDateTime.parse(it).toInstant()
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    }
+
+    /** Todos cuentan; se guardan solo los nombres que se pueden mostrar (DP-196). */
+    private fun comensalesDe(usuarios: List<ComensalDeRed>) = Comensales(
+        cantidad = usuarios.size,
+        nombres = usuarios.mapNotNull { it.name?.trim() }
+            .filter { it.isNotEmpty() && '@' !in it }
+    )
+
+    private fun umbralesDe(restaurante: UmbralesDeRed?): Umbrales {
+        val porDefecto = Umbrales()
+        return Umbrales(
+            amarillo = restaurante?.yellowTicketSeconds ?: porDefecto.amarillo,
+            rojo = restaurante?.redTicketSeconds ?: porDefecto.rojo,
+            rojoParpadeante = restaurante?.redPulseTicketSeconds ?: porDefecto.rojoParpadeante
+        )
+    }
 
     /** Un `status` que la app no conoce no entra: descarta el pedido, no la consulta. */
     private fun estadoDe(status: String): EstadoDePedido? = when (status) {

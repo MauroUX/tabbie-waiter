@@ -1,0 +1,18 @@
+método: com.tabbie.waiter.ordenes.TarjetaDispositivoTest#HU_02_h5_ningunEmailNiTokenEnOrdenesNiEnPagos
+tamaño: 1920
+inicio: 2026-12-14T20:30:42Z
+fin: 2026-12-14T20:31:02Z
+resultado: pasó
+
+--- salida de la prueba
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      ordenes.TarjetaDispositivoTest#HU_02_h5_ningunEmailNiTokenEnOrdenesNiEnPagos
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+
+--- registro de diagnóstico (etiqueta TabbieDiag): no se copia (DP-96)
+líneas: 5
+líneas con @, invitado. o tokens de mentira: 0
+
+--- tiempos medidos (etiqueta TabbiePrueba)

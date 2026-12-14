@@ -15,6 +15,8 @@
 // - controles: sin cambio de sesión, la misma actualización aplica la mesa y devuelve Mesas(...); y
 //   si quien llama cancela, la cancelación sale hacia quien llama, no se convierte en SinSesion.
 // Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
+// Change tk-10-tarjeta-y-cronometro (TK-10) · La mesa esperada suma lo que ya traía su sesión de
+// mesaDeT05 (comensales, pagado, ocupación, ayuda y umbrales) y el confirmedAt del pedido 501.
 package com.tabbie.waiter.comun.red
 
 import com.tabbie.waiter.DatosDePrueba
@@ -22,15 +24,18 @@ import com.tabbie.waiter.RegistroEnLista
 import com.tabbie.waiter.cobros.RepositorioDeCobros
 import com.tabbie.waiter.cobros.ResultadoDeSolicitudes
 import com.tabbie.waiter.cobros.SolicitudDeCobro
+import com.tabbie.waiter.salon.Comensales
 import com.tabbie.waiter.salon.EstadoDePedido
 import com.tabbie.waiter.salon.EstadoSalon
 import com.tabbie.waiter.salon.MesaActiva
 import com.tabbie.waiter.salon.Pedido
 import com.tabbie.waiter.salon.RepositorioDeSalon
 import com.tabbie.waiter.salon.ResultadoMesas
+import com.tabbie.waiter.salon.Umbrales
 import com.tabbie.waiter.sesion.SesionActiva
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import java.math.BigDecimal
+import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -134,8 +139,22 @@ class CambioDeSesionEnLaActualizacionTest {
     private val mesa1 = MesaActiva(
         1,
         11,
-        listOf(Pedido(501, EstadoDePedido.CONFIRMADO)),
-        total = BigDecimal("4500.00")
+        listOf(
+            Pedido(
+                501,
+                EstadoDePedido.CONFIRMADO,
+                confirmadoEn = Instant.parse("2026-11-19T21:36:00Z")
+            )
+        ),
+        total = BigDecimal("4500.00"),
+        comensales = Comensales(
+            cantidad = 1,
+            nombres = listOf(DatosDePrueba.nombreDeComensal(1))
+        ),
+        pagado = BigDecimal("0.00"),
+        ocupadaDesde = Instant.parse("2026-11-19T21:30:00Z"),
+        pideAyuda = false,
+        umbrales = Umbrales(amarillo = 300, rojo = 600, rojoParpadeante = 900)
     )
     private val sol1 = SolicitudDeCobro(
         id = "sol-1",

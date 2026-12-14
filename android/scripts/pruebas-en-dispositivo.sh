@@ -21,6 +21,8 @@
 #   bash android/scripts/pruebas-en-dispositivo.sh local com.tabbie.waiter.WsC1DispositivoTest
 #   bash android/scripts/pruebas-en-dispositivo.sh demo com.tabbie.waiter.SegC7DispositivoTest -- -PurlBase=http://10.0.2.2:3000/
 #
+# ANTES_DE_CORRER=<comando> corre ese comando después de instalar y antes de las pruebas.
+#
 # Sale con 0 solo si la corrida terminó, no falló ninguna prueba y al menos una pasó de verdad. Una prueba que
 # `assumeTrue` saltea no cuenta como que pasó: se lista con su motivo, y si se saltean todas la corrida falla.
 set -uo pipefail
@@ -78,6 +80,16 @@ adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
   sleep 1
 done
+
+# ANTES_DE_CORRER (opcional): un comando que corre justo antes de `am instrument`, con la app y las pruebas ya
+# instaladas. Lo usa tarjeta-en-dispositivo.sh (HU-02.c5) para dejar los datos de la mesa con la hora más cerca de
+# la prueba que la instalación de Gradle.
+if [ -n "${ANTES_DE_CORRER:-}" ]; then
+  bash -c "$ANTES_DE_CORRER" </dev/null || {
+    echo "FALLA: el comando de ANTES_DE_CORRER terminó con error. No corrió la prueba." >&2
+    exit 1
+  }
+fi
 
 argumentos="-e emailMozo $(comillas "$email") -e contrasenaMozo $(comillas "$contrasena")"
 if [ -n "$contrasena_usuario" ]; then

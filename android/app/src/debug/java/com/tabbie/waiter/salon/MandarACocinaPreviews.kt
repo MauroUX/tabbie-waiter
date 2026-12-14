@@ -1,9 +1,7 @@
 // Change tk-12-mandar-a-cocina (TK-12) · Los @Preview de "Mandar a cocina" dentro de la navegación
 // principal, uno por estado (design D10, DP-106, DP-174), a 960 × 600 dp y, con el sufijo
 // Referencia, a 1280 × 800 dp (DP-148). Los datos son los del salón de ejemplo de
-// docs/design/README.md (copiado de OrdenesPreviews.kt, donde es privado), solo con lo que la
-// tarjeta tiene hoy: "Mesa N", los pedidos, el botón y el aviso. La cabecera con el cronómetro y
-// los comensales, los montos y la ayuda llegan con TK-10.
+// docs/design/README.md.
 // Imágenes:
 // - O-12: "Pendientes" sin la mesa 4, que mandó todo a cocina, con el aviso al pie;
 // - O-12b: "Ingresadas", con los pedidos de la mesa 4 en cocina;
@@ -15,6 +13,11 @@
 //   información.
 // En O-13 a O-16 la maqueta tiene la grilla desplazada hasta el pie de la mesa 4; un @Preview no se
 // desplaza.
+// Change tk-10-tarjeta-y-cronometro (TK-10): el salón sale de SalonDeMuestra, compartido con
+// "Órdenes" y la tarjeta, y cada mesa trae los comensales, lo pagado, la ocupación, la ayuda y la
+// demora de su imagen; la pantalla recibe la hora fija de los @Preview. Así la tarjeta tiene su
+// cabecera completa, su píldora y sus montos. Sus referencias se graban de nuevo con el OK del
+// humano (design D10).
 package com.tabbie.waiter.salon
 
 import androidx.compose.runtime.Composable
@@ -27,25 +30,11 @@ import com.tabbie.waiter.comun.acciones.EstadoDeAccion
 import com.tabbie.waiter.comun.acciones.Texto
 import com.tabbie.waiter.comun.ui.componentes.TipoDeAviso
 import com.tabbie.waiter.comun.ui.tema.TabbieTheme
+import com.tabbie.waiter.salon.SalonDeMuestra.confirmado
+import com.tabbie.waiter.salon.SalonDeMuestra.enCocina
+import com.tabbie.waiter.salon.SalonDeMuestra.item
 
-private fun itemDelEnvio(
-    id: Int,
-    cantidad: Int,
-    producto: String,
-    categoria: String,
-    vararg opciones: String
-) = ItemDePedido(id, cantidad, producto, categoria, opciones.toList())
-
-private fun confirmadoDelEnvio(id: Int, vararg items: ItemDePedido) =
-    Pedido(id, EstadoDePedido.CONFIRMADO, items.toList())
-
-private fun enCocinaDelEnvio(id: Int, vararg items: ItemDePedido) =
-    Pedido(id, EstadoDePedido.EN_COCINA, items.toList())
-
-private fun mesaDelEnvio(numero: Int, vararg pedidos: Pedido) =
-    MesaActiva(numero = numero, sesionDeMesaId = 100 + numero, pedidos = pedidos.toList())
-
-private val milanesa = itemDelEnvio(
+private val milanesa = item(
     4011,
     1,
     "Milanesa napolitana",
@@ -53,94 +42,34 @@ private val milanesa = itemDelEnvio(
     "Con papas fritas",
     "Sin jamón"
 )
-private val ravioles = itemDelEnvio(4012, 1, "Ravioles de ricota", "Principales", "Salsa fileto")
-private val pollo = itemDelEnvio(4013, 1, "Pollo al verdeo", "Principales")
-private val bastones = enCocinaDelEnvio(
-    402,
-    itemDelEnvio(4021, 2, "Bastones de muzzarella", "Entradas")
-)
+private val ravioles = item(4012, 1, "Ravioles de ricota", "Principales", "Salsa fileto")
+private val pollo = item(4013, 1, "Pollo al verdeo", "Principales")
+private val bastones = enCocina(402, item(4021, 2, "Bastones de muzzarella", "Entradas"))
 
-/** El salón de ejemplo de O-04 y O-05, con [mesa4] en lugar de la mesa 4. */
-private fun salonDelEnvio(mesa4: MesaActiva) = EstadoSalon.ConMesas(
-    listOf(
-        mesaDelEnvio(
-            1,
-            confirmadoDelEnvio(
-                101,
-                itemDelEnvio(1011, 2, "Limonada", "Bebidas"),
-                itemDelEnvio(1012, 1, "Provoleta", "Entradas", "Con chimichurri")
-            )
-        ),
-        mesaDelEnvio(
-            2,
-            confirmadoDelEnvio(
-                201,
-                itemDelEnvio(2011, 1, "Flan casero", "Postres", "Con dulce de leche")
-            ),
-            enCocinaDelEnvio(
-                202,
-                itemDelEnvio(2021, 1, "Milanesa napolitana", "Principales", "Con papas fritas")
-            )
-        ),
-        mesaDelEnvio(
-            3,
-            enCocinaDelEnvio(
-                301,
-                itemDelEnvio(3011, 3, "Empanada de carne", "Entradas", "Cortada a cuchillo"),
-                itemDelEnvio(3012, 2, "Bife de chorizo", "Principales", "A punto", "Con puré"),
-                itemDelEnvio(3013, 1, "Ñoquis de papa", "Principales", "Salsa mixta")
-            )
-        ),
-        mesa4,
-        mesaDelEnvio(
-            5,
-            confirmadoDelEnvio(501, itemDelEnvio(5011, 1, "Agua con gas", "Bebidas")),
-            enCocinaDelEnvio(
-                502,
-                itemDelEnvio(5021, 1, "Bife de chorizo", "Principales", "Jugoso")
-            )
-        ),
-        mesaDelEnvio(6),
-        mesaDelEnvio(
-            7,
-            confirmadoDelEnvio(701, itemDelEnvio(7011, 2, "Tiramisú", "Postres")),
-            enCocinaDelEnvio(
-                702,
-                itemDelEnvio(7021, 2, "Ravioles de ricota", "Principales")
-            )
-        )
-    )
-)
+/** El salón de ejemplo de O-04 y O-05, con la mesa 4 de [pedidos]. */
+private fun salonDelEnvio(vararg pedidos: Pedido) =
+    EstadoSalon.ConMesas(SalonDeMuestra.conLaMesa(SalonDeMuestra.mesa(4, *pedidos)))
 
 /** La mesa 4 del salón de ejemplo, con sus tres platos confirmados. */
-private val conLaMesa4Confirmada = salonDelEnvio(
-    mesaDelEnvio(4, confirmadoDelEnvio(401, milanesa, ravioles, pollo), bastones)
-)
+private val conLaMesa4Confirmada =
+    salonDelEnvio(confirmado(401, milanesa, ravioles, pollo), bastones)
 
 /** O-12 y O-12b: la mesa 4 mandó todo a cocina. */
-private val conLaMesa4EnCocina = salonDelEnvio(
-    mesaDelEnvio(4, enCocinaDelEnvio(401, milanesa, ravioles, pollo), bastones)
-)
+private val conLaMesa4EnCocina = salonDelEnvio(enCocina(401, milanesa, ravioles, pollo), bastones)
 
 /** O-15: de la mesa 4, los Ravioles siguen confirmados y lo demás está en cocina. */
 private val conLosRavioles = salonDelEnvio(
-    mesaDelEnvio(
-        4,
-        enCocinaDelEnvio(411, milanesa),
-        confirmadoDelEnvio(412, ravioles),
-        enCocinaDelEnvio(413, pollo),
-        bastones
-    )
+    enCocina(411, milanesa),
+    confirmado(412, ravioles),
+    enCocina(413, pollo),
+    bastones
 )
 
 /** O-16: la mesa 4 mandó todo, y llegó 1 × Agua sin gas durante el envío. */
 private val conElAgua = salonDelEnvio(
-    mesaDelEnvio(
-        4,
-        enCocinaDelEnvio(401, milanesa, ravioles, pollo),
-        bastones,
-        confirmadoDelEnvio(403, itemDelEnvio(4031, 1, "Agua sin gas", "Bebidas"))
-    )
+    enCocina(401, milanesa, ravioles, pollo),
+    bastones,
+    confirmado(403, item(4031, 1, "Agua sin gas", "Bebidas"))
 )
 
 private val terminado = Aviso.AlPie(Texto.Simple(R.string.cocina_terminado, listOf(4)))
@@ -174,7 +103,8 @@ private fun EnvioDeMuestra(
                 envios = envios,
                 avisos = avisos,
                 avisoAlPie = avisoAlPie,
-                alMandarACocina = {}
+                alMandarACocina = {},
+                ahora = { SalonDeMuestra.HORA }
             )
         }
     }

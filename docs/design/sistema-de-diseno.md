@@ -438,7 +438,7 @@ Es blanca, con radio 12 y elevación de tarjeta, y ocupa una columna de la grill
 | Zona | Contenido | Criterio |
 |---|---|---|
 | **Cabecera**, con el color de la demora (sección 5.2) y relleno de 12 dp | **Fila 1:** "Mesa 4" en `--texto-mesa` a la izquierda, y la píldora del cronómetro a la derecha.<br>**Fila 2:** icono `group` y "2 comensales · Ana, Beto", en `--texto-chico`.<br>**Fila 3:** icono `schedule` y "Ocupada hace 25 min", en `--texto-chico`.<br>En los niveles 0 a 2 todo el texto va en Negro Nocturno. En el nivel 3 va en blanco. | HU-02.c4, HU-02.c5, HU-02.h5 |
-| **Montos**, sobre blanco | Una línea: "Pagado $ 2.000,00 de $ 5.000,00", en `--texto-chico` con los montos en `--texto-chico-fuerte` (DS-24). Con total $ 0,00, "Sin consumo" en Gris 600 (DS-27). | HU-02.c4 |
+| **Montos**, sobre blanco | Una línea: "Pagado $ 2.000,00 de $ 5.000,00", en `--texto-chico` con los montos en `--texto-chico-fuerte` (DS-24). Con total $ 0,00 o sin total, "Sin consumo" en Gris 600 (DS-27, DP-201); pero con total $ 0,00 y algo pagado, "Pagado $ 2.000,00 de $ 0,00", para que se vea el cobro de un pedido cancelado (DP-201). | HU-02.c4 |
 | **Pedido de ayuda**, solo si la mesa lo pidió y no está marcada en esta tablet | La píldora "Pide ayuda" (sección 5.3) y, con HU-10, el botón "Atendido" | HU-02.c4, HU-10 |
 | **Pedidos** | Un título "Pedidos" en `--texto-chico-fuerte` y, con HU-12, "Cancelar pedidos" a su derecha. Debajo, un bloque Gris 100 por categoría, con radio 8. Si la mesa no tiene pedidos en esa pestaña, la línea "Sin pedidos". | HU-02.c2, HU-02.h1, HU-02.h2 |
 | **Mensaje**, solo después de una acción | El aviso en la tarjeta (sección 4.10) | HU-04.h1, HU-04.h2, HU-04.h4 |
@@ -448,6 +448,7 @@ Es blanca, con radio 12 y elevación de tarjeta, y ocupa una columna de la grill
 - Van por su nombre, separados por comas, en tantas líneas como haga falta (HU-02.h5).
 - Nunca aparece un email (RF-9).
 - Con uno solo, el texto dice "1 comensal · Ana".
+- La cantidad es la de todos los comensales; los nombres en blanco o con `@` no se muestran, y si no queda ninguno el texto es solo "2 comensales". Sin comensales, la fila no va (DP-196).
 
 **Fila de pedido:**
 - "2 × Bastones de muzzarella" en `--texto-cuerpo`, con la cantidad en cifras tabulares.
@@ -477,8 +478,11 @@ Es blanca, con radio 12 y elevación de tarjeta, y ocupa una columna de la grill
 La cabecera no tiene un color por mesa (D-1): la mesa se reconoce por su número, y la cabecera muestra la demora (H-03).
 
 - **Píldora del cronómetro:** radio de píldora, 32 dp de alto, relleno horizontal de 12 dp. Lleva un icono de 20 dp y el tiempo en `--texto-cronometro`.
-- **Qué cuenta:** el tiempo desde el pedido confirmado más antiguo de la mesa, incluidos los que están en "Ingresadas" (HU-02.h3).
-- **Umbrales:** `yellowTicketSeconds`, `redTicketSeconds` y `redPulseTicketSeconds`, que trae cada mesa. El borde exacto de cada umbral, y sus casos a cada lado, los fija el change de TK-10.
+- **Qué cuenta:** el tiempo desde el pedido confirmado más antiguo de la mesa, incluidos los que están en "Ingresadas" (HU-02.h3), nunca desde uno cancelado. Segundos truncados; si da negativo, porque la tablet va atrasada, "00:00" en el nivel 0 (DP-197).
+- **Umbrales:** `yellowTicketSeconds`, `redTicketSeconds` y `redPulseTicketSeconds`, que trae cada mesa (DP-198):
+  - "superó" es estrictamente mayor, sobre los segundos enteros: con 60 s, 60 s es el nivel 0 y 61 s el nivel 1;
+  - cada umbral se evalúa por separado y el nivel es el más alto superado, así unos umbrales desordenados no hacen volver al amarillo;
+  - los que no llegan valen 300, 420 y 600 s, y uno en 0 o negativo no cuenta.
 
 | Nivel | Cuándo | Cabecera | Píldora | Icono |
 |---|---|---|---|---|
@@ -490,9 +494,9 @@ La cabecera no tiene un color por mesa (D-1): la mesa se reconoce por su número
 HU-02.c5 dice "la tarjeta pasa a amarillo… a rojo… a rojo parpadeante": lo que cambia es la cabecera, que es la parte de color de la tarjeta.
 
 - **Formato del tiempo:** `mm:ss` hasta 59:59, y `h:mm:ss` desde una hora ("1:05:12"). La píldora no cambia de ancho mientras cuenta.
-- **Descripción accesible:** dice el nivel y el tiempo. Por ejemplo: "Demora de 12 minutos 5 segundos, primer umbral superado".
+- **Descripción accesible:** dice el nivel y el tiempo. Por ejemplo: "Demora de 12 minutos 5 segundos, primer umbral superado". Las horas van solo desde una hora; los minutos y los segundos, siempre, también en cero ("1 minuto 0 segundos") (DP-203).
 - **Sin cronómetro:**
-  - **Mesa saldada** (HU-02.h4): la píldora desaparece y la cabecera vuelve al nivel 0. "Ocupada hace …" sigue en su lugar.
+  - **Mesa saldada** (HU-02.h4): lo pagado llega al total menos $ 0,01. La píldora desaparece y la cabecera vuelve al nivel 0. "Ocupada hace …" sigue en su lugar. Sin total, la mesa no está saldada; con total $ 0,00, sí (DP-201).
   - **Mesa sin pedidos confirmados:** no hay píldora, y la cabecera queda en el nivel 0.
 - **Tiempo de ocupación:** no es el cronómetro.
   - Va siempre, como texto, en la fila 3 de la cabecera ("Ocupada hace 25 min"; "Ocupada hace 1 h 05 min").
@@ -630,7 +634,8 @@ En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
 | Situación | Texto |
 |---|---|
 | Pestañas | "Pendientes" · "Ingresadas" |
-| Cabecera | "Mesa %d" · "%d comensales · %s" · "Ocupada hace %s" |
+| Cabecera | "Mesa %d" · "1 comensal · %s" / "%d comensales · %s" · sin nombres para mostrar, "1 comensal" / "%d comensales" · "Ocupada hace %s" · "Ocupada hace menos de 1 min" |
+| Píldora del cronómetro (descripción) | "Demora de %s, en tiempo" · "Demora de %s, primer umbral superado" · "Demora de %s, segundo umbral superado" · "Demora de %s, tercer umbral superado", con el tiempo como "1 hora 5 minutos 12 segundos" (DP-203) |
 | Montos | "Pagado %s de %s" · "Sin consumo" (DS-24, DS-27) |
 | Ayuda | "Pide ayuda" · "Atendido" |
 | Lista | "Pedidos" · "Sin pedidos" |

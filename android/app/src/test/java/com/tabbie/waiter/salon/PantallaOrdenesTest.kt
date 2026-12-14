@@ -14,6 +14,9 @@
 // pedido confirmado sin ítems, que se ve como "Pedido sin detalle" en "Otros" y no como "Sin
 // pedidos", y con ítems de la categoría "Otros" y sin categoría, que dan un solo bloque "Otros", al
 // final.
+// Change tk-10-tarjeta-y-cronometro (TK-10) · Las mesas de estos tests no traen total, así que
+// cada tarjeta dice "Sin consumo" debajo de "Mesa N" (DS-24), y las listas exactas de textosDe() lo
+// suman en su lugar. Nada más cambia.
 package com.tabbie.waiter.salon
 
 import androidx.compose.runtime.Composable
@@ -327,6 +330,7 @@ class PantallaOrdenesTest {
         assertEquals(
             listOf(
                 "Mesa 1",
+                "Sin consumo",
                 "Pedidos",
                 "Bebidas",
                 "2 × Limonada",
@@ -355,6 +359,7 @@ class PantallaOrdenesTest {
         assertEquals(
             listOf(
                 "Mesa 1",
+                "Sin consumo",
                 "Pedidos",
                 "Entradas",
                 "1 × Provoleta",
@@ -374,7 +379,14 @@ class PantallaOrdenesTest {
         hayTarjeta(2)
         // La fila va en el bloque "Otros", sin cantidad.
         assertEquals(
-            listOf("Mesa 2", "Pedidos", "Otros", "Pedido sin detalle", "Mandar a cocina"),
+            listOf(
+                "Mesa 2",
+                "Sin consumo",
+                "Pedidos",
+                "Otros",
+                "Pedido sin detalle",
+                "Mandar a cocina"
+            ),
             textosDe(2)
         )
         laTarjetaNoDice(2, "Sin pedidos", "×")
@@ -396,6 +408,7 @@ class PantallaOrdenesTest {
         assertEquals(
             listOf(
                 "Mesa 1",
+                "Sin consumo",
                 "Pedidos",
                 "Entradas",
                 "1 × Provoleta",
@@ -433,6 +446,7 @@ class PantallaOrdenesTest {
         assertEquals(
             listOf(
                 "Mesa 1",
+                "Sin consumo",
                 "Pedidos",
                 "Bebidas",
                 "2 × Limonada",
@@ -513,6 +527,7 @@ class PantallaOrdenesTest {
         assertEquals(
             listOf(
                 "Mesa 3",
+                "Sin consumo",
                 "Pedidos",
                 "Entradas",
                 "3 × Empanada de carne",
