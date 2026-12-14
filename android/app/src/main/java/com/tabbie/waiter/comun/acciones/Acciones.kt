@@ -32,9 +32,14 @@ sealed interface Texto {
 
 @Composable
 fun Texto.resolver(): String = when (this) {
-    is Texto.Simple -> stringResource(id, *argumentos.toTypedArray())
-    is Texto.Plural -> pluralStringResource(id, cantidad, *argumentos.toTypedArray())
+    is Texto.Simple -> stringResource(id, *argumentos.resueltos())
+    is Texto.Plural -> pluralStringResource(id, cantidad, *argumentos.resueltos())
 }
+
+/** Un argumento que es otro [Texto] (por ejemplo "Comensal sin nombre") se resuelve primero. */
+@Composable
+private fun List<Any>.resueltos(): Array<Any> =
+    map { if (it is Texto) it.resolver() else it }.toTypedArray()
 
 sealed interface Aviso {
     data class EnTarjeta(val tipo: TipoDeAviso, val texto: Texto) : Aviso
@@ -56,6 +61,9 @@ sealed interface TrasLosEnvios {
 
 interface Accion<P, R> {
     val clave: ClaveDeAccion
+
+    /** El nombre de la acción para el registro; por defecto, el de la clave (D1 de TK-15). */
+    val nombre: String get() = clave.accion
 
     suspend fun revisar(): Revision<P>
 

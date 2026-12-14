@@ -1,7 +1,9 @@
 package com.tabbie.waiter.comun.red
 
+import com.tabbie.waiter.cobros.CuerpoDeConfirmacion
 import kotlinx.serialization.json.JsonArray
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -28,4 +30,12 @@ interface ApiTabbie {
     /** T08: sin cuerpo y sin leer la respuesta, así sus campos sensibles no se declaran (O4). */
     @PUT("orders/{id}/send-to-kitchen")
     suspend fun mandarACocina(@Path("id") pedidoId: Int)
+
+    /** T12: la respuesta no se lee (O4). */
+    @POST("table-sessions/{id}/pay")
+    suspend fun confirmarPago(@Path("id") sesionDeMesaId: Int, @Body cuerpo: CuerpoDeConfirmacion)
+
+    /** T13: la respuesta no se lee. */
+    @DELETE("payments/in-person-requests/{requestId}")
+    suspend fun eliminarSolicitud(@Path("requestId") requestId: String)
 }

@@ -7,8 +7,8 @@
 // HU-06.h6 (los nombres a la vista y ningún texto con "@"); HU-06.h7 (con userId "guest", "0",
 // vacío o ausente, "Comensal sin identificar" en lugar del nombre, la explicación y "Confirmar pago"
 // deshabilitado; con "1", el nombre); y "Comensal sin nombre".
-// Además, con PagosConectada y un PagosViewModel real sobre Cobros contra MockWebServer: tocar
-// "Confirmar pago" y "Eliminar" no manda ninguna petición hasta TK-15 (design D6).
+// Además, con PagosConectada y un PagosViewModel real sobre Cobros contra MockWebServer: el ítem
+// tiene los dos botones, visibles y habilitados (modificado por TK-15).
 // Los textos y los botones se buscan dentro de solicitud-<requestId>, en el árbol sin fusionar.
 // Por la disputa aceptada por el humano: en HU-06.h7 con userId 0, vacío o ausente, cada solicitud
 // va en su mesa, porque tres tarjetas sin comensal en una sola mesa no entran en 960 × 600 dp.
@@ -51,7 +51,6 @@ import com.tabbie.waiter.salon.RepositorioDeSalon
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockWebServer
@@ -490,10 +489,14 @@ class PantallaPagosTest {
         }
     }
 
-    // ---------- PagosConectada: los botones no mandan ninguna petición (D6) ----------
+    // ---------- PagosConectada: el ítem tiene los dos botones ----------
 
+    // Modificado por tk-15-confirmar-o-eliminar (DP-190 deja de valer): sigue el delta de HU-06.c2
+    // (specs/pagos/spec.md de ese change). Comprueba solo que el ítem tiene "Confirmar pago" y
+    // "Eliminar", visibles y habilitados; lo que hace cada uno lo prueba confirmar-o-eliminar.
+    @Suppress("ktlint:standard:max-line-length")
     @Test
-    fun `HU-06_c2 · con PagosConectada, tocar los dos botones no manda ninguna petición`() {
+    fun `HU-06_c2 · con PagosConectada, el ítem tiene Confirmar pago y Eliminar, visibles y habilitados`() {
         val servidor = MockWebServer()
         val replica = ReplicaDePrueba()
         servidor.dispatcher = replica
@@ -523,18 +526,8 @@ class PantallaPagosTest {
                 compose.onAllNodes(hasTestTag(item("sol-gonzalo")), useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            // Control positivo: la app sí habló con el servidor, para traer la solicitud.
-            val antes = servidor.requestCount
-            assertEquals(1, antes)
-
-            boton("sol-gonzalo", confirmar).performClick()
-            compose.waitForIdle()
-            boton("sol-gonzalo", eliminar).performClick()
-            compose.waitForIdle()
-
-            assertEquals(antes, servidor.requestCount)
-            assertEquals(listOf(ReplicaDePrueba.RUTA_SOLICITUDES), replica.rutas.toList())
-            verify(exactly = 0) { salon.volverACargar() }
+            boton("sol-gonzalo", confirmar).assertIsDisplayed().assertIsEnabled()
+            boton("sol-gonzalo", eliminar).assertIsDisplayed().assertIsEnabled()
             dice(item("sol-gonzalo"), "Gonzalo", "$${nbsp}1.500,00", "POS")
         } finally {
             servidor.close()

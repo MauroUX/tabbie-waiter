@@ -46,7 +46,7 @@ fun NavegacionConectada(
     viewModel: NavegacionViewModel = hiltViewModel(),
     indicador: IndicadorDePagosViewModel = hiltViewModel(),
     ordenes: @Composable () -> Unit = { OrdenesConectada() },
-    pagos: @Composable () -> Unit = { PagosConectada() }
+    pagos: @Composable () -> Unit = { PagosConectada(acciones = hiltViewModel()) }
 ) {
     var seccion by rememberSaveable { mutableStateOf(Seccion.ORDENES) }
     val conexion = viewModel.conexion.collectAsStateWithLifecycle()

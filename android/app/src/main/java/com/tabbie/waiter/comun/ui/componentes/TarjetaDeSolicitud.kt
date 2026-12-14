@@ -24,6 +24,10 @@ import com.tabbie.waiter.comun.ui.tema.Tipografia
  * La tarjeta de solicitud de cobro de la sección 5.5 de la guía. Recibe los textos ya formateados:
  * no sabe de solicitudes. Con [comensal] nulo es la variante sin comensal identificado: "Comensal sin
  * identificar", la explicación de DS-26 y "Confirmar pago" deshabilitado; "Eliminar" sigue disponible.
+ *
+ * [confirmarEnCurso] y [eliminarEnCurso] son el rótulo del botón mientras su acción corre ("Confirmando…",
+ * "Actualizando…"); [confirmarHabilitado] y [eliminarHabilitado] los deshabilitan; [aviso] va dentro de
+ * la tarjeta, arriba de "Confirmar pago" (guía 5.5). Con los valores por defecto se ve como en TK-14.
  */
 @Composable
 fun TarjetaDeSolicitud(
@@ -35,7 +39,12 @@ fun TarjetaDeSolicitud(
     alEliminar: () -> Unit,
     modifier: Modifier = Modifier,
     modificadorDeConfirmar: Modifier = Modifier,
-    modificadorDeEliminar: Modifier = Modifier
+    modificadorDeEliminar: Modifier = Modifier,
+    confirmarEnCurso: String? = null,
+    eliminarEnCurso: String? = null,
+    confirmarHabilitado: Boolean = true,
+    eliminarHabilitado: Boolean = true,
+    aviso: (@Composable () -> Unit)? = null
 ) {
     // Como la maqueta (.solicitud .fila1): el botón arriba y a la derecha, con su área de 48 dp entera, y el
     // nombre alineado con él. Los márgenes negativos del CSS se resuelven sin ellos: la tarjeta no tiene
@@ -78,7 +87,9 @@ fun TarjetaDeSolicitud(
                 modifier = modificadorDeEliminar,
                 variante = VarianteDeBoton.DestructivoDeTexto,
                 icono = R.drawable.ic_delete,
-                fondoBase = Colores.superficieAgrupada
+                fondoBase = Colores.superficieAgrupada,
+                habilitado = eliminarHabilitado,
+                enCurso = eliminarEnCurso
             )
         }
         Column(
@@ -124,11 +135,13 @@ fun TarjetaDeSolicitud(
                     )
                 }
             }
+            aviso?.invoke()
             Boton(
                 texto = stringResource(R.string.solicitud_confirmar_pago),
                 alTocar = alConfirmar,
                 modifier = modificadorDeConfirmar.fillMaxWidth(),
-                habilitado = comensal != null
+                habilitado = comensal != null && confirmarHabilitado,
+                enCurso = confirmarEnCurso
             )
         }
     }

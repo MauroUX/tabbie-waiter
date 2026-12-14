@@ -145,6 +145,10 @@ class RepositorioDeCobros(
         rondas?.reconectar() ?: run { primeraRondaConReconexion = true }
     }
 
+    /** La T06 de la revisión previa de confirmar: devuelve lo que trajo esa T06 (D2 de TK-15). */
+    suspend fun revisarSolicitudes(): ResultadoDeSolicitudes =
+        consultarSolicitudes(Origen.ACCION, loQueTrajo = true)
+
     /** La T06 de la actualización antes de terminar una acción (DP-153). */
     suspend fun actualizarSolicitudes(): ResultadoDeSolicitudes =
         consultarSolicitudes(Origen.ACCION)
@@ -191,7 +195,10 @@ class RepositorioDeCobros(
         )
     }
 
-    private suspend fun consultarSolicitudes(origen: Origen): ResultadoDeSolicitudes {
+    private suspend fun consultarSolicitudes(
+        origen: Origen,
+        loQueTrajo: Boolean = false
+    ): ResultadoDeSolicitudes {
         val version = versionDeEventos
         val numero = ++t06Salidas
         val respuesta = consultar { api.solicitudes() }
@@ -214,14 +221,17 @@ class RepositorioDeCobros(
                 else -> ResultadoDeSolicitudes.Fallida
             }
         }
-        // Ya llegó otro evento, que pidió otra consulta: esta respuesta puede estar vieja.
-        if (version != versionDeEventos || numero < t06Aplicada) {
-            return ResultadoDeSolicitudes.Solicitudes(actual.value.solicitudes.orEmpty())
-        }
-        t06Aplicada = numero
         val elementos = (respuesta as RespuestaDeConsulta.Datos).valor
         val leidas = elementos.map { LectorDeSolicitudes.leer(it) }
         val solicitudes = leidas.filterNotNull()
+        // Ya llegó otro evento, que pidió otra consulta: esta respuesta puede estar vieja y no se
+        // aplica. La revisión previa devuelve igual lo que trajo (D2 de TK-15).
+        if (version != versionDeEventos || numero < t06Aplicada) {
+            return ResultadoDeSolicitudes.Solicitudes(
+                if (loQueTrajo) solicitudes else actual.value.solicitudes.orEmpty()
+            )
+        }
+        t06Aplicada = numero
         aplicar(solicitudes, ilegibles = leidas.size - solicitudes.size, origen = origen)
         return ResultadoDeSolicitudes.Solicitudes(actual.value.solicitudes.orEmpty())
     }
