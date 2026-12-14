@@ -22,6 +22,8 @@ export const PETICION = {
   solicitudesDelMozo: 'GET /payments/in-person-requests',
   eliminarSolicitud: 'DELETE /payments/in-person-requests/:requestId',
   cerrarSesion: 'PATCH /table-sessions/close/:id',
+  // La confirmación desde otra tablet (TK-15, DP-213): T12.
+  confirmarPago: 'POST /table-sessions/:id/pay',
 } as const;
 export type Peticion = (typeof PETICION)[keyof typeof PETICION];
 

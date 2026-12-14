@@ -3,7 +3,7 @@
 // sin mandar ninguna petición ni escribir el registro.
 import { parseArgs } from 'node:util';
 
-export const ESCENARIOS = ['esc-1', 'esc-2', 'esc-4', 'esc-5', 'esc-6', 'esc-7', 'cobro-otra-tablet', 'eliminar-otra-tablet', 'cerrar-otra-tablet'] as const;
+export const ESCENARIOS = ['esc-1', 'esc-2', 'esc-4', 'esc-5', 'esc-6', 'esc-7', 'cobro-otra-tablet', 'eliminar-otra-tablet', 'cerrar-otra-tablet', 'confirmar-otra-tablet'] as const;
 export type Escenario = (typeof ESCENARIOS)[number];
 
 export const METODOS_DE_COBRO = ['POS', 'Cash'] as const;
@@ -45,6 +45,7 @@ export type Argumentos =
   | ({ escenario: 'esc-7'; invitado: string; pedido: number; motivo: string | undefined } & Comunes)
   | ({ escenario: 'cobro-otra-tablet'; cobro: MontoDelCobro } & Comunes)
   | ({ escenario: 'eliminar-otra-tablet'; solicitud: string | undefined } & Comunes)
+  | ({ escenario: 'confirmar-otra-tablet'; solicitud: string | undefined } & Comunes)
   | ({ escenario: 'cerrar-otra-tablet' } & Comunes)
   | ({
       // esc-6 es esc-5 con `userId: "guest"` en la solicitud (DP-161).
@@ -70,6 +71,9 @@ export const USO = `Uso:
   simulador eliminar-otra-tablet --mesa <n> [--solicitud <id>]
                   (sin --solicitud, elimina la única solicitud de la mesa; con ella, comprueba que sea de --mesa;
                   el segundo mozo, como en cobro-otra-tablet)
+  simulador confirmar-otra-tablet --mesa <n> [--solicitud <id>]
+                  (confirma con T12 una solicitud de cobro, DP-213; sin --solicitud, la única de la mesa; con ella, comprueba
+                  que sea de --mesa y que tenga comensal; el segundo mozo, como en cobro-otra-tablet)
   simulador cerrar-otra-tablet --mesa <n> [--restaurante <uuid>]
   comunes: [--registro <ruta>] [--replica <url>]   (sin --replica usa REPLICA_URL)`;
 
@@ -106,6 +110,7 @@ const OPCIONES_DE: Record<Escenario, Opciones> = {
   'esc-5': OPCIONES_DE_ESC_5,
   'esc-6': OPCIONES_DE_ESC_5,
   'eliminar-otra-tablet': { ...COMUNES, solicitud: { type: 'string' } },
+  'confirmar-otra-tablet': { ...COMUNES, solicitud: { type: 'string' } },
   'cerrar-otra-tablet': { ...COMUNES },
 };
 
@@ -241,10 +246,12 @@ export function leerArgumentos(argv: string[], entorno: Record<string, string | 
   if (escenario === 'cerrar-otra-tablet') {
     return { escenario, ...comunes };
   }
-  if (escenario === 'eliminar-otra-tablet') {
+  if (escenario === 'eliminar-otra-tablet' || escenario === 'confirmar-otra-tablet') {
     if (valores.restaurante !== undefined) {
       throw new ErrorDeArgumentos(
-        '--restaurante no se acepta en eliminar-otra-tablet: T13 elimina la solicitud del restaurante del mozo (DP-159)',
+        escenario === 'eliminar-otra-tablet'
+          ? '--restaurante no se acepta en eliminar-otra-tablet: T13 elimina la solicitud del restaurante del mozo (DP-159)'
+          : '--restaurante no se acepta en confirmar-otra-tablet: T12 confirma la solicitud del restaurante del mozo (DP-213)',
       );
     }
     if (valores.solicitud !== undefined && !/^[A-Za-z0-9-]{1,128}$/.test(valores.solicitud)) {

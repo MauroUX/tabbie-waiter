@@ -22,6 +22,16 @@ export interface ResumenDeEliminacion {
   requestId: string;
 }
 
+/** Lo que deja `confirmar-otra-tablet` (DP-213): `amountPaid` es el de la respuesta de T12. */
+export interface ResumenDeConfirmacion {
+  escenario: string;
+  restaurantId: string;
+  mesa: number;
+  tableSessionId: number;
+  requestId: string;
+  amountPaid: string;
+}
+
 /** Lo que deja `cerrar-otra-tablet` (DP-162). */
 export interface ResumenDeCierre {
   escenario: string;
@@ -195,6 +205,101 @@ async function eliminarDesdeOtraTablet(
   return { escenario: turno.escenario, restaurantId, mesa: turno.mesa, tableSessionId, requestId };
 }
 
+/**
+ * `confirmar-otra-tablet` (DP-213): el segundo mozo confirma con T12 una solicitud de T06, con el cuerpo que manda la app. No adivina:
+ * con `--solicitud` comprueba que sea de la mesa y de T06; sin ella toma la única de la mesa. Sin comensal identificado, no manda T12.
+ */
+async function confirmarDesdeOtraTablet(
+  argumentos: Extract<Argumentos, { escenario: 'confirmar-otra-tablet' }>,
+  turno: Turno,
+  entorno: Record<string, string | undefined>,
+): Promise<ResumenDeConfirmacion> {
+  const mozo = await iniciarSesionDelMozo(turno, entorno);
+  const todas = await enviar(turno, mozo, {
+    peticion: PETICION.solicitudesDelMozo,
+    metodo: 'GET',
+    ruta: '/payments/in-person-requests',
+    conJwt: true,
+  });
+  type Solicitud = Record<string, unknown>;
+  const lista = (Array.isArray(todas) ? todas : []) as Solicitud[];
+  let elegida: Solicitud | undefined;
+  if (argumentos.solicitud === undefined) {
+    const deLaMesa = lista.filter((solicitud) => Number(solicitud?.tableNumber) === turno.mesa);
+    if (deLaMesa.length === 0) {
+      throw new Error(`la mesa ${turno.mesa} no tiene solicitudes de cobro: no hay nada que confirmar`);
+    }
+    if (deLaMesa.length > 1) {
+      throw new Error(
+        `la mesa ${turno.mesa} tiene ${deLaMesa.length} solicitudes de cobro (${deLaMesa.map((s) => String(s.id)).join(', ')}): ` +
+          'elegí una con --solicitud <id>',
+      );
+    }
+    [elegida] = deLaMesa;
+  } else {
+    elegida = lista.find((solicitud) => solicitud?.id === argumentos.solicitud);
+    if (elegida === undefined) {
+      throw new Error(`la solicitud ${argumentos.solicitud} no está en las solicitudes del restaurante (T06): no se confirma`);
+    }
+    if (Number(elegida.tableNumber) !== turno.mesa) {
+      throw new Error(`la solicitud ${argumentos.solicitud} es de la mesa ${String(elegida.tableNumber)}, no de la ${turno.mesa}`);
+    }
+  }
+  const solicitud = elegida as Solicitud;
+  const requestId = solicitud.id;
+  if (typeof requestId !== 'string') {
+    throw new Error('la solicitud de T06 no trae su id como texto');
+  }
+  const userId = solicitud.userId;
+  if (typeof userId !== 'number' || !Number.isInteger(userId) || userId <= 0) {
+    throw new Error(`la solicitud ${requestId} no tiene un comensal identificado (userId ${JSON.stringify(userId)}): no se confirma`);
+  }
+  const tableSessionId = solicitud.tableSessionId;
+  if (typeof tableSessionId !== 'number' || !Number.isInteger(tableSessionId)) {
+    throw new Error(`la solicitud ${requestId} no trae tableSessionId como número`);
+  }
+  const amount = Number(solicitud.amount);
+  const noTipAmount = solicitud.noTipAmount === undefined || solicitud.noTipAmount === null ? undefined : Number(solicitud.noTipAmount);
+  if (!Number.isFinite(amount) || (noTipAmount !== undefined && !Number.isFinite(noTipAmount)) || typeof solicitud.method !== 'string') {
+    throw new Error(`la solicitud ${requestId} no trae amount y method válidos`);
+  }
+  const cuerpo = await enviar(
+    turno,
+    mozo,
+    {
+      peticion: PETICION.confirmarPago,
+      metodo: 'POST',
+      ruta: `/table-sessions/${tableSessionId}/pay`,
+      cuerpo: {
+        paymentRequestId: requestId,
+        userId,
+        amount,
+        ...(noTipAmount === undefined ? {} : { noTipAmount }),
+        method: solicitud.method,
+        prepaid: false,
+      },
+      conJwt: true,
+      monto: amount,
+      requestId,
+      tableSessionId,
+    },
+    (respuesta) => {
+      if (typeof (respuesta as { amountPaid?: unknown } | null)?.amountPaid !== 'string') {
+        throw new Error('T12 no trae amountPaid como texto');
+      }
+      return {};
+    },
+  );
+  return {
+    escenario: turno.escenario,
+    restaurantId: turno.restauranteId,
+    mesa: turno.mesa,
+    tableSessionId,
+    requestId,
+    amountPaid: (cuerpo as { amountPaid: string }).amountPaid,
+  };
+}
+
 /** `cerrar-otra-tablet` (DP-162): lee T05 y cierra con T14 la sesión activa de la mesa; manda el JWT aunque T14 no lo pida (O3). */
 async function cerrarDesdeOtraTablet(turno: Turno, entorno: Record<string, string | undefined>): Promise<ResumenDeCierre> {
   const mozo = await iniciarSesionDelMozo(turno, entorno);
@@ -275,12 +380,15 @@ export async function correrEscenario(
   argumentos: Argumentos,
   turno: Turno,
   entorno: Record<string, string | undefined> = {},
-): Promise<Resumen | ResumenDeCobro | ResumenDeEliminacion | ResumenDeCierre> {
+): Promise<Resumen | ResumenDeCobro | ResumenDeEliminacion | ResumenDeCierre | ResumenDeConfirmacion> {
   if (argumentos.escenario === 'cobro-otra-tablet') {
     return cobrarDesdeOtraTablet(argumentos, turno, entorno);
   }
   if (argumentos.escenario === 'eliminar-otra-tablet') {
     return eliminarDesdeOtraTablet(argumentos, turno, entorno);
+  }
+  if (argumentos.escenario === 'confirmar-otra-tablet') {
+    return confirmarDesdeOtraTablet(argumentos, turno, entorno);
   }
   if (argumentos.escenario === 'cerrar-otra-tablet') {
     return cerrarDesdeOtraTablet(turno, entorno);
