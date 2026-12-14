@@ -2,6 +2,7 @@ package com.tabbie.waiter.salon
 
 import java.math.BigDecimal
 import java.text.Collator
+import java.time.Instant
 import java.util.Locale
 
 enum class EstadoDePedido { CONFIRMADO, EN_COCINA, CANCELADO }
@@ -17,14 +18,27 @@ data class ItemDePedido(
 data class Pedido(
     val id: Int,
     val estado: EstadoDePedido,
-    val items: List<ItemDePedido> = emptyList()
+    val items: List<ItemDePedido> = emptyList(),
+    val confirmadoEn: Instant? = null
 )
+
+data class Comensales(val cantidad: Int = 0, val nombres: List<String> = emptyList()) {
+    /** Sin los nombres: no salen en ningún texto ni registro (DP-84, PA-6). */
+    override fun toString(): String = "Comensales(cantidad=$cantidad)"
+}
+
+data class Umbrales(val amarillo: Int = 300, val rojo: Int = 420, val rojoParpadeante: Int = 600)
 
 data class MesaActiva(
     val numero: Int,
     val sesionDeMesaId: Int,
     val pedidos: List<Pedido> = emptyList(),
-    val total: BigDecimal? = null
+    val total: BigDecimal? = null,
+    val comensales: Comensales = Comensales(),
+    val pagado: BigDecimal? = null,
+    val ocupadaDesde: Instant? = null,
+    val pideAyuda: Boolean = false,
+    val umbrales: Umbrales = Umbrales()
 )
 
 enum class Pestana { PENDIENTES, INGRESADAS }

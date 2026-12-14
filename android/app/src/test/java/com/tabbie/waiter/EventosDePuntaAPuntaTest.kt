@@ -8,6 +8,9 @@
 // y en el evento ilegible la réplica agrega cada pedido a T05 justo antes de escribir su evento, así
 // la T05 que el evento dispara ya lo ve y la periódica no lo trae antes.
 // Change tk-14-pagos-solicitudes (TK-14): la solicitud esperada lleva el nombre que manda el JSON (userName), que Cobros ahora lee.
+// Change tk-10-tarjeta-y-cronometro (TK-10) · Cada pedido esperado lleva el confirmedAt de
+// pedidoDeT05 (confirmadoEn). mesaConPedidos no trae restaurante, comensales, pagado, createdAt ni
+// ayuda, así que lo demás de la mesa queda con sus valores por defecto.
 package com.tabbie.waiter
 
 import com.tabbie.waiter.cobros.RepositorioDeCobros
@@ -23,6 +26,7 @@ import com.tabbie.waiter.salon.Pedido
 import com.tabbie.waiter.salon.RepositorioDeSalon
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import java.math.BigDecimal
+import java.time.Instant
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -80,7 +84,19 @@ class EventosDePuntaAPuntaTest {
     }
 
     private fun estadoCon(vararg confirmados: Int) = EstadoSalon.ConMesas(
-        listOf(MesaActiva(1, 11, confirmados.map { Pedido(it, EstadoDePedido.CONFIRMADO) }))
+        listOf(
+            MesaActiva(
+                1,
+                11,
+                confirmados.map {
+                    Pedido(
+                        it,
+                        EstadoDePedido.CONFIRMADO,
+                        confirmadoEn = Instant.parse("2026-11-19T21:36:00Z")
+                    )
+                }
+            )
+        )
     )
 
     /** La app con la sesión iniciada, con su primera consulta hecha y la conexión abierta. */

@@ -7,6 +7,10 @@
 // el total y los ítems ausentes o presentes, y un estado que la app no conoce (served) o confirmed.
 // Las pruebas que miran el estado del repositorio lo mantienen al día con mantenerAlDia(), en tiempo
 // real, y esperan con una condición y un plazo (esperarHasta).
+// Change tk-10-tarjeta-y-cronometro (TK-10) · Las mesas esperadas que salen de mesaConOrdenesDeT05
+// suman lo que ya traía su sesión de T05 (conLaSesionDeT05) y el confirmedAt de cada pedido; y los
+// nombres de los comensales dejan de estar prohibidos en el estado y en la pantalla, porque HU-02.h5
+// pide mostrarlos. Los emails y los tokens siguen prohibidos.
 package com.tabbie.waiter.salon
 
 import androidx.compose.runtime.getValue
@@ -31,6 +35,7 @@ import com.tabbie.waiter.comun.ui.tema.TabbieTheme
 import com.tabbie.waiter.esperarHasta
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import java.math.BigDecimal
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -60,6 +65,25 @@ class LecturaDeOrdenesTest {
     private val sesionEnMemoria = SesionEnMemoria()
     private val registro = RegistroEnLista()
     private val actualizadas = "2026-11-19T22:00:00Z mesas actualizadas origen=consulta"
+
+    /** El confirmedAt de cada pedido de pedidoConItemsDeT05 (TK-10). */
+    private val confirmadoEnT05 = Instant.parse("2026-11-19T21:36:00Z")
+
+    /**
+     * La mesa con lo que trae la sesión de mesaConOrdenesDeT05 desde TK-10: un comensal con su
+     * nombre, amountPaid "0.00", createdAt 21:30, requestingHelp false y los umbrales 300, 600 y 900
+     * del restaurante.
+     */
+    private fun MesaActiva.conLaSesionDeT05() = copy(
+        comensales = Comensales(
+            cantidad = 1,
+            nombres = listOf(DatosDePrueba.nombreDeComensal(numero))
+        ),
+        pagado = BigDecimal("0.00"),
+        ocupadaDesde = Instant.parse("2026-11-19T21:30:00Z"),
+        pideAyuda = false,
+        umbrales = Umbrales(amarillo = 300, rojo = 600, rojoParpadeante = 900)
+    )
 
     @Before
     fun arrancar() {
@@ -162,16 +186,18 @@ class LecturaDeOrdenesTest {
                             Pedido(
                                 601,
                                 EstadoDePedido.CONFIRMADO,
-                                listOf(ItemDePedido(7001, 2, "Limonada", "Bebidas"))
+                                listOf(ItemDePedido(7001, 2, "Limonada", "Bebidas")),
+                                confirmadoEn = confirmadoEnT05
                             ),
                             Pedido(
                                 602,
                                 EstadoDePedido.CONFIRMADO,
-                                listOf(provoleta, ItemDePedido(7003, 1, null, null))
+                                listOf(provoleta, ItemDePedido(7003, 1, null, null)),
+                                confirmadoEn = confirmadoEnT05
                             )
                         ),
                         total = BigDecimal("6000.00")
-                    )
+                    ).conLaSesionDeT05()
                 )
             ),
             resultado
@@ -255,8 +281,6 @@ class LecturaDeOrdenesTest {
         val prohibidos = listOf(
             DatosDePrueba.emailDeComensal(1),
             DatosDePrueba.emailDeComensal(2),
-            DatosDePrueba.nombreDeComensal(1),
-            DatosDePrueba.nombreDeComensal(2),
             "FALSO-NO-ES-MERCADOPAGO",
             DatosDePrueba.MP_TOKEN_FALSO,
             DatosDePrueba.MP_REFRESH_FALSO
@@ -400,11 +424,12 @@ class LecturaDeOrdenesTest {
                 Pedido(
                     602,
                     EstadoDePedido.CONFIRMADO,
-                    listOf(ItemDePedido(7002, 1, "Agua mineral", "Bebidas"))
+                    listOf(ItemDePedido(7002, 1, "Agua mineral", "Bebidas")),
+                    confirmadoEn = confirmadoEnT05
                 )
             ),
             total = BigDecimal("6000.00")
-        )
+        ).conLaSesionDeT05()
         assertEquals(
             ResultadoMesas.Mesas(
                 listOf(
@@ -463,7 +488,9 @@ class LecturaDeOrdenesTest {
         val resultado = repositorio().consultarMesas()
 
         assertEquals(
-            ResultadoMesas.Mesas(listOf(MesaActiva(1, 11, emptyList(), BigDecimal("4500.00")))),
+            ResultadoMesas.Mesas(
+                listOf(MesaActiva(1, 11, emptyList(), BigDecimal("4500.00")).conLaSesionDeT05())
+            ),
             resultado
         )
     }
@@ -477,10 +504,13 @@ class LecturaDeOrdenesTest {
         val pedido = Pedido(
             601,
             EstadoDePedido.CONFIRMADO,
-            listOf(ItemDePedido(7001, 1, "Provoleta", "Entradas"))
+            listOf(ItemDePedido(7001, 1, "Provoleta", "Entradas")),
+            confirmadoEn = confirmadoEnT05
         )
         assertEquals(
-            ResultadoMesas.Mesas(listOf(MesaActiva(1, 11, listOf(pedido), BigDecimal("4500.00")))),
+            ResultadoMesas.Mesas(
+                listOf(MesaActiva(1, 11, listOf(pedido), BigDecimal("4500.00")).conLaSesionDeT05())
+            ),
             resultado
         )
     }

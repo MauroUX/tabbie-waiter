@@ -11,6 +11,8 @@
 // Change tk-05-eventos-y-consulta-periodica (TK-05): la mesa trae su pedido, y el registro lo anota.
 // Change tk-09-ordenes (TK-09): Salón lee el total de la sesión de T05 (DP-143), y mesaDeT05 lo trae en
 // "4500.00", así que la mesa esperada lleva total = BigDecimal("4500.00"). Lo demás sigue igual.
+// Change tk-10-tarjeta-y-cronometro (TK-10) · La mesa esperada suma lo que ya traía su sesión de
+// mesaDeT05 (comensales, pagado, ocupación, ayuda y umbrales) y el confirmedAt de su pedido.
 package com.tabbie.waiter.salon
 
 import com.tabbie.waiter.DatosDePrueba
@@ -23,6 +25,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import java.math.BigDecimal
+import java.time.Instant
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -120,8 +123,22 @@ class TopeDeConsultaTest {
                         MesaActiva(
                             1,
                             11,
-                            listOf(Pedido(501, EstadoDePedido.CONFIRMADO)),
-                            total = BigDecimal("4500.00")
+                            listOf(
+                                Pedido(
+                                    501,
+                                    EstadoDePedido.CONFIRMADO,
+                                    confirmadoEn = Instant.parse("2026-11-19T21:36:00Z")
+                                )
+                            ),
+                            total = BigDecimal("4500.00"),
+                            comensales = Comensales(
+                                cantidad = 1,
+                                nombres = listOf(DatosDePrueba.nombreDeComensal(1))
+                            ),
+                            pagado = BigDecimal("0.00"),
+                            ocupadaDesde = Instant.parse("2026-11-19T21:30:00Z"),
+                            pideAyuda = false,
+                            umbrales = Umbrales(amarillo = 300, rojo = 600, rojoParpadeante = 900)
                         )
                     )
                 ),

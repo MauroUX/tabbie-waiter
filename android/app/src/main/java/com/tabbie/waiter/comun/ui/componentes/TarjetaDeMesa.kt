@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -27,7 +28,8 @@ import com.tabbie.waiter.comun.ui.tema.Tipografia
 /**
  * La tarjeta de la sección 5.1 de la guía: blanca, con radio de tarjeta y su elevación. La cabecera
  * lleva "Mesa N" a la izquierda, [accesorioDeCabecera] a la derecha y [datosDeCabecera] debajo;
- * después, el [cuerpo].
+ * después, el [cuerpo]. [fondoDeCabecera], si viene, reemplaza a [colorCabecera] y se lee al dibujar;
+ * [modificadorDeCabecera] se aplica a la cabecera (por ejemplo, para su `testTag`).
  */
 @Composable
 fun TarjetaDeMesa(
@@ -37,6 +39,8 @@ fun TarjetaDeMesa(
     colorTextoCabecera: Color = Colores.texto,
     accesorioDeCabecera: @Composable () -> Unit = {},
     datosDeCabecera: @Composable ColumnScope.() -> Unit = {},
+    fondoDeCabecera: (() -> Color)? = null,
+    modificadorDeCabecera: Modifier = Modifier,
     cuerpo: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -49,7 +53,15 @@ fun TarjetaDeMesa(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colorCabecera)
+                .then(modificadorDeCabecera)
+                .then(
+                    if (fondoDeCabecera == null) {
+                        Modifier.background(colorCabecera)
+                    } else {
+                        // Se lee al dibujar: un cambio de color no recompone la tarjeta.
+                        Modifier.drawBehind { drawRect(fondoDeCabecera()) }
+                    }
+                )
                 .padding(Medidas.espacio3),
             verticalArrangement = Arrangement.spacedBy(Medidas.espacio1)
         ) {

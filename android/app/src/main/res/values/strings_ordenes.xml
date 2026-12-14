@@ -16,4 +16,35 @@
     </plurals>
     <string name="cocina_llego_pedido">Llegó un pedido nuevo durante el envío y quedó en Pendientes.</string>
     <string name="cocina_nada_para_mandar">La mesa %1$d ya no tiene pedidos para mandar a cocina.</string>
+    <!-- La tarjeta de "Órdenes" (TK-10): guía, secciones 5.1 a 5.3 y 6.3; DP-195 a DP-203 -->
+    <plurals name="tarjeta_comensales">
+        <item quantity="one">%1$d comensal</item>
+        <item quantity="other">%1$d comensales</item>
+    </plurals>
+    <string name="tarjeta_comensales_con_nombres">%1$s · %2$s</string>
+    <string name="tarjeta_ocupada_menos_de_un_minuto">Ocupada hace menos de 1 min</string>
+    <string name="tarjeta_ocupada_minutos">Ocupada hace %1$d min</string>
+    <string name="tarjeta_ocupada_horas">Ocupada hace %1$d h %2$02d min</string>
+    <string name="tarjeta_pagado">Pagado %1$s de %2$s</string>
+    <string name="tarjeta_sin_consumo">Sin consumo</string>
+    <string name="tarjeta_pide_ayuda">Pide ayuda</string>
+    <string name="tarjeta_pedido_de_ayuda">Pedido de ayuda</string>
+    <string name="tarjeta_demora_en_tiempo">Demora de %1$s, en tiempo</string>
+    <string name="tarjeta_demora_primer_umbral">Demora de %1$s, primer umbral superado</string>
+    <string name="tarjeta_demora_segundo_umbral">Demora de %1$s, segundo umbral superado</string>
+    <string name="tarjeta_demora_tercer_umbral">Demora de %1$s, tercer umbral superado</string>
+    <string name="tarjeta_tiempo_con_horas">%1$s %2$s %3$s</string>
+    <string name="tarjeta_tiempo_sin_horas">%1$s %2$s</string>
+    <plurals name="tarjeta_tiempo_horas">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="tarjeta_tiempo_minutos">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="tarjeta_tiempo_segundos">
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="other">%1$d segundos</item>
+    </plurals>
 </resources>

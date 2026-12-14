@@ -2,6 +2,9 @@
 // FilaDePedido (sistema-de-diseno.md, sección 5.1), como en TK-09: la cabecera del nivel 0 con
 // "Mesa N" y los pedidos. Las tarjetas van sobre el fondo de la operación, con el ancho de una columna
 // de la grilla a 960 dp (unos 275 dp). Los datos son los de las mesas 1 y 6 del salón de ejemplo.
+// Change tk-10-tarjeta-y-cronometro (TK-10): se suma la muestra con fondoDeCabecera (design D8), la
+// mesa 7 con la cabecera del nivel 3, leída al dibujar, y el texto en blanco. Las dos de TK-09
+// no cambian.
 package com.tabbie.waiter.comun.ui.componentes
 
 import androidx.compose.foundation.background
@@ -51,6 +54,25 @@ fun TarjetaDeMesaSinPedidos() {
     MuestraSobreElFondo {
         TarjetaDeMesa(numero = 6, modifier = anchoDeColumna) {
             SeccionDePedidos(sinPedidos = true) {}
+        }
+    }
+}
+
+@Preview
+@Composable
+fun TarjetaDeMesaConFondoDeCabecera() {
+    MuestraSobreElFondo {
+        TarjetaDeMesa(
+            numero = 7,
+            modifier = anchoDeColumna,
+            colorTextoCabecera = Colores.textoSobreColor,
+            fondoDeCabecera = { Colores.demora3Cabecera }
+        ) {
+            SeccionDePedidos(sinPedidos = false) {
+                BloqueDeCategoria("Postres") {
+                    FilaDePedido(cantidad = 2, nombre = "Tiramisú", opciones = null)
+                }
+            }
         }
     }
 }
