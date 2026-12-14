@@ -7,6 +7,10 @@
 // T06 y T07, con nombres y emails en todo, y con eventos ilegibles que también los traen (WS-c2, WS-c3).
 // Change tk-06-aviso-y-reconexion (TK-06): la sincronización se arma con un Monitor de conexión
 // compartido por el Salón y Eventos (DP-123). Lo que afirma no cambia.
+// Change tk-11-inicio-de-sesion (TK-11): RepositorioDeSesion recibe además el almacén de la sesión
+// y un Clock (design D3): se construye con el almacén falso (AlmacenDeSesionFalso) y el reloj fijo
+// de DatosDePrueba, y Firebase responde a cerrarSesion() (D4). Lo que afirma no cambia; que
+// "sesion recuperada" no lleva el JWT lo comprueba RecuperacionDeLaSesionTest.
 package com.tabbie.waiter.comun.diagnostico
 
 import com.tabbie.waiter.DatosDePrueba
@@ -22,13 +26,17 @@ import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.esperarHasta
 import com.tabbie.waiter.salon.RepositorioDeSalon
 import com.tabbie.waiter.salon.ResultadoMesas
+import com.tabbie.waiter.sesion.AlmacenDeSesionFalso
 import com.tabbie.waiter.sesion.AutenticacionFirebase
 import com.tabbie.waiter.sesion.RepositorioDeSesion
 import com.tabbie.waiter.sesion.ResultadoFirebase
 import com.tabbie.waiter.sesion.ResultadoInicioDeSesion
 import com.tabbie.waiter.sesion.SesionEnMemoria
 import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -49,6 +57,7 @@ class RegistroSinDatosSensiblesTest {
     private val servidor = MockWebServer()
     private val firebase = mockk<AutenticacionFirebase>()
     private val sesionEnMemoria = SesionEnMemoria()
+    private val almacen = AlmacenDeSesionFalso()
     private val registro = RegistroEnLista()
     private val jwt = DatosDePrueba.jwt(exp = DatosDePrueba.VENCE)
     private val replica = ReplicaDePrueba()
@@ -58,6 +67,7 @@ class RegistroSinDatosSensiblesTest {
     @Before
     fun arrancar() {
         servidor.start()
+        every { firebase.cerrarSesion() } just runs
     }
 
     @After
@@ -71,6 +81,15 @@ class RegistroSinDatosSensiblesTest {
         .addHeader("Content-Type", "application/json")
         .body(cuerpo)
         .build()
+
+    private fun repositorioDeSesion(api: ApiTabbie) = RepositorioDeSesion(
+        api,
+        firebase,
+        sesionEnMemoria,
+        almacen,
+        DatosDePrueba.RELOJ,
+        registro.registro
+    )
 
     /** Lo que ninguna línea puede contener, con una descripción que no lo repite. */
     private fun prohibidos(): Map<String, String> {
@@ -131,7 +150,7 @@ class RegistroSinDatosSensiblesTest {
             val api = ClienteHttp
                 .crearRetrofit(servidor.url("/").toString(), sesionEnMemoria)
                 .create(ApiTabbie::class.java)
-            val sesion = RepositorioDeSesion(api, firebase, sesionEnMemoria, registro.registro)
+            val sesion = repositorioDeSesion(api)
             val salon = RepositorioDeSalon(api, sesionEnMemoria, registro.registro)
 
             val inicio = sesion.iniciarSesion(
@@ -221,7 +240,7 @@ class RegistroSinDatosSensiblesTest {
 
         withTimeout(PLAZO) {
             val app = launch { sincronizacion.correr() }
-            RepositorioDeSesion(api, firebase, sesionEnMemoria, registro.registro)
+            repositorioDeSesion(api)
                 .iniciarSesion(DatosDePrueba.EMAIL_MOZO, DatosDePrueba.CONTRASENA_SINTETICA)
             // Control positivo: pasó todo, y el registro lo anotó.
             val antes = listOf(

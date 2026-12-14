@@ -2,14 +2,10 @@
 <resources>
     <string name="nombre_de_la_app">Tabbie Mozo</string>
 
-    <!-- Inicio de sesión (TK-04, sin diseño: el diseño es de TK-11) -->
+    <!-- Inicio de sesión (los textos de la pantalla, en strings_sesion.xml) -->
     <string name="campo_email">Email</string>
     <string name="campo_contrasena">Contraseña</string>
     <string name="boton_entrar">Entrar</string>
-    <string name="inicio_enviando">Iniciando sesión…</string>
-    <string name="inicio_rechazado">El email o la contraseña no son correctos.</string>
-    <string name="inicio_sin_conexion">No hay conexión. Revisá la red y volvé a intentar.</string>
-    <string name="inicio_error">No se pudo iniciar sesión. Volvé a intentar.</string>
 
     <!-- Navegación principal y "Órdenes" (TK-09), en tú -->
     <string name="navegacion_ordenes">Órdenes</string>

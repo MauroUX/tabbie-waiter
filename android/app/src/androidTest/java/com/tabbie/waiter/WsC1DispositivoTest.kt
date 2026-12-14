@@ -13,6 +13,8 @@
 // Change tk-09-ordenes (TK-09): la lista sin diseño del skeleton se va (DoD de TK-09), así que las
 // mesas se miran en la grilla de "Órdenes" (grilla-mesas) en lugar de lista-mesas (DP-144). Lo demás
 // no cambia.
+// Change tk-11-inicio-de-sesion (TK-11): arranca sin sesión guardada, con la regla
+// SinSesionGuardada antes que la de Compose (design D1, DP-175). Nada más cambia en la prueba.
 package com.tabbie.waiter
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -28,7 +30,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class WsC1DispositivoTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val sinSesion = SinSesionGuardada()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     /** Una línea del registro empieza por la hora en ISO-8601 UTC. */

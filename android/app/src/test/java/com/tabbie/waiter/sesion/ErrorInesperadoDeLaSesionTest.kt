@@ -3,6 +3,11 @@
 // guardada, sin anotar su mensaje y sin cerrar la app.
 // Cubre: el canje responde 204 sin cuerpo (MockWebServer con el cliente real) y ApiTabbie lanza una
 // IllegalStateException con un mensaje (MockK). Firebase es de MockK y da el ID token.
+// Change tk-11-inicio-de-sesion (TK-11): RepositorioDeSesion recibe además el almacén de la sesión
+// y un Clock (design D3), así que se construye con el almacén falso (AlmacenDeSesionFalso) y el
+// reloj fijo de DatosDePrueba; y cierra la sesión de Firebase cuando el canje falla (D4), así que
+// Firebase responde a cerrarSesion(). Lo que afirma cada test no cambia (que cierra Firebase
+// ante un error inesperado lo comprueba RolYCanjeDeLaSesionTest).
 package com.tabbie.waiter.sesion
 
 import com.tabbie.waiter.DatosDePrueba
@@ -11,7 +16,10 @@ import com.tabbie.waiter.comun.red.ApiTabbie
 import com.tabbie.waiter.comun.red.ClienteHttp
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -27,6 +35,7 @@ class ErrorInesperadoDeLaSesionTest {
     private val servidor = MockWebServer()
     private val firebase = mockk<AutenticacionFirebase>()
     private val sesionEnMemoria = SesionEnMemoria()
+    private val almacen = AlmacenDeSesionFalso()
     private val registro = RegistroEnLista()
     private val email = DatosDePrueba.EMAIL_MOZO
     private val contrasena = DatosDePrueba.CONTRASENA_SINTETICA
@@ -40,6 +49,7 @@ class ErrorInesperadoDeLaSesionTest {
         servidor.start()
         coEvery { firebase.iniciarSesion(email, contrasena) } returns
             ResultadoFirebase.IdToken(idToken)
+        every { firebase.cerrarSesion() } just runs
     }
 
     @After
@@ -51,8 +61,14 @@ class ErrorInesperadoDeLaSesionTest {
         .crearRetrofit(servidor.url("/").toString(), sesionEnMemoria)
         .create(ApiTabbie::class.java)
 
-    private fun repositorio(api: ApiTabbie = apiDelServidor()) =
-        RepositorioDeSesion(api, firebase, sesionEnMemoria, registro.registro)
+    private fun repositorio(api: ApiTabbie = apiDelServidor()) = RepositorioDeSesion(
+        api,
+        firebase,
+        sesionEnMemoria,
+        almacen,
+        DatosDePrueba.RELOJ,
+        registro.registro
+    )
 
     @Test
     fun `DP-99 · Sesión · el canje responde 204 sin cuerpo · Fallida por error inesperado`() =

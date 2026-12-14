@@ -4,6 +4,11 @@
 // línea del registro, el canje bloqueado por HTTP sin cifrar como "sin conexión" (SEG-c7, la parte
 // local), que Firebase se llama una sola vez, que sin ID token no hay canje y que la sesión no
 // muestra el JWT.
+// Change tk-11-inicio-de-sesion (TK-11): RepositorioDeSesion recibe además el almacén de la sesión
+// y un Clock (design D3), así que se construye con el almacén falso (AlmacenDeSesionFalso) y el
+// reloj fijo de DatosDePrueba; y cierra la sesión de Firebase cuando el canje falla (D4), así que
+// Firebase responde a cerrarSesion(). Lo que afirma cada test no cambia: lo nuevo de Sesión está en
+// RolYCanjeDeLaSesionTest, RecuperacionDeLaSesionTest y SoloSuRestauranteTest.
 package com.tabbie.waiter.sesion
 
 import com.tabbie.waiter.DatosDePrueba
@@ -12,7 +17,10 @@ import com.tabbie.waiter.comun.red.ApiTabbie
 import com.tabbie.waiter.comun.red.ClienteHttp
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import java.net.UnknownServiceException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.runTest
@@ -33,6 +41,7 @@ class RepositorioDeSesionTest {
     private val servidor = MockWebServer()
     private val firebase = mockk<AutenticacionFirebase>()
     private val sesionEnMemoria = SesionEnMemoria()
+    private val almacen = AlmacenDeSesionFalso()
     private val registro = RegistroEnLista()
     private val jwt = DatosDePrueba.jwt(exp = DatosDePrueba.VENCE)
     private val email = DatosDePrueba.EMAIL_MOZO
@@ -44,6 +53,7 @@ class RepositorioDeSesionTest {
     @Before
     fun arrancar() {
         servidor.start()
+        every { firebase.cerrarSesion() } just runs
     }
 
     @After
@@ -55,8 +65,14 @@ class RepositorioDeSesionTest {
         .crearRetrofit(servidor.url("/").toString(), sesionEnMemoria)
         .create(ApiTabbie::class.java)
 
-    private fun repositorio(api: ApiTabbie = apiDelServidor()) =
-        RepositorioDeSesion(api, firebase, sesionEnMemoria, registro.registro)
+    private fun repositorio(api: ApiTabbie = apiDelServidor()) = RepositorioDeSesion(
+        api,
+        firebase,
+        sesionEnMemoria,
+        almacen,
+        DatosDePrueba.RELOJ,
+        registro.registro
+    )
 
     private fun firebaseResponde(resultado: ResultadoFirebase) {
         coEvery { firebase.iniciarSesion(email, contrasena) } returns resultado

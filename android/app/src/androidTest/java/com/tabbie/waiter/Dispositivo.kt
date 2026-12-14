@@ -11,6 +11,9 @@
 // su salida, también con algo en su entrada estándar (el modo avión y el sondeo con nc, DP-145).
 // Correcciones de la revisión adversarial (PR #29): se le suma leer un archivo del dispositivo, donde
 // la máquina anota la hora del corte y de la vuelta de HU-02.h6 sin respuesta (design D11).
+// Change tk-11-inicio-de-sesion (TK-11): se le suman la cuenta que no es de mozo (emailUsuario y
+// contrasenaUsuario, DP-181), por argumentos de instrumentación como la del mozo, y capturar(), que
+// saca la captura de un estado del inicio de sesión solo si llega el argumento capturas (DP-184).
 package com.tabbie.waiter
 
 import android.os.Build
@@ -139,6 +142,22 @@ object Dispositivo {
     fun emailMozo(): String = argumento("emailMozo", "EMAIL_MOZO1_R1")
 
     fun contrasenaMozo(): String = argumento("contrasenaMozo", "CONTRASENA_MOZO1_R1")
+
+    /** La cuenta que no es de mozo (rol user del restaurante 1, de TK-02; DP-181). */
+    fun emailUsuario(): String = argumento("emailUsuario", "EMAIL_USUARIO_R1")
+
+    fun contrasenaUsuario(): String = argumento("contrasenaUsuario", "CONTRASENA_USUARIO_R1")
+
+    /**
+     * Si llega el argumento de instrumentación `capturas`, saca una captura de la pantalla en
+     * /data/local/tmp/tabbie-sesion-captura-[nombre].png y espera a que termine (DP-184); si no
+     * llega, no hace nada.
+     */
+    fun capturar(nombre: String) {
+        if (InstrumentationRegistry.getArguments().getString("capturas").isNullOrEmpty()) return
+        // Leer la salida hasta el final espera a que screencap termine.
+        shell("screencap -p /data/local/tmp/tabbie-sesion-captura-$nombre.png")
+    }
 }
 
 /** Espera hasta [Dispositivo.ESPERA_MS] a que se cumpla [condicion]; si no, falla con [descripcion]. */

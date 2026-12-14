@@ -3,6 +3,8 @@
 // registro de diagnóstico con el del simulador.
 // Corre en el emulador, en la variante local, contra la réplica con Firebase (perfil local.env), y
 // lo lanza android/scripts/medir-eventos.sh. Termina cuando la máquina crea el archivo ARCHIVO_FIN.
+// Change tk-11-inicio-de-sesion (TK-11): arranca sin sesión guardada, con la regla
+// SinSesionGuardada antes que la de Compose (design D1, DP-175). Nada más cambia en la prueba.
 package com.tabbie.waiter.medicion
 
 import android.os.SystemClock
@@ -11,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tabbie.waiter.BuildConfig
 import com.tabbie.waiter.Dispositivo
 import com.tabbie.waiter.MainActivity
+import com.tabbie.waiter.SinSesionGuardada
 import com.tabbie.waiter.esperarHasta
 import com.tabbie.waiter.iniciarSesionPorLaPantalla
 import org.junit.Assert.assertTrue
@@ -21,7 +24,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MantenerAbiertaTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val sinSesion = SinSesionGuardada()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Inicio de sesión (TK-11, guía 6.3, en tú) -->
+    <string name="inicio_titulo">Inicia sesión</string>
+    <string name="inicio_subtitulo">Usa tu cuenta de mozo.</string>
+    <string name="inicio_entrando">Entrando…</string>
+    <string name="inicio_porque_entrar">Escribe tu email y tu contraseña para entrar.</string>
+    <string name="inicio_datos_incorrectos">El email o la contraseña no son correctos.</string>
+    <string name="inicio_sin_conexion">No hay conexión. Revisa la red y vuelve a intentar.</string>
+    <string name="inicio_no_es_mozo">Esta cuenta no tiene acceso. La app es solo para mozos.</string>
+    <string name="inicio_error">No se pudo iniciar sesión. Vuelve a intentar.</string>
+</resources>
