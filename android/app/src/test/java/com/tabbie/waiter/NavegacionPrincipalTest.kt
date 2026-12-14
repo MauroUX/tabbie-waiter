@@ -44,10 +44,13 @@ import com.tabbie.waiter.cobros.EstadoPagos
 import com.tabbie.waiter.cobros.IndicadorDePagosViewModel
 import com.tabbie.waiter.cobros.PantallaPagos
 import com.tabbie.waiter.cobros.RepositorioDeCobros
+import com.tabbie.waiter.comun.acciones.ReglasDeAcciones
 import com.tabbie.waiter.comun.red.Conexion
 import com.tabbie.waiter.comun.red.MonitorDeConexion
 import com.tabbie.waiter.comun.ui.tema.TabbieTheme
 import com.tabbie.waiter.salon.EstadoSalon
+import com.tabbie.waiter.salon.MandarACocina
+import com.tabbie.waiter.salon.MandarACocinaViewModel
 import com.tabbie.waiter.salon.MesasDePrueba.confirmado
 import com.tabbie.waiter.salon.MesasDePrueba.enCocina
 import com.tabbie.waiter.salon.MesasDePrueba.item
@@ -251,6 +254,13 @@ class NavegacionPrincipalTest {
         every { monitor.estado } returns MutableStateFlow(Conexion.CON_CONEXION)
         val salon = SalonViewModel(repositorio)
         val navegacion = NavegacionViewModel(monitor)
+        // Change tk-12-mandar-a-cocina (TK-12): "Órdenes" recibe también el ViewModel de "Mandar a
+        // cocina". La actividad del test no tiene Hilt, así que va real, sin envíos ni avisos.
+        val reglas = mockk<ReglasDeAcciones>()
+        every { reglas.estados } returns MutableStateFlow(emptyMap())
+        every { reglas.avisosEnTarjeta } returns MutableStateFlow(emptyMap())
+        every { reglas.avisoAlPie } returns MutableStateFlow(null)
+        val cocina = MandarACocinaViewModel(reglas, mockk<MandarACocina>())
         val cobros = mockk<RepositorioDeCobros>()
         every { cobros.estado } returns MutableStateFlow(EstadoDeCobros())
         val indicador = IndicadorDePagosViewModel(repositorio, cobros)
@@ -259,7 +269,7 @@ class NavegacionPrincipalTest {
                 NavegacionConectada(
                     viewModel = navegacion,
                     indicador = indicador,
-                    ordenes = { OrdenesConectada(viewModel = salon) },
+                    ordenes = { OrdenesConectada(viewModel = salon, cocina = cocina) },
                     pagos = {
                         PantallaPagos(
                             estado = EstadoPagos.SinMesas,

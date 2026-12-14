@@ -549,6 +549,82 @@ Fuente: decisión del humano sobre el change y el plan de `tk-13-simulador-pagos
 - **DP-163 · SEG-c2:** vive en `replica/tests/seguridad/seg-c2.test.ts` y corre en la CI, con JWT firmados por la prueba, en la mesa 5 del restaurante 1, haciendo por HTTP lo de ESC-1, ESC-2 y ESC-5; deja la base y Redis como los encontró. Con `EVIDENCIA_DIR`, escribe `docs/evidencias/tk-13/seg-c2.md`, y `evidencia-tk08` la revisa con las mismas reglas que las de TK-08 (DP-136).
 - **DP-164 · Los escenarios de TK-13 en la suite del simulador:** `simulator/test/pagos.test.ts` corre al final, después de `restaurante-2.test.ts`, y empieza cerrando la mesa 8 del restaurante 1 con `cerrar-otra-tablet`, para seguir en esa mesa libre sin cambiar lo que suponen los archivos anteriores.
 
+## Decisiones tomadas en TK-12 (2026-12-13)
+
+Fuente: decisión del humano sobre el change y el plan de `tk-12-mandar-a-cocina`. El detalle de cada una está en el `design.md` del change.
+
+- **DP-165 · Dónde viven las reglas comunes de las acciones:**
+  - **En `comun/acciones/`:** `ReglasDeAcciones` es el componente Acciones. Toma la clave al tocar, hace la revisión previa que le da la acción, manda con `ClienteDeAcciones.ejecutar` y deja el aviso de resultado.
+  - **`ClienteDeAcciones` no cambia.**
+  - **Cada acción sigue en su funcionalidad:** "Mandar a cocina" en `salon/`; confirmar, eliminar y cerrar en `cobros/`.
+
+  Revisa lo que decía `estructura.md`, que dejaba la revisión previa y el bloqueo en cada funcionalidad. Afecta a TK-12, TK-15 y TK-16.
+- **DP-166 · Dónde corre una acción:**
+  - **En un alcance de la app** (`SupervisorJob` en el hilo principal), no en el `viewModelScope` de una pantalla. Hoy el ViewModel de "Órdenes" es de la actividad: pasar a "Pagos" no lo limpia, pero cerrar la actividad sí, y lo haría una navegación con un ViewModel por sección.
+  - **Si cambia la sesión,** las acciones en curso se cancelan y se vacían estados y avisos (PA-2).
+
+  Afecta a TK-12, TK-15 y TK-16.
+- **DP-167 · El bloqueo:**
+  - **Va por clave,** la acción y su objetivo: la mesa, o la solicitud.
+  - **Se toma al tocar,** antes de la revisión previa y sin suspender, y se libera recién cuando termina la actualización posterior.
+  - **Las demás mesas** siguen disponibles.
+
+  Afecta a TK-12, TK-15 y TK-16.
+- **DP-168 · La revisión previa de "Mandar a cocina" y qué manda** (completa DP-31):
+  - **"Lo que el mozo veía"** son los pedidos `confirmed` de la tarjeta tal como estaba dibujada al tocar.
+  - **La revisión** es una T05:
+    - si no responde, no manda nada y avisa el envío fallido;
+    - si la mesa ya no está (por número y sesión) o no le queda nada para mandar, avisa al pie sin mandar nada.
+  - **Un `PUT` por pedido,** aunque la T05 de la revisión traiga el mismo pedido dos veces (revisión adversarial del PR #32).
+  - **T08** va en `ApiTabbie` sin `@Body` y devuelve `Unit`: la respuesta no se lee.
+
+  Afecta a TK-12.
+- **DP-169 · El resultado se dice con lo que encontró la actualización:**
+  - **Un pedido no se mandó** si después de actualizar no está `in_kitchen`. Si la actualización falló, cuenta el que no salió `Hecha`.
+  - **Si la tarjeta sigue en "Pendientes",** el aviso va en la tarjeta:
+    - envío fallido, si no se mandó ninguno;
+    - a medias, si se mandaron algunos;
+    - información, si llegó un pedido nuevo.
+
+    Un error tapa la información.
+  - **Si la tarjeta sale de "Pendientes",** el aviso va al pie.
+  - **El aviso final es el del desenlace:** si no hay ninguno, se quita el que haya puesto el paso a "Actualizando…".
+  - **El aviso es de la mesa tal como estaba al tocar,** con su `sesionDeMesaId`: si vuelve otro grupo a la misma mesa, su tarjeta no lo muestra. Lo anota `MandarACocinaViewModel` al tocar, y la clave sigue siendo el número de mesa (revisión adversarial del PR #32).
+
+  Afecta a TK-12.
+- **DP-170 · Textos nuevos:** "1 pedido de la mesa %d no se mandó a cocina." / "%d pedidos de la mesa %d no se mandaron a cocina.", al pie, para el envío a medias que deja la mesa sin pedidos `confirmed` (por ejemplo, el rechazado lo canceló el comensal). Entran en la guía, secciones 5.1 y 6.3. Los textos de "Órdenes" van en `res/values/strings_ordenes.xml`. Afecta a TK-12.
+- **DP-171 · El aviso de resultado como componente:**
+  - **`AvisoEnTarjeta` y `AvisoAlPie`,** en `comun/ui/componentes/`. En la tarjeta hay tres tipos: error, éxito e información.
+  - **Los tiempos los maneja `ReglasDeAcciones`:**
+    - el aviso al pie dura 6 s, y uno nuevo lo reemplaza;
+    - el de éxito en la tarjeta, 4 s;
+    - los de error e información quedan hasta la próxima acción sobre esa tarjeta.
+  - **Sin colores nuevos.** El único dibujo nuevo es `ic_info`.
+
+  Afecta a TK-12, TK-15 y TK-16.
+- **DP-172 · El punto de espera de la variante de depuración:**
+  - **`main` declara `PuntoDeEsperaDePrueba`,** opcional en Hilt (`@BindsOptionalOf`).
+  - **`src/debug/` lo implementa con `EsperaArmable`,** que una prueba del dispositivo arma por un `@EntryPoint` (como DP-143). Frena la primera acción entre su revisión previa y su primer envío, hasta que la sueltan o hasta 30 s, y se desarma sola.
+  - **Fuera de la variante de depuración** no existe.
+
+  Afecta a TK-12, y sirve para TK-15 y TK-16.
+- **DP-173 · Las pruebas de "Mandar a cocina" en el dispositivo:**
+  - **`MandarACocinaDispositivoTest`** tiene `h2` (ESC-7 cancela un pedido con la acción frenada, y la réplica lo rechaza con 409), `h5` (dos toques) y `o13`, `o14` y `o16` (capturas).
+  - **La corre `scripts/cocina-en-dispositivo.sh`,** como DP-149:
+    - recrea la base con `local.env` por método y prepara los pedidos de la mesa 4 con ESC-2;
+    - hace de máquina con archivos `tabbie-cocina.*` en `/data/local/tmp/`;
+    - saca las capturas que pide la prueba;
+    - deja la evidencia en `docs/evidencias/tk-12/`.
+
+  HU-04.c1 en el dispositivo es el E2E del flujo principal. Afecta a TK-12.
+- **DP-174 · Las capturas de TK-12:**
+  - **Un `@Preview` por estado** de O-12 a O-16, a 960 × 600 dp y con `Referencia` a 1280 × 800 dp, y uno por tipo de aviso.
+  - **Las referencias de TK-09 con tarjetas de "Pendientes" se vuelven a grabar,** porque suman "Mandar a cocina", como O-04.
+  - **En el emulador,** a 1280×800 y a 1920×1200: O-12, O-12b, O-13, O-14, O-16 y el aviso al pie del envío a medias.
+  - **O-15 en la tarjeta va solo como `@Preview`:** un pedido que la réplica rechaza y que sigue `confirmed` no se provoca sin tocar la réplica.
+
+  Afecta a TK-12.
+
 ## Decisiones tomadas en TK-14 (2026-12-13)
 
 Fuente: decisión del humano sobre el change y el plan de `tk-14-pagos-solicitudes`, y sobre las capturas y las pruebas en el dispositivo. El detalle de cada una está en el `design.md` del change (D1 a D13).

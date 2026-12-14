@@ -1,0 +1,42 @@
+método: com.tabbie.waiter.ordenes.MandarACocinaDispositivoTest#HU_04_h2_ESC7CancelaUnPedidoTrasLaRevisionPreviaYLaReplicaLoRechaza
+tamaño: 1280
+inicio: 2026-12-13T20:19:50Z
+fin: 2026-12-13T20:20:27Z
+resultado: pasó
+pedido cancelado por ESC-7: 2
+
+--- salida de la prueba
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      ordenes.MandarACocinaDispositivoTest#HU_04_h2_ESC7CancelaUnPedidoTrasLaRevisionPreviaYLaReplicaLoRechaza
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+
+--- registro de diagnóstico (etiqueta TabbieDiag)
+--------- beginning of main
+2026-12-13T20:20:19.600272Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-14T12:20:19Z
+2026-12-13T20:20:19.883781Z solicitudes actualizadas origen=consulta cantidad=0
+2026-12-13T20:20:20.178603Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-14T12:20:19Z
+2026-12-13T20:20:20.226512Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
+2026-12-13T20:20:20.226654Z pedido confirmado origen=consulta pedido=1 mesa=4 sesion=1
+2026-12-13T20:20:20.226740Z pedido confirmado origen=consulta pedido=2 mesa=4 sesion=1
+2026-12-13T20:20:20.226808Z pedido confirmado origen=consulta pedido=3 mesa=4 sesion=1
+2026-12-13T20:20:20.340477Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-13T20:20:20.584524Z revision previa origen=accion accion=mandar-a-cocina mesa=4 vistos=[1,2,3] a-mandar=[1,2,3]
+2026-12-13T20:20:20.585097Z punto de espera origen=accion accion=mandar-a-cocina objetivo=4
+2026-12-13T20:20:23.643548Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
+2026-12-13T20:20:23.980661Z envio a cocina origen=accion mesa=4 pedido=1
+2026-12-13T20:20:23.981071Z accion enviada origen=accion accion=mandar-a-cocina
+2026-12-13T20:20:24.050507Z resultado de la accion origen=accion accion=mandar-a-cocina resultado=hecha
+2026-12-13T20:20:24.050648Z resultado del envio a cocina origen=accion mesa=4 pedido=1 resultado=hecha
+2026-12-13T20:20:24.050965Z envio a cocina origen=accion mesa=4 pedido=2
+2026-12-13T20:20:24.051013Z accion enviada origen=accion accion=mandar-a-cocina
+2026-12-13T20:20:24.070975Z resultado de la accion origen=accion accion=mandar-a-cocina resultado=rechazada codigo=409
+2026-12-13T20:20:24.071117Z resultado del envio a cocina origen=accion mesa=4 pedido=2 resultado=rechazada codigo=409
+2026-12-13T20:20:24.071167Z envio a cocina origen=accion mesa=4 pedido=3
+2026-12-13T20:20:24.074471Z accion enviada origen=accion accion=mandar-a-cocina
+2026-12-13T20:20:24.134461Z resultado de la accion origen=accion accion=mandar-a-cocina resultado=hecha
+2026-12-13T20:20:24.134565Z resultado del envio a cocina origen=accion mesa=4 pedido=3 resultado=hecha
+2026-12-13T20:20:24.224399Z mesas actualizadas origen=accion cantidad=1 sesiones=[1]
+2026-12-13T20:20:24.238725Z actualizacion antes de terminar origen=accion accion=mandar-a-cocina mesas=ok solicitudes=ok
+2026-12-13T20:20:24.238897Z accion terminada origen=accion accion=mandar-a-cocina

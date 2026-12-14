@@ -26,7 +26,7 @@ Que el mozo confirme las solicitudes de cobro que cobra en persona, con un diál
 
 - **"Confirmar pago"** en el ítem de cada solicitud presencial que identifica al comensal (RF-24).
 - **El diálogo de confirmación** (RNF-9): el comensal, el monto, la propina y el tipo de pago de la solicitud; se puede cancelar sin cambiar nada (HU-07.h4).
-- **Confirmar** (T12), con las reglas comunes de Acciones de [TK-12](TK-12-mandar-a-cocina.md):
+- **Confirmar** (T12), con las reglas comunes de Acciones de [TK-12](TK-12-mandar-a-cocina.md): una `Accion` de `cobros/` que lanza `ReglasDeAcciones` (`comun/acciones/`), con la clave `confirmar-pago` y el id de la solicitud como objetivo, y el aviso de resultado con `AvisoEnTarjeta` y `AvisoAlPie` (DP-165 a DP-171):
   - **revisión previa:** revisa que la solicitud siga en T06 antes de confirmar; si ya no está, avisa y no confirma (HU-07.h2);
   - **bloqueo, sin reintentos y actualización posterior**, como en TK-12.
 - **Solicitud sin comensal identificado** (RF-25): no la confirma, y explica que se registre el monto como cobro manual y después se elimine la solicitud (backlog, "Solicitud que no identifica al comensal").

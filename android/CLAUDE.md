@@ -34,7 +34,7 @@ Los paquetes van por funcionalidad y, dentro de cada una, por capas: `sesion/`, 
 - **Solo HTTPS fuera de la réplica local (PA-7):** la configuración de seguridad de red permite HTTP sin cifrar solo en la variante local, y solo hacia la máquina de desarrollo.
 - **Solo `waiter`, en un restaurante (PA-1, PA-2):** el `restaurantId` de cada llamada sale de la sesión, nunca de una pantalla ni de una respuesta.
 - **La hora entra como dato:** un `Clock` inyectado. Nada de `System.currentTimeMillis()` ni `Instant.now()` en el código que se prueba.
-- **Textos de la interfaz** en español, en `strings.xml`.
+- **Textos de la interfaz** en español, en `res/values/`: `strings.xml` y, los de "Órdenes" desde TK-12, `strings_ordenes.xml`.
 
 ## De dónde sale una pieza de interfaz
 
@@ -74,6 +74,7 @@ Cada pantalla tiene, además del estado con datos, estos cuatro:
 | Cómo se ve cada estado | `app/src/debug/` (el `@Preview`) y `app/src/test/capturas/` (la referencia) | Roborazzi sobre Robolectric, sin tolerancia: cualquier píxel distinto falla (DP-106) |
 | Contra la réplica | `app/src/androidTest/` | En el emulador, con la réplica levantada (WS-c1, WS-c2, WS-c3) |
 | "Órdenes" con la máquina al lado | `app/src/androidTest/`, paquete `ordenes` | `OrdenesDispositivoTest` (HU-02.h1, h6, h7 y h8), en el emulador: la máquina mueve el simulador y corta la réplica mientras la prueba mira la pantalla; la evidencia lleva los tiempos del aviso y de la vuelta (DP-145, DP-149) |
+| "Mandar a cocina" con la máquina al lado | `app/src/androidTest/`, paquete `ordenes` | `MandarACocinaDispositivoTest` (HU-04.h2 con ESC-7, HU-04.h5 y las capturas de O-12 a O-16), en el emulador: la acción se frena entre la revisión previa y el primer envío con el punto de espera de la variante de depuración, y la máquina mueve el simulador o pausa la réplica (DP-172, DP-173) |
 | "Pagos" con la máquina al lado | `app/src/androidTest/`, paquete `pagos` | `PagosDispositivoTest` (HU-06.c1, c2, h1, h3, h4, h5, h6 y h7, P-01 y P-03), en el emulador, con el mismo protocolo que "Órdenes": la máquina mueve el simulador, la réplica y la red mientras la prueba mira la pantalla (DP-149, DP-193) |
 | El flujo principal, de punta a punta | `app/src/androidTest/`, paquete `e2e` | `FlujoPrincipalE2ETest`, en el emulador. Está congelado: no se cambia sin el OK del humano (DP-107) |
 
@@ -119,6 +120,7 @@ Desde `android/`, en Bash (`./gradlew`) o en PowerShell (`.\gradlew.bat`). No in
 | Una sola clase en el dispositivo | `bash scripts/pruebas-en-dispositivo.sh local com.tabbie.waiter.WsC1DispositivoTest` |
 | El E2E del flujo principal, desde cero (**hace `down -v`** y recrea la base con `local.env`) | `bash scripts/e2e.sh` |
 | Las pruebas de "Órdenes" en el dispositivo, un método por vez con sus datos (**hace `down -v`** y recrea la base con `local.env`); la evidencia queda en `docs/evidencias/tk-09/` | `bash scripts/ordenes-en-dispositivo.sh` |
+| Las pruebas de "Mandar a cocina" en el dispositivo, un método por vez con sus datos (**hace `down -v`** y recrea la base con `local.env`); con `--1920`, a 1920×1200. La evidencia y las capturas quedan en `docs/evidencias/tk-12/` | `bash scripts/cocina-en-dispositivo.sh [--1920] [h2 h5 o13 o14 o16]` |
 | Las pruebas de "Pagos" en el dispositivo, un método por vez con sus datos (**hace `down -v`** y recrea la base con `local.env`); el vencimiento corto sale de `VENCIMIENTO_S` (60 por defecto, DP-192), y la evidencia queda en `docs/evidencias/tk-14/` | `bash scripts/pagos-en-dispositivo.sh` |
 | Compilar `androidTest/` sin correrlo (la CI) | `./gradlew assembleLocalDebugAndroidTest` |
 | Leer el registro de diagnóstico | `adb logcat -d -v raw -s TabbieDiag:I` |
@@ -126,7 +128,7 @@ Desde `android/`, en Bash (`./gradlew`) o en PowerShell (`.\gradlew.bat`). No in
 
 - **Los tests en el dispositivo no se corren con `connected…AndroidTest`** (DP-101): Gradle guarda los argumentos de instrumentación en su historial (`android/.gradle/`), y la contraseña quedaría en texto claro. El script instala con Gradle y pasa la cuenta a `am instrument`.
 - **Una corrida en el dispositivo está en verde** solo si terminó, ninguna prueba falló y al menos una pasó. Las que saltea `assumeTrue` no cuentan: el script las lista con su motivo, y si se saltean todas, falla. Por eso las de una sola variante se corren pidiendo su clase.
-- **El E2E y las pruebas de "Órdenes" y de "Pagos"** no entran en "todas las pruebas": necesitan sus datos, y `e2e.sh`, `ordenes-en-dispositivo.sh` y `pagos-en-dispositivo.sh` los preparan. La captura del final queda en `app/build/e2e/`. Después, para las demás pruebas, hay que recrear la base.
+- **El E2E y las pruebas de "Órdenes", de "Mandar a cocina" y de "Pagos"** no entran en "todas las pruebas": necesitan sus datos, y `e2e.sh`, `ordenes-en-dispositivo.sh`, `cocina-en-dispositivo.sh` y `pagos-en-dispositivo.sh` los preparan. La captura del final queda en `app/build/e2e/`. Después, para las demás pruebas, hay que recrear la base.
 - **La cuenta de prueba** sale de `CONTRASENA_MOZO1_R1` (obligatoria) y `EMAIL_MOZO1_R1` (opcional; por defecto, `waiterapp.mozo1.r1@example.com`) (DP-93). La carga el humano. Si es una variable de usuario de Windows que la terminal no ve, el script la toma de las variables de usuario sin mostrarla.
 - **En una tablet física,** la variante local se compila con `-PurlBase=http://localhost:<puerto>/` y se usa con `adb reverse tcp:<puerto> tcp:<puerto>`: `10.0.2.2` es la máquina de desarrollo solo en el emulador (DP-98).
 - **`google-services.json`** va en `app/` y no se versiona (DP-89). Sin él, la app compila y el inicio de sesión falla con `motivo=sin-configuracion-de-firebase`.

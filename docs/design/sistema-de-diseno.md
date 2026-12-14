@@ -467,6 +467,7 @@ Es blanca, con radio 12 y elevación de tarjeta, y ocupa una columna de la grill
 | En curso | El botón en curso, con "Mandando…" (HU-04.h5) |
 | Terminada | Los pedidos pasan a "Ingresadas". Sin pedidos confirmados, la tarjeta sale de "Pendientes" (HU-02.h2), así que el aviso va al pie: "Pedidos de la mesa 4 mandados a cocina." (HU-04.c1, DS-20) |
 | A medias | Los que salieron dejan "Pendientes", y el aviso de error dice cuántos no salieron (HU-04.h2) |
+| A medias, y la mesa sale de "Pendientes" | Ningún pedido queda confirmado (por ejemplo, el que falló lo canceló el comensal), así que el aviso va al pie y nombra la mesa (HU-04.h2, DS-29, DP-170) |
 | Fallida | Aviso de error, y el botón en "Actualizando…" hasta que se actualizan las mesas (HU-04.h1) |
 | Pedido que llegó durante el envío | Queda en la lista, y el aviso de información lo dice (HU-04.h4) |
 | La mesa ya no tiene pedidos para mandar | Aviso al pie, sin enviar nada (revisión previa de TK-12, DS-20) |
@@ -641,6 +642,7 @@ En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
 | Mandar a cocina | "Mandar a cocina" · "Mandando…" · "Actualizando…" |
 | Envío terminado (HU-04.c1), al pie (DS-20) | "Pedidos de la mesa %d mandados a cocina." |
 | Envío a medias (HU-04.h2) | "1 pedido no se mandó a cocina." / "%d pedidos no se mandaron a cocina." |
+| Envío a medias, al pie, si la mesa salió de "Pendientes" (HU-04.h2, DP-170) | "1 pedido de la mesa %d no se mandó a cocina." / "%d pedidos de la mesa %d no se mandaron a cocina." |
 | Envío fallido (HU-04.h1) | "No se pudo confirmar el envío. Revisa la mesa antes de volver a intentar." |
 | Pedido que llegó durante el envío (HU-04.h4) | "Llegó un pedido nuevo durante el envío y quedó en Pendientes." |
 | Revisión previa: no hay nada para mandar, al pie (DS-20) | "La mesa %d ya no tiene pedidos para mandar a cocina." |

@@ -47,7 +47,7 @@ Que el mozo mande a cocina, con un toque en la tarjeta de la mesa en "Pendientes
 
 ## Dónde se trabaja
 
-- **Carpetas** ([estructura.md](../../architecture/estructura.md)): `salon/`, donde viven la pantalla "Órdenes" y sus acciones, con sus pruebas en `test/` y `androidTest/`. Usa, sin cambiarlo, el cliente de `comun/red/`.
+- **Carpetas** ([estructura.md](../../architecture/estructura.md)): `salon/`, donde viven la pantalla "Órdenes" y sus acciones, con sus pruebas en `test/` y `androidTest/`, y `comun/acciones/`, donde quedan las reglas comunes (DP-165). Usa, sin cambiarlo, el cliente de `comun/red/`.
 - **Componentes** ([componentes.md](../../architecture/componentes.md), sección 1): Acciones (reglas comunes y "Mandar a cocina"), Pantalla "Órdenes", Salón (revisión previa y actualización) y Cobros (actualización de solicitudes).
 - **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](../../design/sistema-de-diseno.md), secciones 4.1, 4.10, 5.1, 6.3 y 7.2. El tema y los componentes genéricos ya están en `comun/ui/`.
 

@@ -30,7 +30,7 @@ Que el mozo cierre una mesa activa desde "Pagos", con un diálogo que muestra el
 
 - **"Cerrar mesa"** en la tarjeta de cada mesa activa de "Pagos" (backlog, "Navegación principal y ubicación de las acciones"). Solo para las sesiones que vienen en T05 (RF-27). En el lote 1 va al pie de la tarjeta, debajo de las solicitudes; cuando llega HU-13, los cobros se suman encima (DP-39).
 - **El diálogo de cierre** (RNF-9): el total, lo pagado y el saldo de la mesa (RF-28, HU-08.h6); la advertencia si queda saldo, salvo una diferencia de $0,01 o menos (`amountPaid >= total - 0.01`, HU-08.h7); se puede cancelar sin cambiar nada (HU-08.h1).
-- **Cerrar** (T14), con las reglas comunes de Acciones de [TK-12](TK-12-mandar-a-cocina.md):
+- **Cerrar** (T14), con las reglas comunes de Acciones de [TK-12](TK-12-mandar-a-cocina.md): una `Accion` de `cobros/` que lanza `ReglasDeAcciones` (`comun/acciones/`), con la clave `cerrar-mesa` y el número de mesa como objetivo, y el aviso de resultado con `AvisoEnTarjeta` y `AvisoAlPie` (DP-165 a DP-171):
   - **revisión previa:** actualiza las mesas antes de cerrar; si la mesa ya no está activa, avisa y la quita, sin cerrarla (HU-08.h4);
   - **bloqueo:** mientras el cierre está en curso, ni el botón ni la confirmación se pueden volver a tocar (RF-29, HU-08.h2);
   - **sin reintentos y actualización posterior:** la mesa deja de verse en "Órdenes" y en "Pagos", y sus solicitudes desaparecen con ella (HU-08.c4, HU-08.h5).
