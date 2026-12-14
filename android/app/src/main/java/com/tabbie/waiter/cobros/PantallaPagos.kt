@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -264,7 +265,24 @@ fun TarjetaDePagos(
     acciones: Map<String, AccionEnSolicitud> = emptyMap(),
     avisos: Map<String, Aviso.EnTarjeta> = emptyMap()
 ) {
-    TarjetaDeMesa(numero = mesa.numero, modifier = modifier.testTag("pagos-mesa-${mesa.numero}")) {
+    TarjetaDeMesa(
+        numero = mesa.numero,
+        modifier = modifier.testTag("pagos-mesa-${mesa.numero}"),
+        accesorioDeCabecera = {
+            if (mesa.comensales > 0) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.tarjeta_comensales,
+                        mesa.comensales,
+                        mesa.comensales
+                    ),
+                    color = Colores.texto,
+                    style = Tipografia.chico,
+                    modifier = Modifier.testTag("comensales-pagos-mesa-${mesa.numero}")
+                )
+            }
+        }
+    ) {
         if (mesa.solicitudes.isEmpty()) {
             Text(
                 text = stringResource(R.string.pagos_sin_solicitudes),

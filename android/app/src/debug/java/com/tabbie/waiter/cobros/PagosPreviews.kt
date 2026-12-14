@@ -5,8 +5,8 @@
 // identificado) y P-12 (sin conexión). Los datos son los del salón de ejemplo de
 // docs/design/README.md, mesas 1 a 6: Gonzalo en la 1 ($ 1.500,00 por POS, propina $ 150,00), Carla
 // en la 2 ($ 1.000,00 en efectivo), Ana en la 4 ($ 1.500,00 en efectivo), y las 3, 5 y 6 sin
-// solicitudes; en P-05, la mesa 3 suma una sin comensal de $ 500,00 en efectivo. Sin "N comensales"
-// (design D7) ni el pie de cada mesa (TK-16).
+// solicitudes; en P-05, la mesa 3 suma una sin comensal de $ 500,00 en efectivo. Con "N comensales"
+// de cada mesa como en las maquetas (desde TK-15), y sin el pie de cada mesa (TK-16).
 package com.tabbie.waiter.cobros
 
 import androidx.compose.runtime.Composable
@@ -40,8 +40,15 @@ private val carla = solicitudDeMuestra("sol-carla", 2, "103", "Carla", "1000", "
 private val ana = solicitudDeMuestra("sol-ana", 4, "107", "Ana", "1500", "1500", "Cash")
 private val sinComensal = solicitudDeMuestra("sol-mesa-3", 3, null, null, "500", "500", "Cash")
 
-private fun mesa(numero: Int, vararg solicitudes: SolicitudDeCobro) =
-    MesaDePagos(numero = numero, sesionDeMesaId = 100 + numero, solicitudes = solicitudes.toList())
+/** Los comensales de cada mesa, como en las maquetas P-04 a P-12 (TK-15, DP-191). */
+private val comensalesDeMuestra = mapOf(1 to 2, 2 to 1, 3 to 3, 4 to 2, 5 to 4, 6 to 1)
+
+private fun mesa(numero: Int, vararg solicitudes: SolicitudDeCobro) = MesaDePagos(
+    numero = numero,
+    sesionDeMesaId = 100 + numero,
+    solicitudes = solicitudes.toList(),
+    comensales = comensalesDeMuestra[numero] ?: 0
+)
 
 /** P-04: las mesas 1 a 6 del salón de ejemplo, con tres solicitudes. */
 private val conDatos = EstadoPagos.ConMesas(
