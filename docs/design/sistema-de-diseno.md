@@ -669,7 +669,7 @@ En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
 | Situación | Texto |
 |---|---|
 | Tarjeta | "Mesa %d" · "%d comensales" · "Sin solicitudes de cobro" |
-| Solicitud | El nombre, o "Comensal sin nombre", o "Comensal sin identificar" · "Propina %s" · "Confirmar pago" · "Eliminar" · "Eliminando…" |
+| Solicitud | El nombre, o "Comensal sin nombre", o "Comensal sin identificar" · "Propina %s" · "Confirmar pago" · en curso, "Confirmando…" · "Eliminar" · "Eliminando…" · al actualizar, "Actualizando…" (DP-212) |
 | Sin comensal (RF-25), lote 1 (DS-26) | "No se puede confirmar sin comensal. Registra el monto como cobro manual y después elimina esta solicitud." |
 | Sin comensal, con HU-05 | "No se puede confirmar sin comensal. Registra el monto con «Registrar cobro» en Órdenes y después elimina esta solicitud." |
 | MercadoPago (HU-13) | "El comensal paga desde su app con MercadoPago." |
@@ -680,7 +680,7 @@ En el lote 1 no se ven las solicitudes de MercadoPago (DP-38).
 
 | Diálogo | Título | Cuerpo | Botones |
 |---|---|---|---|
-| Confirmar pago (HU-07.c1) | "¿Confirmar el pago de la mesa %d?" (DS-31) | Pares: "Comensal", "Monto", "Propina", "Total con propina" (DS-31) y "Tipo de pago". Debajo: "A lo pagado de la mesa se suma el monto, sin la propina." (DS-31) | "Volver" · "Confirmar pago" · en curso, "Confirmando…" |
+| Confirmar pago (HU-07.c1) | "¿Confirmar el pago de la mesa %d?" (DS-31) | Pares: "Comensal", "Monto", "Propina", "Total con propina" (DS-31) y "Tipo de pago"; sin propina, "Propina" dice "$ 0,00" y "Total con propina" el monto (DP-209). Debajo: "A lo pagado de la mesa se suma el monto, sin la propina." (DS-31) | "Volver" · "Confirmar pago" · en curso, "Confirmando…" |
 | Cerrar una mesa que pagó el total (HU-08.c2, HU-08.h7) | "¿Cerrar la mesa %d?" | El icono de tilde Verde 700 y "La mesa pagó el total.". Pares: "Total", "Pagado" y "Pendiente" (HU-08.h6). Si la diferencia es de $ 0,01 o menos, "Pendiente" muestra el valor real y debajo dice "Diferencia por redondeo." Con total $ 0,00, el mismo texto y, debajo de los pares, "Sin consumo." (DS-27) | "Volver" · "Cerrar mesa" (primario) · en curso, "Cerrando…" |
 | Cerrar una mesa con saldo (HU-08.c3) | "¿Cerrar la mesa %d con saldo pendiente?" | Un bloque Rojo 50 con el icono `warning` Rojo 700, el rótulo "Quedan sin cobrar" en Rojo 800 y el saldo en `--texto-monto-grande` Rojo 700. Debajo, los pares "Total" y "Pagado" (HU-08.h6). | "Volver" · "Cerrar con saldo" (destructivo lleno) · en curso, "Cerrando…" |
 | Cerrar sesión (HU-09, ampliación) | "¿Cerrar sesión?" | "Las marcas de «Atendido» quedan guardadas en esta tablet." | "Volver" · "Cerrar sesión" (primario) |
@@ -696,7 +696,7 @@ En el diálogo con saldo, el bloque dice "Quedan sin cobrar" y el monto debajo. 
 | Pago confirmado (HU-07.c2) | "Pago de %s confirmado en la mesa %d." |
 | Solicitud eliminada (HU-07.c3) | "Solicitud de %s eliminada en la mesa %d." · sin comensal: "Solicitud sin comensal eliminada en la mesa %d." |
 | La solicitud ya no está (HU-07.h2) | "La solicitud de %s en la mesa %d ya no está. No se confirmó ningún pago." |
-| Confirmar o eliminar falló, y al actualizar la solicitud ya no está (HU-07.h1) | "La solicitud de %s en la mesa %d ya no está. Revisa lo pagado de la mesa." |
+| Confirmar o eliminar falló, y al actualizar la solicitud ya no está (HU-07.h1) | "La solicitud de %s en la mesa %d ya no está. Revisa lo pagado de la mesa." · sin comensal, `%s` es "Comensal sin identificar" (DP-211) |
 | Mesa cerrada (HU-08.c4), también si el cierre falló pero al actualizar la mesa ya no está (HU-08.h3) | "Mesa %d cerrada." |
 | La mesa ya estaba cerrada (HU-08.h4) | "La mesa %d ya estaba cerrada." |
 
@@ -705,7 +705,10 @@ En el diálogo con saldo, el bloque dice "Quedan sin cobrar" y el monto debajo. 
 | Situación | Texto |
 |---|---|
 | Confirmar falló, y al actualizar la solicitud sigue (HU-07.h1) | "No se pudo confirmar el pago, y la solicitud sigue pendiente. Puedes volver a intentar." |
-| Eliminar falló, y al actualizar la solicitud sigue (HU-07.h1) | "No se pudo eliminar la solicitud, y sigue en la mesa. Puedes volver a intentar." |
+| Confirmar falló, y la actualización también falló (HU-07.h1, DP-211) | "No se pudo confirmar el pago, y no se pudo revisar si se registró. Revisa lo pagado de la mesa antes de volver a intentar." |
+| Revisión previa: la solicitud cambió desde que se abrió el diálogo (DP-210) | "La solicitud cambió desde que la abriste, y no se confirmó ningún pago. Revísala y vuelve a intentar." |
+| Revisión previa: no se pudo consultar (DP-210) | "No se pudo revisar la solicitud, y no se confirmó ningún pago. Puedes volver a intentar." |
+| Eliminar falló, y al actualizar la solicitud sigue o la actualización falló (HU-07.h1, DP-211) | "No se pudo eliminar la solicitud, y sigue en la mesa. Puedes volver a intentar." |
 | Cerrar falló, y al actualizar la mesa sigue (HU-08.h3) | "No se pudo cerrar la mesa, y sigue abierta. Puedes volver a intentar." |
 
 ## 7. Pantallas, estados y criterios
