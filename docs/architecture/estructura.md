@@ -99,13 +99,18 @@ Los componentes de [componentes.md](componentes.md), sección 1, se reparten as�
 | `cobros/` | Cobros; pantalla "Pagos"; las acciones de "Pagos": confirmar y eliminar una solicitud, y cerrar una mesa |
 | `impresora/` | Pantalla de la impresora virtual, con los datos de Salón |
 | `comun/red/` | Cliente HTTP, sin reintentos en las acciones que cambian datos (0007); Monitor de conexión |
+| `comun/acciones/` | Las reglas comunes del componente Acciones: revisión previa, bloqueo y aviso de resultado (DP-165) |
 | `comun/diagnostico/` | El registro de diagnóstico (walking skeleton, sección 4; DP-91) |
 | `comun/eventos/` | Eventos |
 | `comun/ui/` | El tema y los componentes genéricos del [sistema de diseño](../design/sistema-de-diseno.md) (DP-105) |
 | `comun/almacenamiento/` | DataStore cifrado con una clave del Android Keystore, para la sesión; DataStore de las marcas (0005) |
 | Raíz del paquete base | La aplicación de Hilt, la actividad y la navegación principal, que junta lo de todas las funcionalidades |
 
-El componente Acciones de [componentes.md](componentes.md) queda repartido: cada acción vive en la funcionalidad de la pantalla desde la que se dispara, y aplica ahí la revisión previa y el bloqueo (0007). El envío sin repetir y la actualización posterior son de `ClienteDeAcciones`, en `comun/red/`, junto a la regla de no reintentar del Cliente HTTP (DP-150 a DP-153).
+El componente Acciones de [componentes.md](componentes.md) queda repartido en tres lugares (DP-165):
+
+- **Cada acción** vive en la funcionalidad de la pantalla desde la que se dispara, y dice cuál es su revisión previa, qué manda y qué aviso deja: "Mandar a cocina" en `salon/`, y confirmar, eliminar y cerrar en `cobros/`.
+- **Las reglas comunes** son de `ReglasDeAcciones`, en `comun/acciones/`: el bloqueo por acción y objetivo, el orden de la revisión previa, el envío y el desenlace, y los avisos de resultado. Las acciones corren en un alcance de la app, no en el de una pantalla (DP-166).
+- **El envío sin repetir y la actualización posterior** son de `ClienteDeAcciones`, en `comun/red/`, junto a la regla de no reintentar del Cliente HTTP (DP-150 a DP-153).
 
 El paquete base es `com.tabbie.waiter`, igual que el `applicationId` de las tres variantes (DP-88).
 
@@ -143,7 +148,7 @@ La app, la réplica, el simulador y la documentación están en un solo reposito
   - dentro de una funcionalidad, la interfaz depende del ViewModel y el ViewModel de los repositorios, nunca al revés;
   - una funcionalidad puede usar los repositorios de otra, pero no sus pantallas: `cobros/` e `impresora/` usan Salón, como en el diagrama de componentes;
   - `comun/` no depende de ninguna funcionalidad. Cuando necesita algo de una (el Cliente HTTP le pide la renovación a Sesión, 0004), lo pide por una interfaz que define `comun/` y que la funcionalidad implementa, conectadas con Hilt (0003).
-  - **Excepciones declaradas:** Eventos (`comun/eventos/`) traduce los eventos a los tipos de `cobros/` y lee la sesión de `sesion/`; `ClienteDeAcciones` (`comun/red/`) actualiza con `RepositorioDeSalon` y `RepositorioDeCobros` y devuelve sus resultados (DP-153). Ninguna funcionalidad depende de ellos a la inversa salvo por Hilt.
+  - **Excepciones declaradas:** Eventos (`comun/eventos/`) traduce los eventos a los tipos de `cobros/` y lee la sesión de `sesion/`; `ClienteDeAcciones` (`comun/red/`) actualiza con `RepositorioDeSalon` y `RepositorioDeCobros` y devuelve sus resultados (DP-153); `ReglasDeAcciones` (`comun/acciones/`) lee la sesión de `sesion/` para cortar las acciones en curso si cambia (DP-166). Ninguna funcionalidad depende de ellos a la inversa salvo por Hilt.
 
 ## 3. Qué carpeta toca cada tipo de ticket
 

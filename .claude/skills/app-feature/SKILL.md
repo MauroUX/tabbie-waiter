@@ -237,3 +237,11 @@ Se completa al cerrar cada ticket de Frontend con lo que costó y no estaba escr
 - **Una consulta que falla cada tanto, sin un corte, puede ser una conexión reusada.** Node cierra a los 5 s la que no se usa.
 - **La captura se saca mientras la prueba espera algo en pantalla.** Si la prueba duerme, Compose no dibuja.
 - **WS-c1 necesita la base recién cargada.** Se corre antes de medir, porque la medición deja pedidos y solicitudes.
+
+**TK-12**
+
+- **Un cambio en un componente compartido rompe tests de tickets anteriores, no solo sus capturas.** El botón nuevo de la tarjeta rompió los tests que comparan la lista exacta de textos, y el segundo `hiltViewModel()` rompió el que dibuja la pantalla sobre una `ComponentActivity` sin Hilt. El plan lista también esos tests, como disputa prevista.
+- **Un test que comprueba que algo no está pasa contra el esqueleto.** Lleva desde el principio un control positivo: lo mismo, en el estado donde sí está.
+- **El rojo en el dispositivo puede cortarse antes del scenario,** en la espera de la precondición. Sirve igual, pero hay que leer en qué paso falló.
+- **`docker compose up --wait` después de `down -v` a veces falla** con Redis "unhealthy" o con `No such container`. Se repite una vez antes de buscar la causa en la app.
+- **Las capturas se muestran antes de grabarlas** con las `_actual.png` y `_compare.png` de `app/build/outputs/roborazzi/`, que deja la corrida de tests.
