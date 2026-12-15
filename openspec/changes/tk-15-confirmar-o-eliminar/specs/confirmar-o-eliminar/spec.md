@@ -74,7 +74,7 @@ Criterio heredado, copiado tal cual de [HU-07](../../../../../docs/backlog/histo
 
 ### Requirement: HU-07.h1 · Confirmar o eliminar falla
 
-Si la petición de confirmar o de eliminar termina rechazada, sin respuesta (10 s) o fallida (DP-151), la app MUST NOT repetirla, ni ella ni el cliente HTTP (RNF-6, DP-150). Hasta que termina la actualización de mesas y solicitudes, el diálogo SHALL estar cerrado y el botón de la acción seguir en curso con "Actualizando…", con el otro botón deshabilitado (P-08b). Después, el resultado SHALL decirse con lo que encontró la actualización (como DP-169):
+Si la petición de confirmar o de eliminar termina rechazada, sin respuesta (10 s) o fallida (DP-151), la app MUST NOT repetirla, ni ella ni el cliente HTTP (RNF-6, DP-150). Hasta que termina la actualización de mesas y solicitudes, el diálogo SHALL estar cerrado y el botón de la acción seguir en curso con "Actualizando…", con el otro botón deshabilitado (P-08b). Después, el resultado SHALL decirse con lo que encontró la actualización (como DP-169), que es lo que trajo su propia T06, aunque un evento llegue mientras está en curso (DP-211):
 
 - **La solicitud ya no está:** aviso al pie "La solicitud de <comensal> en la mesa N ya no está. Revisa lo pagado de la mesa." (P-10b). Si el cobro se había registrado, lo pagado subió y "Confirmar pago" ya no se ve.
 - **La solicitud sigue:** aviso de error dentro de la solicitud, arriba de "Confirmar pago", que vuelve a estar disponible: "No se pudo confirmar el pago, y la solicitud sigue pendiente. Puedes volver a intentar." o "No se pudo eliminar la solicitud, y sigue en la mesa. Puedes volver a intentar." (P-10). Queda hasta la próxima acción sobre esa solicitud.
@@ -102,11 +102,12 @@ Criterio heredado, copiado tal cual de [HU-07](../../../../../docs/backlog/histo
 - **AND** si la trae, el aviso de error está dentro de la solicitud y "Confirmar pago" vuelve a estar disponible (P-10)
 - **AND** si la actualización no responde, el aviso de error de DP-211 está dentro de la solicitud, al confirmar, y el de eliminar sigue siendo "No se pudo eliminar…"
 - **AND** un `DELETE` que responde 404 se dice igual, con lo que encontró la actualización
+- **AND** si llega el evento de otra solicitud mientras la T06 de la actualización está en curso, y esa T06 ya no trae la solicitud, el aviso es igual el de P-10b, al confirmar y al eliminar
 - Se prueba en la suite (MockWebServer, en tiempo virtual) y, en el dispositivo, el rechazo de T12 con una solicitud cuyo `noTipAmount` supera el total de la mesa (400, DP-138), que deja la solicitud (P-10).
 
 ### Requirement: HU-07.h2 · Con dos tablets: la misma solicitud se confirma en las dos
 
-La revisión previa de confirmar SHALL ser una T06 propia, que sale después del toque, y SHALL decidir con lo que trajo esa T06, aunque un evento llegue mientras está en curso: si no trae la solicitud, la acción MUST NOT mandar T12 y SHALL avisar al pie "La solicitud de <comensal> en la mesa N ya no está. No se confirmó ningún pago." (P-11); si la trae con otro comensal, monto, propina, tipo de pago o sesión que los del diálogo, MUST NOT mandar T12 y SHALL avisar dentro de la solicitud "La solicitud cambió desde que la abriste, y no se confirmó ningún pago. Revísala y vuelve a intentar." (DP-210); si la T06 falla, MUST NOT mandar T12 y SHALL avisar dentro de la solicitud "No se pudo revisar la solicitud, y no se confirmó ningún pago. Puedes volver a intentar." (DP-210). Confirmar y eliminar la misma solicitud SHALL bloquearse entre sí: con una de las dos en curso, la otra MUST NOT salir.
+La revisión previa de confirmar SHALL ser una T06 propia, que sale después del toque, y SHALL decidir con lo que trajo esa T06, aunque llegue mientras está en curso un evento que agrega o quita otra solicitud. Si mientras está en curso llega el evento que quita esa misma solicitud, la acción MUST NOT mandar T12 aunque la T06 la traiga, y SHALL avisar como si no estuviera (P-11), con `motivo=ya-no-esta` (DP-206). Si la T06 no trae la solicitud, la acción MUST NOT mandar T12 y SHALL avisar al pie "La solicitud de <comensal> en la mesa N ya no está. No se confirmó ningún pago." (P-11); si la trae con otro comensal, monto, propina, tipo de pago o sesión que los del diálogo, MUST NOT mandar T12 y SHALL avisar dentro de la solicitud "La solicitud cambió desde que la abriste, y no se confirmó ningún pago. Revísala y vuelve a intentar." (DP-210); si la T06 falla, MUST NOT mandar T12 y SHALL avisar dentro de la solicitud "No se pudo revisar la solicitud, y no se confirmó ningún pago. Puedes volver a intentar." (DP-210). Confirmar y eliminar la misma solicitud SHALL bloquearse entre sí: con una de las dos en curso, la otra MUST NOT salir.
 
 Criterio heredado, copiado tal cual de [HU-07](../../../../../docs/backlog/historias/HU-07-confirmar-o-eliminar-solicitud.md#huecos) (DP-08).
 
@@ -128,7 +129,7 @@ Criterio heredado, copiado tal cual de [HU-07](../../../../../docs/backlog/histo
 - **AND** el aviso al pie dice "La solicitud de Gonzalo en la mesa 1 ya no está. No se confirmó ningún pago." y la solicitud ya no está en la tarjeta (P-11)
 - **AND** lo pagado de la mesa es P + `noTipAmount`: subió una sola vez
 - **AND** el registro de diagnóstico tiene `accion sin actuar` con `motivo=ya-no-esta` y ninguna `accion enviada` de esa acción
-- Se prueba en la suite (MockWebServer: la T06 de la revisión sin la solicitud; la T06 con la solicitud cambiada; la T06 que falla; un evento que llega durante la T06; confirmar y eliminar lanzados a la vez, en los dos órdenes, con una sola petición) y en el dispositivo con `confirmar-otra-tablet`. Sin la revisión previa, la prueba del dispositivo falla: lo pagado sube dos veces.
+- Se prueba en la suite (MockWebServer: la T06 de la revisión sin la solicitud; la T06 con la solicitud cambiada; la T06 que falla; un evento de otra solicitud que llega durante la T06; el evento que quita esa misma solicitud durante la T06, que trae la solicitud vieja, sin ningún T12; confirmar y eliminar lanzados a la vez, en los dos órdenes, con una sola petición) y en el dispositivo con `confirmar-otra-tablet`. Sin la revisión previa, la prueba del dispositivo falla: lo pagado sube dos veces.
 
 ### Requirement: HU-07.h4 · Cancelar el diálogo
 

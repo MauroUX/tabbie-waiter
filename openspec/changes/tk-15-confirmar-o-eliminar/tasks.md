@@ -31,3 +31,9 @@
 
 - [x] 4.1 DP-205 a DP-214 en su sección de `docs/backlog/tickets/README.md`; el ticket TK-15 con la clave corregida (D1)
 - [x] 4.2 `android/CLAUDE.md` (el script nuevo y la fila de pruebas), `AGENTS.md` y `docs/architecture/infraestructura.md` (el escenario nuevo), y lo que nombre DP-190 como pendiente
+
+## 5. Revisión adversarial del PR #36 (hallazgos 1 y 2)
+
+- [x] 5.1 La spec de HU-07.h1 y h2, D2 y D6, y DP-206 y DP-211: la actualización y la revisión deciden con lo que trajo su T06, corregido por los eventos que llegaron mientras estaba en curso
+- [x] 5.2 Tests en rojo en `EventosDuranteLaT06Test.kt` y el control de `RevisarSolicitudesTest.kt`, congelados por su huella
+- [x] 5.3 `RepositorioDeCobros` anota los cambios de los eventos por T06 en curso, hasta el verde de la suite entera

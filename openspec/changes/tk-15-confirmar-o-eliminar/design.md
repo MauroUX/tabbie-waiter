@@ -30,6 +30,7 @@ Confirmar y eliminar usan la misma clave, `ClaveDeAccion("solicitud-de-cobro", <
 ### D2 · La revisión previa de confirmar (DP-206)
 
 - **Una T06 propia,** que sale después del toque, con `RepositorioDeCobros.revisarSolicitudes()`: devuelve **lo que trajo esa T06** (o su falla), además de aplicarla al estado con las reglas de siempre (eventos, orden de salida). La revisión no decide con el estado: si un evento de otra solicitud llega mientras la T06 está en curso, `consultarSolicitudes` descarta la respuesta y devuelve el estado anterior, que todavía tiene la solicitud, y la app cobraría dos veces.
+- **El evento que quita esa misma solicitud** (`in-person-payment-request-deleted`, por ejemplo la otra tablet que la eliminó después de registrarla como cobro manual) frena la acción aunque la T06 la traiga: la T06 se armó antes del borrado, y la réplica cobra aunque la solicitud no exista (DP-157). `RepositorioDeCobros` anota los ids quitados por evento mientras la T06 de la revisión está en curso, y `revisarSolicitudes()` los saca de lo que trajo esa T06. Los eventos que agregan o quitan otra solicitud no cambian la decisión (revisión adversarial del PR #36, hallazgo 2).
 - **Lo que compara** con lo que mostró el diálogo: el `requestId`, el `userId`, `amount`, `noTipAmount`, `method` y el `tableSessionId` (como "lo que el mozo veía" de DP-168).
   - no está → `NoActuar`, aviso al pie de P-11; registro `motivo=ya-no-esta`;
   - está distinta → `NoActuar`, aviso de error en la solicitud, que sigue en pantalla: "La solicitud cambió desde que la abriste, y no se confirmó ningún pago. Revísala y vuelve a intentar." (texto nuevo); registro `motivo=cambio`;
@@ -65,7 +66,7 @@ Las dos devuelven `Unit`: la respuesta no se lee (la sesión de T12 trae campos 
 
 ### D6 · El resultado (DP-211)
 
-Con lo que encontró la actualización (como DP-169), por la solicitud de la acción:
+Con lo que encontró la actualización (como DP-169), por la solicitud de la acción. "Lo que encontró" es lo que trajo la T06 de la actualización, aunque un evento de otra solicitud haga que no se aplique al estado: con el estado, un T12 sin respuesta que se registró se diría "sigue pendiente" (revisión adversarial del PR #36, hallazgo 1). `actualizarSolicitudes()` devuelve lo que trajo, como `revisarSolicitudes()`, y lo que lee de esa respuesta es solo de las acciones de `cobros/`:
 
 | Acción | Envío | Después de actualizar | Aviso |
 |---|---|---|---|

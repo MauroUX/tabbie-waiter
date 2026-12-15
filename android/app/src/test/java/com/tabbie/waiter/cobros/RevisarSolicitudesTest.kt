@@ -6,7 +6,8 @@
 // - el borde de HU-07.h2: un evento de otra solicitud que llega mientras la T06 está en curso hace
 //   que la respuesta no se aplique al estado (DP-110), pero revisarSolicitudes devuelve igual lo que
 //   trajo la T06, sin la solicitud que ya no está; actualizarSolicitudes, en el mismo caso y en el
-//   mismo test, devuelve el estado (el control: es lo que la revisión no puede usar);
+//   mismo test, devuelve lo que trajo más lo que agregó el evento (hallazgo 1 de la revisión
+//   adversarial del PR #36);
 // - sin red o sin respuesta a los 4000 ms: SinConexion; un HTTP que no es 2xx: Fallida; sin
 //   sesión: SinSesion, sin llamar a la API; nunca consulta T07.
 package com.tabbie.waiter.cobros
@@ -121,8 +122,8 @@ class RevisarSolicitudesTest {
             repositorio.actualizarSolicitudes()
             assertEquals(listOf(gonzalo.leida()), repositorio.estado.value.solicitudes)
 
-            // El control, en el mismo caso: actualizarSolicitudes devuelve el estado, con la que ya
-            // no está (es lo que la revisión no puede usar).
+            // El control, en el mismo caso: actualizarSolicitudes devuelve lo que trajo más lo que
+            // agregó el evento, sin la que ya no está.
             var actualizadas: ResultadoDeSolicitudes? = null
             launch { actualizadas = repositorio.actualizarSolicitudes() }
             advanceTimeBy(1_000)
@@ -130,7 +131,7 @@ class RevisarSolicitudesTest {
             repositorio.alLlegar(EventoDeTabbie.SolicitudPedida(ines.leida()))
             advanceUntilIdle()
             assertEquals(
-                ResultadoDeSolicitudes.Solicitudes(listOf(gonzalo.leida(), ines.leida())),
+                ResultadoDeSolicitudes.Solicitudes(listOf(ines.leida())),
                 actualizadas
             )
 
