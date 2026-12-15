@@ -29,7 +29,13 @@ Tabbie Waiter App es una app Android para tablet con la que el mozo opera el sal
 
 > Puede ser pública o privada, en cuyo caso deberás compartir los accesos de manera segura. Puedes enviarlos a [alvaro@lidr.co](mailto:alvaro@lidr.co) usando algún servicio como [onetimesecret](https://onetimesecret.com/).
 
-No hay despliegue público. La evidencia de funcionamiento es el **[video del recorrido del mozo](https://youtu.be/dEc0LY4Ahuk)**, con la app en el emulador contra la réplica y el simulador. Lo que no necesita credenciales se verifica además en local, siguiendo la parte A de las [instrucciones de instalación y verificación](#14-instrucciones-de-instalación).
+**Demo desplegada:**
+
+- **La app:** el APK de la variante `demo`, en el [release `v1.0.0-demo`](https://github.com/MauroUX/tabbie-waiter/releases/tag/v1.0.0-demo). Se instala en un emulador o una tablet Android.
+- **La réplica del backend:** `https://tabbie-waiter-production.up.railway.app`, en Railway, con MySQL y Redis administrados y los datos iniciales cargados.
+- **Cómo se usa:** la [parte C de la sección 1.4](#parte-c--la-demo-en-railway). El mozo de prueba se entrega con el formulario (ver [Credenciales](#credenciales)).
+
+**El [video del recorrido del mozo](https://youtu.be/dEc0LY4Ahuk)** muestra la app en el emulador contra la réplica y el simulador. Lo que no necesita credenciales se verifica además en local, siguiendo la parte A de las [instrucciones de instalación y verificación](#14-instrucciones-de-instalación).
 
 ### 0.5. URL o archivo comprimido del repositorio
 
@@ -123,9 +129,11 @@ Las demás capturas del emulador, a 1280×800 y a 1920×1200, están en `docs/ev
 ### **1.4. Instrucciones de instalación:**
 > Documenta de manera precisa las instrucciones para instalar y poner en marcha el proyecto en local (librerías, backend, frontend, servidor, base de datos, migraciones y semillas de datos, etc.)
 
-La verificación tiene dos partes. La **parte A** corre sin credenciales: la réplica, los datos, las suites, el simulador y los tests locales de la app. La **parte B** necesita las cuentas de prueba y Firebase: la app en el emulador, cada funcionalidad operativa y el E2E. Su resultado se ve en el [video](https://youtu.be/dEc0LY4Ahuk). Todos los comandos salen de [AGENTS.md](AGENTS.md#comandos), [android/CLAUDE.md](android/CLAUDE.md#comandos) e [infraestructura.md](docs/architecture/infraestructura.md#21-local-desarrollo-y-pruebas), que tienen la lista completa.
+La verificación tiene tres partes. La **parte A** corre sin credenciales: la réplica, los datos, las suites, el simulador y los tests locales de la app. La **parte B** necesita las cuentas de prueba y Firebase: la app en el emulador, cada funcionalidad operativa y el E2E. Su resultado se ve en el [video](https://youtu.be/dEc0LY4Ahuk). La **parte C** usa la demo desplegada en Railway: el APK, la réplica pública y el simulador en la máquina de quien revisa, con el mozo de prueba del formulario. Todos los comandos salen de [AGENTS.md](AGENTS.md#comandos), [android/CLAUDE.md](android/CLAUDE.md#comandos) e [infraestructura.md](docs/architecture/infraestructura.md#21-local-desarrollo-y-pruebas), que tienen la lista completa.
 
 <a id="credenciales"></a>**Credenciales.** Las credenciales de las cuentas de prueba y la configuración de Firebase (`replica/entornos/local.env`, `replica/entornos/cuentas.env` y `android/app/google-services.json`) no están en el repositorio ni se entregan con el formulario ([0009](docs/adr/0009-publicacion-del-repo-y-credenciales.md), actualizado el 2026-12-15). La parte A corre sin ellas, y la parte B queda documentada en el [video](https://youtu.be/dEc0LY4Ahuk). Quien tenga esos archivos repite la parte B con los pasos de abajo.
+
+Para la parte C, el formulario de entrega trae solo el email y la contraseña del **primer mozo del restaurante 1**. Es una cuenta de prueba de Firebase, sin acceso de administración: la cuenta de servicio y `JWT_SECRET` quedan como variables de Railway.
 
 **Requisitos**
 
@@ -272,6 +280,24 @@ bash scripts/e2e.sh
 ```
 
 Después de B4 o B5, para volver a usar la app a mano, se recrea la base con el `down -v` de A1 y el `up` de B1.
+
+#### Parte C · La demo en Railway
+
+La réplica de demo corre en Railway, en `https://tabbie-waiter-production.up.railway.app`, en una sola instancia, con MySQL y Redis administrados ([infraestructura.md](docs/architecture/infraestructura.md#22-demo)). Hace falta el mozo de prueba del formulario (ver [Credenciales](#credenciales)) y, para el simulador, Docker y un clon del repositorio.
+
+**C1. La app.** Se descarga `tabbie-waiter-demo.apk` del [release `v1.0.0-demo`](https://github.com/MauroUX/tabbie-waiter/releases/tag/v1.0.0-demo) y se instala en un emulador o una tablet Android, en horizontal. Con el emulador de la parte B, se instala con `adb install -r tabbie-waiter-demo.apk`. Es la variante `demo`, que solo habla por HTTPS con esa réplica. Se entra con el mozo de prueba.
+
+**C2. El simulador contra la demo,** desde la raíz del repositorio. No necesita ningún archivo de `replica/entornos/`: la URL va con `--replica`, y `--no-deps` evita levantar la réplica local. Compose avisa que hay variables sin definir; esos avisos no afectan al simulador.
+
+```bash
+docker compose --profile simulador run --rm --build --no-deps simulador esc-1 --mesa 3 --comensales 2 --replica https://tabbie-waiter-production.up.railway.app
+```
+
+Los demás escenarios de la tabla de B3 corren igual: se saca `--env-file replica/entornos/local.env` y se agrega `--no-deps` y `--replica https://tabbie-waiter-production.up.railway.app`. Lo que crean aparece en la app en segundos, sin tocar nada.
+
+- **La base de la demo es compartida y no se recrea entre pruebas:** las mesas que alguien ocupó siguen ocupadas, y un `esc-1` sobre una mesa ocupada suma comensales a su sesión. Para empezar limpio conviene elegir una mesa libre del restaurante 1, de la 1 a la 8.
+- **Las solicitudes de cobro vencen solas a la hora** (`REDIS_EXPIRATION_TIME`).
+- **`confirmar-otra-tablet` y los demás escenarios del segundo mozo** necesitan su contraseña, que no se entrega: esos casos se ven en las pruebas de B4 y en su evidencia.
 
 ---
 
@@ -436,8 +462,8 @@ flowchart TB
 ```
 
 - **Local:** Docker Compose levanta la réplica, que corre sus migraciones al arrancar, MySQL 8, Redis 7 y el servicio que carga una vez los datos iniciales. Las pruebas, el simulador, las cuentas y el generador del OpenAPI son servicios de perfiles aparte (`pruebas`, `simulador`, `firebase` y `herramientas`). La app corre en un emulador de tablet, o en una tablet física con `adb reverse`, y llega directo a la réplica. El perfil se elige con `--env-file`: `pruebas.env` sin Firebase, `local.env` con Firebase.
-- **Variantes de la app:** `local`, `demo` y `tabbie` cambian solo la URL base. Solo `local` permite HTTP sin cifrar, y solo hacia la máquina de desarrollo; `demo` y `tabbie` apuntan a hosts `.invalid`, porque no hay réplica de demo ni se conectó el backend real (DP-90).
-- **Despliegue:** no hay. El entorno de demo en Railway y el APK en GitHub Releases quedaron fuera de alcance: se verifica en local ([sección 1.4](#14-instrucciones-de-instalación)).
+- **Variantes de la app:** `local`, `demo` y `tabbie` cambian solo la URL base. Solo `local` permite HTTP sin cifrar, y solo hacia la máquina de desarrollo; `demo` apunta a la réplica de Railway, y `tabbie` a un host `.invalid`, porque no se conectó el backend real (DP-90).
+- **Despliegue:** la réplica de demo corre en Railway (`https://tabbie-waiter-production.up.railway.app`), construida con el mismo Dockerfile desde `replica/`, en una sola instancia, con MySQL y Redis administrados y los datos iniciales cargados. Las credenciales de Firebase y `JWT_SECRET` son variables de Railway. El APK de la variante `demo` está en el [release `v1.0.0-demo`](https://github.com/MauroUX/tabbie-waiter/releases/tag/v1.0.0-demo). Cómo se usa, en la [parte C de la sección 1.4](#parte-c--la-demo-en-railway).
 
 **CI:** dos workflows de GitHub Actions corren en cada PR y en cada push a `mc/**`, `feature/**` y `final-project-mc`. Ninguno tiene credenciales: la réplica corre sin Firebase, con secretos generados en cada corrida, y la app compila sin `google-services.json`.
 
