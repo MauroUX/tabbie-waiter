@@ -201,7 +201,7 @@ Igual que en el panel actual:
 - **Montaje:** dos dispositivos con el perfil de tablet de RNF-10, que pueden ser una tablet física y un emulador, o dos emuladores.
   - En cada uno hay una sesión de un mozo distinto del mismo restaurante.
   - El simulador de comensales genera los pedidos de ayuda y las solicitudes de cobro.
-- **Cuentas:** los datos iniciales de la réplica traen dos restaurantes, así cualquiera, incluido el evaluador, repite las pruebas sin preparar nada. Las credenciales de prueba no se publican ni se entregan con el formulario: la evidencia de lo que las necesita es el video enlazado en el `Readme.md` ([0009](../adr/0009-publicacion-del-repo-y-credenciales.md); DP-35).
+- **Cuentas:** los datos iniciales de la réplica traen dos restaurantes, así cualquiera, incluido el evaluador, repite las pruebas sin preparar nada. Las credenciales de prueba no se publican: el formulario trae solo el primer mozo del restaurante 1, para la demo, y la evidencia de lo demás es el video enlazado en el `Readme.md` ([0009](../adr/0009-publicacion-del-repo-y-credenciales.md); DP-35).
   - El primero tiene dos mozos, mesas y menú, para las pruebas con dos tablets.
   - El segundo tiene un mozo, mesas y menú, para probar el aislamiento por restaurante (RNF-7): HU-01.h6, HU-02.h7 y HU-03.h7.
 - **Criterio:** las historias afectadas (HU-06, HU-07 y HU-10) tienen un criterio "con dos tablets". La acción se hace en la tablet A y se verifica en la tablet B, con el límite de 30 segundos de RNF-2.

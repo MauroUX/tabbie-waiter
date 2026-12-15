@@ -4,7 +4,7 @@
 >
 > La base son las [decisiones de arquitectura](../adr/README.md), el [backlog](../backlog/README.md) y el [documento de contexto](../context/panel-mozos-actual.md). Las referencias siguen la convención del [README de arquitectura](README.md).
 
-**Qué ya existe:** el entorno local de la réplica (sección 2.1, pasos 1 a 3), las pruebas de la réplica y la CI (sección 6) tienen código y comandos reales desde TK-01, y la carga de los datos iniciales y el script de cuentas de Firebase (sección 2.1, pasos 4 y 5), desde TK-02. Lo demás sigue como propuesta hasta su ticket: Toxiproxy (ampliación) y la demo en Railway (final de la ampliación).
+**Qué ya existe:** el entorno local de la réplica (sección 2.1, pasos 1 a 3), las pruebas de la réplica y la CI (sección 6) tienen código y comandos reales desde TK-01, y la carga de los datos iniciales y el script de cuentas de Firebase (sección 2.1, pasos 4 y 5), desde TK-02. Toxiproxy sigue como propuesta hasta su ticket (ampliación). La demo en Railway (sección 2.2) se desplegó el 2026-12-15, antes de la entrega final: `https://tabbie-waiter-production.up.railway.app`, con el APK en el release `v1.0.0-demo`.
 
 > **Una sola instancia.** El backend real corre en una sola instancia en Railway (contexto, sección 0), y la réplica también, en los dos entornos. Los eventos de `/sse/waiters` salen de un `Subject` en la memoria del proceso, sin Redis ni cola de por medio: con dos instancias, un evento emitido en una no llega a los mozos conectados a la otra (0006; contexto, sección 5). Por eso la réplica **nunca se escala horizontalmente**, y cada despliegue o reinicio corta todas las conexiones.
 
@@ -224,7 +224,7 @@ Ninguna se borra al volver a empezar.
 
 - Las variantes cambian **solo la URL base** (0002). Con la réplica propia, eso es la intención para la variante Tabbie: las diferencias que aparezcan al conectar se ajustan entonces (0010). La única otra diferencia es técnica: la variante local permite HTTP sin cifrar, solo hacia la máquina de desarrollo, porque Toxiproxy y la réplica local no tienen TLS. Las otras dos exigen HTTPS.
 - Las tres usan el **proyecto de Firebase de Tabbie** (0002), donde hay que registrar la app Android. Como el identificador de la app es el mismo en las tres (`com.tabbie.waiter`, DP-88), alcanza con un registro, y en un mismo dispositivo se instala una variante a la vez.
-- **En el proyecto Gradle (TK-04):** son los `productFlavors` `local`, `demo` y `tabbie`. La URL base va a `BuildConfig.URL_BASE`: `http://10.0.2.2:3000/` en `local`; en `demo` y `tabbie`, un host `.invalid` hasta que existan la réplica de demo y la URL del backend real, que no están en ningún documento (DP-90). `-PurlBase=…` la reemplaza en la variante que se compila. La variante local permite HTTP sin cifrar solo hacia `10.0.2.2` (el emulador) y `localhost` (una tablet con `adb reverse`), en `android/app/src/local/res/xml/network_security_config.xml`.
+- **En el proyecto Gradle (TK-04):** son los `productFlavors` `local`, `demo` y `tabbie`. La URL base va a `BuildConfig.URL_BASE`: `http://10.0.2.2:3000/` en `local`; en `demo`, la réplica de Railway (`https://tabbie-waiter-production.up.railway.app/`); en `tabbie`, un host `.invalid` hasta que exista la URL del backend real, que no está en ningún documento (DP-90). `-PurlBase=…` la reemplaza en la variante que se compila. La variante local permite HTTP sin cifrar solo hacia `10.0.2.2` (el emulador) y `localhost` (una tablet con `adb reverse`), en `android/app/src/local/res/xml/network_security_config.xml`.
 - **La configuración de Firebase** es `android/app/google-services.json`, un archivo local que deja el humano y no se versiona (DP-89).
 
 ### 2.4 Secretos
@@ -233,7 +233,7 @@ Ninguna se borra al volver a empezar.
 - Nunca entran al repo. El repo trae un **archivo de ejemplo** con los nombres de la sección 5 y sin valores.
 - Cada entorno tiene su propio secreto del JWT: un JWT de la réplica local no vale en la demo.
 - La clave con la que se firma el APK tampoco entra al repo.
-- Las credenciales de las cuentas de prueba **no se publican** ni se entregan con el formulario: la evidencia de lo que las necesita es el video enlazado en el `Readme.md` ([0009](../adr/0009-publicacion-del-repo-y-credenciales.md); DP-35).
+- Las credenciales de las cuentas de prueba **no se publican**. El formulario de entrega trae solo el primer mozo del restaurante 1, para la demo; la evidencia de lo demás es el video enlazado en el `Readme.md` ([0009](../adr/0009-publicacion-del-repo-y-credenciales.md); DP-35).
 - Ninguna credencial ni cuenta entra al repo, aunque el repo sea público hasta la entrega final (DP-01). El hook de pre-commit de `.claude/hooks/` bloquea `.env`, la cuenta de servicio de Firebase, `JWT_SECRET`, los tokens de MercadoPago, las contraseñas de las cuentas de prueba y los emails que no son del dominio de prueba (DP-07), y la CI corre gitleaks en cada PR (sección 6).
 
 ## 3. Despliegue de la demo

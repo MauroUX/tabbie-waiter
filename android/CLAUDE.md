@@ -142,6 +142,6 @@ Desde `android/`, en Bash (`./gradlew`) o en PowerShell (`.\gradlew.bat`). No in
 - **Antes de un script que usa Docker,** ni `COMPOSE_PROJECT_NAME` ni `PORT` en el entorno: Compose les da prioridad sobre `--env-file`, y la réplica se levanta en otro proyecto o en otro puerto. `sesion-en-dispositivo.sh` quita `COMPOSE_PROJECT_NAME`; `PORT` se quita a mano (`env -u PORT …`).
 - **En una tablet física,** la variante local se compila con `-PurlBase=http://localhost:<puerto>/` y se usa con `adb reverse tcp:<puerto> tcp:<puerto>`: `10.0.2.2` es la máquina de desarrollo solo en el emulador (DP-98).
 - **`google-services.json`** va en `app/` y no se versiona (DP-89). Sin él, la app compila y el inicio de sesión falla con `motivo=sin-configuracion-de-firebase`.
-- **Las URLs de `demo` y `tabbie`** son hosts `.invalid` hasta que existan (DP-90). `-PurlBase=…` reemplaza la URL de la variante que se compila.
+- **La URL de `demo`** es la réplica de Railway (`https://tabbie-waiter-production.up.railway.app/`); la de `tabbie` es un host `.invalid` hasta que exista (DP-90). `-PurlBase=…` reemplaza la URL de la variante que se compila.
 - **Con `adb shell` en Git Bash,** `MSYS_NO_PATHCONV=1`: si no, `/sdcard/…` se convierte en una ruta de Windows.
 - **Firebase escribe el email del mozo en Logcat,** con la etiqueta `FirebaseAuth` (DP-96): no se pega Logcat entero en un PR ni en un informe.

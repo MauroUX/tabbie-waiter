@@ -49,11 +49,11 @@ android {
         }
         create("demo") {
             dimension = "entorno"
-            // Hueco: la réplica de demo en Railway todavía no existe (DP-90).
+            // La réplica de demo en Railway (infraestructura.md, 2.2), desplegada el 2026-12-15 (DP-90).
             buildConfigField(
                 "String",
                 "URL_BASE",
-                comillas(urlBase ?: "https://replica-demo.invalid/")
+                comillas(urlBase ?: "https://tabbie-waiter-production.up.railway.app/")
             )
         }
         create("tabbie") {
