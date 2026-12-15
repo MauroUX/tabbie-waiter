@@ -86,6 +86,27 @@ class RepositorioDeCobros(
     private var t06Salidas = 0
     private var t06Aplicada = 0
 
+    /** Las T06 en curso y lo que cambiaron los eventos que llegaron mientras tanto (D2 y D6 de TK-15). */
+    private val t06EnCurso = mutableListOf<CambiosDuranteLaT06>()
+
+    private class CambiosDuranteLaT06 {
+        val agregadas = mutableListOf<SolicitudDeCobro>()
+        val quitadas = mutableSetOf<String>()
+
+        val hay get() = agregadas.isNotEmpty() || quitadas.isNotEmpty()
+
+        fun agrego(solicitud: SolicitudDeCobro) {
+            quitadas -= solicitud.id
+            agregadas.removeAll { it.id == solicitud.id }
+            agregadas += solicitud
+        }
+
+        fun quito(solicitudId: String) {
+            agregadas.removeAll { it.id == solicitudId }
+            quitadas += solicitudId
+        }
+    }
+
     /** La ronda de T07, desde que arranca; null antes (todavía no hay mesas) y después de cortarse. */
     private var rondas: ConsultaPeriodica? = null
 
@@ -119,12 +140,14 @@ class RepositorioDeCobros(
         when (evento) {
             is EventoDeTabbie.SolicitudPedida -> {
                 versionDeEventos++
+                t06EnCurso.forEach { it.agrego(evento.solicitud) }
                 agregar(evento.solicitud)
                 solicitudesPeriodicas.avisar()
             }
 
             is EventoDeTabbie.SolicitudQuitada -> {
                 versionDeEventos++
+                t06EnCurso.forEach { it.quito(evento.solicitudId) }
                 quitar(evento.solicitudId)
                 solicitudesPeriodicas.avisar()
             }
@@ -145,7 +168,17 @@ class RepositorioDeCobros(
         rondas?.reconectar() ?: run { primeraRondaConReconexion = true }
     }
 
-    /** La T06 de la actualización antes de terminar una acción (DP-153). */
+    /**
+     * La T06 de la revisión previa de confirmar: devuelve lo que trajo esa T06, sin las solicitudes que
+     * quitó un evento llegado mientras estaba en curso, y sin sumar las que agregó (D2 y D6 de TK-15).
+     */
+    suspend fun revisarSolicitudes(): ResultadoDeSolicitudes =
+        consultarSolicitudes(Origen.ACCION, loQueTrajo = true)
+
+    /**
+     * La T06 de la actualización antes de terminar una acción (DP-153): lo que trajo, más las que agregó
+     * un evento llegado mientras estaba en curso, sin las que quitó (D2 y D6 de TK-15).
+     */
     suspend fun actualizarSolicitudes(): ResultadoDeSolicitudes =
         consultarSolicitudes(Origen.ACCION)
 
@@ -191,7 +224,24 @@ class RepositorioDeCobros(
         )
     }
 
-    private suspend fun consultarSolicitudes(origen: Origen): ResultadoDeSolicitudes {
+    private suspend fun consultarSolicitudes(
+        origen: Origen,
+        loQueTrajo: Boolean = false
+    ): ResultadoDeSolicitudes {
+        val cambios = CambiosDuranteLaT06()
+        t06EnCurso += cambios
+        try {
+            return consultarSolicitudes(origen, loQueTrajo, cambios)
+        } finally {
+            t06EnCurso -= cambios
+        }
+    }
+
+    private suspend fun consultarSolicitudes(
+        origen: Origen,
+        loQueTrajo: Boolean,
+        cambios: CambiosDuranteLaT06
+    ): ResultadoDeSolicitudes {
         val version = versionDeEventos
         val numero = ++t06Salidas
         val respuesta = consultar { api.solicitudes() }
@@ -214,14 +264,27 @@ class RepositorioDeCobros(
                 else -> ResultadoDeSolicitudes.Fallida
             }
         }
-        // Ya llegó otro evento, que pidió otra consulta: esta respuesta puede estar vieja.
-        if (version != versionDeEventos || numero < t06Aplicada) {
-            return ResultadoDeSolicitudes.Solicitudes(actual.value.solicitudes.orEmpty())
-        }
-        t06Aplicada = numero
         val elementos = (respuesta as RespuestaDeConsulta.Datos).valor
         val leidas = elementos.map { LectorDeSolicitudes.leer(it) }
         val solicitudes = leidas.filterNotNull()
+        // Ya llegó otro evento, que pidió otra consulta: esta respuesta puede estar vieja y no se
+        // aplica al estado (DP-110). Lo que devuelve suma o resta lo que cambiaron los eventos que
+        // llegaron mientras estaba en curso: la revisión, solo lo que quitaron; la actualización,
+        // también lo que agregaron (D2 y D6 de TK-15).
+        if (version != versionDeEventos || numero < t06Aplicada) {
+            val sinQuitadas = solicitudes.filter { it.id !in cambios.quitadas }
+            val devuelta = when {
+                !cambios.hay -> if (loQueTrajo) solicitudes else actual.value.solicitudes.orEmpty()
+
+                loQueTrajo -> sinQuitadas
+
+                else -> sinQuitadas + cambios.agregadas.filter { agregada ->
+                    solicitudes.none { it.id == agregada.id }
+                }
+            }
+            return ResultadoDeSolicitudes.Solicitudes(devuelta)
+        }
+        t06Aplicada = numero
         aplicar(solicitudes, ilegibles = leidas.size - solicitudes.size, origen = origen)
         return ResultadoDeSolicitudes.Solicitudes(actual.value.solicitudes.orEmpty())
     }

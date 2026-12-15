@@ -1,0 +1,34 @@
+método: com.tabbie.waiter.pagos.ConfirmarOEliminarDispositivoTest#HU_07_c3_eliminarLasDosSolicitudesBajaElIndicadorDeAUnoYAvisaCadaUna
+tamaño: 1280
+inicio: 2026-12-14T22:26:09Z
+fin: 2026-12-14T22:26:24Z
+resultado: pasó
+
+--- salida de la prueba
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      pagos.ConfirmarOEliminarDispositivoTest#HU_07_c3_eliminarLasDosSolicitudesBajaElIndicadorDeAUnoYAvisaCadaUna
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+
+--- registro de diagnóstico (etiqueta TabbieDiag)
+2026-12-14T22:26:20.203031Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-15T14:26:20Z
+2026-12-14T22:26:20.228693Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-15T14:26:20Z
+2026-12-14T22:26:20.407742Z solicitudes actualizadas origen=consulta cantidad=2
+2026-12-14T22:26:20.409988Z solicitud agregada origen=consulta solicitud=bdeb8b2a-17ad-413b-aefa-5ab47d7da65e mesa=2 sesion=1
+2026-12-14T22:26:20.410185Z solicitud agregada origen=consulta solicitud=2ce50e40-135d-4c25-997e-64908858b109 mesa=2 sesion=1
+2026-12-14T22:26:20.412978Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
+2026-12-14T22:26:20.430372Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-14T22:26:20.904761Z punto de espera origen=accion accion=solicitud-de-cobro objetivo=2ce50e40-135d-4c25-997e-64908858b109
+2026-12-14T22:26:21.511348Z accion enviada origen=accion accion=eliminar-solicitud
+2026-12-14T22:26:21.521672Z resultado de la accion origen=accion accion=eliminar-solicitud resultado=hecha
+2026-12-14T22:26:21.524942Z solicitud quitada origen=evento solicitud=2ce50e40-135d-4c25-997e-64908858b109 mesa=2 sesion=1
+2026-12-14T22:26:22.058249Z actualizacion antes de terminar origen=accion accion=eliminar-solicitud mesas=ok solicitudes=ok
+2026-12-14T22:26:22.058342Z accion terminada origen=accion accion=eliminar-solicitud
+2026-12-14T22:26:22.695877Z accion enviada origen=accion accion=eliminar-solicitud
+2026-12-14T22:26:22.737626Z solicitud quitada origen=evento solicitud=bdeb8b2a-17ad-413b-aefa-5ab47d7da65e mesa=2 sesion=1
+2026-12-14T22:26:22.740407Z resultado de la accion origen=accion accion=eliminar-solicitud resultado=hecha
+2026-12-14T22:26:22.757462Z actualizacion antes de terminar origen=accion accion=eliminar-solicitud mesas=ok solicitudes=ok
+2026-12-14T22:26:22.757756Z accion terminada origen=accion accion=eliminar-solicitud
+
+--- lo que anotó la prueba (etiqueta TabbiePrueba)

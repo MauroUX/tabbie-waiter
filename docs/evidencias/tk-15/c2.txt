@@ -1,0 +1,32 @@
+método: com.tabbie.waiter.pagos.ConfirmarOEliminarDispositivoTest#HU_07_c2_confirmarSacaLaSolicitudAvisaYSubeLoPagadoEnElMontoSinPropina
+tamaño: 1280
+inicio: 2026-12-14T22:25:14Z
+fin: 2026-12-14T22:25:30Z
+resultado: pasó
+
+--- salida de la prueba
+Installed on 1 device.
+Installed on 1 device.
+PASÓ      pagos.ConfirmarOEliminarDispositivoTest#HU_07_c2_confirmarSacaLaSolicitudAvisaYSubeLoPagadoEnElMontoSinPropina
+
+Pasaron 1 · se saltearon 0 · fallaron 0
+
+--- registro de diagnóstico (etiqueta TabbieDiag)
+2026-12-14T22:25:26.655569Z sesion iniciada origen=inicio-de-sesion rol=waiter restaurante=11111111-1111-4111-8111-111111111111 vence=2026-12-15T14:25:26Z
+2026-12-14T22:25:26.665766Z conexion de eventos abierta origen=sesion respuesta=200 vence=2026-12-15T14:25:26Z
+2026-12-14T22:25:26.755944Z solicitudes actualizadas origen=consulta cantidad=1
+2026-12-14T22:25:26.756479Z solicitud agregada origen=consulta solicitud=698a464a-066f-4bae-be5f-08d41fb030e8 mesa=1 sesion=1
+2026-12-14T22:25:26.760006Z mesas actualizadas origen=consulta cantidad=1 sesiones=[1]
+2026-12-14T22:25:26.760089Z pedido confirmado origen=consulta pedido=1 mesa=1 sesion=1
+2026-12-14T22:25:26.876058Z cobros actualizados origen=consulta sesion=1 cantidad=0
+2026-12-14T22:25:27.504758Z punto de espera origen=accion accion=solicitud-de-cobro objetivo=698a464a-066f-4bae-be5f-08d41fb030e8
+2026-12-14T22:25:28.112539Z accion enviada origen=accion accion=confirmar-pago
+2026-12-14T22:25:28.133222Z resultado de la accion origen=accion accion=confirmar-pago resultado=hecha
+2026-12-14T22:25:28.148559Z solicitudes actualizadas origen=accion cantidad=0
+2026-12-14T22:25:28.148664Z solicitud quitada origen=accion solicitud=698a464a-066f-4bae-be5f-08d41fb030e8 mesa=1 sesion=1
+2026-12-14T22:25:28.149493Z mesas actualizadas origen=accion cantidad=1 sesiones=[1]
+2026-12-14T22:25:28.150706Z actualizacion antes de terminar origen=accion accion=confirmar-pago mesas=ok solicitudes=ok
+2026-12-14T22:25:28.150791Z accion terminada origen=accion accion=confirmar-pago
+
+--- lo que anotó la prueba (etiqueta TabbiePrueba)
+c2 pagado antes=0.00 despues=1500.00 noTipAmount=1500

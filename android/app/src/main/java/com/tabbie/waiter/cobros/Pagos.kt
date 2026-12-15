@@ -56,7 +56,8 @@ fun SolicitudDeCobro.medioDePago(): MedioDePago = when {
 data class MesaDePagos(
     val numero: Int,
     val sesionDeMesaId: Int,
-    val solicitudes: List<SolicitudDeCobro>
+    val solicitudes: List<SolicitudDeCobro>,
+    val comensales: Int = 0
 )
 
 sealed interface EstadoPagos {
@@ -94,7 +95,8 @@ fun estadoPagos(salon: EstadoSalon, cobros: EstadoDeCobros): EstadoPagos = when 
                         MesaDePagos(
                             mesa.numero,
                             mesa.sesionDeMesaId,
-                            visibles.filter { it.sesionDeMesaId == mesa.sesionDeMesaId }
+                            visibles.filter { it.sesionDeMesaId == mesa.sesionDeMesaId },
+                            mesa.comensales.cantidad
                         )
                     }
                 )

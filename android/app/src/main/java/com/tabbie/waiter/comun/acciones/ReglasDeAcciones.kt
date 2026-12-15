@@ -34,6 +34,7 @@ class ReglasDeAcciones(
     private val enCurso = MutableStateFlow(emptyMap<ClaveDeAccion, EstadoDeAccion>())
     private val enTarjeta = MutableStateFlow(emptyMap<ClaveDeAccion, Aviso.EnTarjeta>())
     private val alPie = MutableStateFlow<Aviso.AlPie?>(null)
+    private val nombres = MutableStateFlow(emptyMap<ClaveDeAccion, String>())
 
     /** La acción de cada clave tomada, para cortarla y para saber de quién es la clave. */
     private val trabajos = mutableMapOf<ClaveDeAccion, Job>()
@@ -44,6 +45,9 @@ class ReglasDeAcciones(
     val estados: StateFlow<Map<ClaveDeAccion, EstadoDeAccion>> = enCurso.asStateFlow()
     val avisosEnTarjeta: StateFlow<Map<ClaveDeAccion, Aviso.EnTarjeta>> = enTarjeta.asStateFlow()
     val avisoAlPie: StateFlow<Aviso.AlPie?> = alPie.asStateFlow()
+
+    /** Qué acción tiene tomada cada clave, por su nombre (D1 de TK-15). */
+    val nombresEnCurso: StateFlow<Map<ClaveDeAccion, String>> = nombres.asStateFlow()
 
     init {
         val inicial = sesiones.value
@@ -67,6 +71,7 @@ class ReglasDeAcciones(
     private fun <P, R> lanzarTipada(accion: Accion<P, R>): Boolean {
         val clave = accion.clave
         if (clave in enCurso.value) return false
+        nombres.update { it + (clave to accion.nombre) }
         enCurso.update { it + (clave to EstadoDeAccion.EnCurso) }
         quitarDeLaTarjeta(clave)
         val trabajo = alcance.launch(start = CoroutineStart.LAZY) {
@@ -86,7 +91,7 @@ class ReglasDeAcciones(
                 is Revision.Actuar -> {
                     puntoDeEspera?.trasLaRevision(clave)
                     val terminada = cliente.ejecutar(
-                        clave.accion,
+                        accion.nombre,
                         alActualizar = { envio: R ->
                             trasLosEnvios(clave, accion.trasLosEnvios(envio))
                         }
@@ -103,7 +108,7 @@ class ReglasDeAcciones(
             registro.anotar(
                 "accion con error inesperado",
                 Origen.ACCION.texto,
-                "accion" to clave.accion
+                "accion" to accion.nombre
             )
         } finally {
             liberar(clave, propio)
@@ -126,6 +131,7 @@ class ReglasDeAcciones(
         if (trabajos[clave] !== propio) return
         trabajos.remove(clave)
         enCurso.update { it - clave }
+        nombres.update { it - clave }
     }
 
     private fun dejar(clave: ClaveDeAccion, aviso: Aviso?) {
@@ -174,6 +180,7 @@ class ReglasDeAcciones(
         vencimientoDelPie?.cancel()
         vencimientoDelPie = null
         enCurso.value = emptyMap()
+        nombres.value = emptyMap()
         enTarjeta.value = emptyMap()
         alPie.value = null
     }

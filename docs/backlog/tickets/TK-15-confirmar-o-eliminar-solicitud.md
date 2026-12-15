@@ -26,7 +26,7 @@ Que el mozo confirme las solicitudes de cobro que cobra en persona, con un diál
 
 - **"Confirmar pago"** en el ítem de cada solicitud presencial que identifica al comensal (RF-24).
 - **El diálogo de confirmación** (RNF-9): el comensal, el monto, la propina y el tipo de pago de la solicitud; se puede cancelar sin cambiar nada (HU-07.h4).
-- **Confirmar** (T12), con las reglas comunes de Acciones de [TK-12](TK-12-mandar-a-cocina.md): una `Accion` de `cobros/` que lanza `ReglasDeAcciones` (`comun/acciones/`), con la clave `confirmar-pago` y el id de la solicitud como objetivo, y el aviso de resultado con `AvisoEnTarjeta` y `AvisoAlPie` (DP-165 a DP-171):
+- **Confirmar** (T12), con las reglas comunes de Acciones de [TK-12](TK-12-mandar-a-cocina.md): una `Accion` de `cobros/` que lanza `ReglasDeAcciones` (`comun/acciones/`), con el nombre `confirmar-pago` y un bloqueo por solicitud que comparte con "Eliminar" (`ClaveDeAccion("solicitud-de-cobro", <requestId>)`, DP-205), y el aviso de resultado con `AvisoEnTarjeta` y `AvisoAlPie` (DP-165 a DP-171):
   - **revisión previa:** revisa que la solicitud siga en T06 antes de confirmar; si ya no está, avisa y no confirma (HU-07.h2);
   - **bloqueo, sin reintentos y actualización posterior**, como en TK-12.
 - **Solicitud sin comensal identificado** (RF-25): no la confirma, y explica que se registre el monto como cobro manual y después se elimine la solicitud (backlog, "Solicitud que no identifica al comensal").
@@ -41,7 +41,7 @@ Que el mozo confirme las solicitudes de cobro que cobra en persona, con un diál
 
 ## Dónde se trabaja
 
-- **Carpetas** ([estructura.md](../../architecture/estructura.md)): `cobros/`, donde viven "Pagos" y sus acciones, con sus pruebas. Usa, sin cambiarlos, el cliente de `comun/red/` y las reglas comunes de Acciones.
+- **Carpetas** ([estructura.md](../../architecture/estructura.md)): `cobros/`, donde viven "Pagos" y sus acciones, con sus pruebas. Usa el cliente de `comun/red/` y las reglas comunes de Acciones: `ClienteDeAcciones` no cambia; `ApiTabbie` suma T12 y T13, y `ReglasDeAcciones` suma el nombre de cada acción y qué acción tiene tomada cada clave (DP-205).
 - **Componentes** ([componentes.md](../../architecture/componentes.md), sección 1): Acciones ("Confirmar una solicitud" y "Eliminar una solicitud"), Pantalla "Pagos", Cobros y Salón (actualización).
 - **Diseño:** las imágenes del campo "Diseño", y la [guía del sistema de diseño](../../design/sistema-de-diseno.md), secciones 4.8, 4.10, 5.5, 6.3 y 7.3. El tema y los componentes genéricos ya están en `comun/ui/`.
 
