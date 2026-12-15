@@ -33,7 +33,7 @@ Tabbie Waiter App es una app Android para tablet con la que el mozo opera el sal
 
 - **La app:** el APK de la variante `demo`, en el [release `v1.0.0-demo`](https://github.com/MauroUX/tabbie-waiter/releases/tag/v1.0.0-demo). Se instala en un emulador o una tablet Android.
 - **La réplica del backend:** `https://tabbie-waiter-production.up.railway.app`, en Railway, con MySQL y Redis administrados y los datos iniciales cargados.
-- **Cómo se usa:** la [parte C de la sección 1.4](#parte-c--la-demo-en-railway). El mozo de prueba se entrega con el formulario (ver [Credenciales](#credenciales)).
+- **Cómo se usa:** la [parte C de la sección 1.4](#parte-c--la-demo-en-railway), con el mozo de prueba de [Credenciales](#credenciales).
 
 **El [video del recorrido del mozo](https://youtu.be/dEc0LY4Ahuk)** muestra la app en el emulador contra la réplica y el simulador. Lo que no necesita credenciales se verifica además en local, siguiendo la parte A de las [instrucciones de instalación y verificación](#14-instrucciones-de-instalación).
 
@@ -133,7 +133,12 @@ La verificación tiene tres partes. La **parte A** corre sin credenciales: la r�
 
 <a id="credenciales"></a>**Credenciales.** Las credenciales de las cuentas de prueba y la configuración de Firebase (`replica/entornos/local.env`, `replica/entornos/cuentas.env` y `android/app/google-services.json`) no están en el repositorio ni se entregan con el formulario ([0009](docs/adr/0009-publicacion-del-repo-y-credenciales.md), actualizado el 2026-12-15). La parte A corre sin ellas, y la parte B queda documentada en el [video](https://youtu.be/dEc0LY4Ahuk). Quien tenga esos archivos repite la parte B con los pasos de abajo.
 
-Para la parte C, el formulario de entrega trae solo el email y la contraseña del **primer mozo del restaurante 1**. Es una cuenta de prueba de Firebase, sin acceso de administración: la cuenta de servicio y `JWT_SECRET` quedan como variables de Railway.
+**Mozo de prueba para la demo (parte C).** Es el primer mozo del restaurante 1, una cuenta de prueba de Firebase sin acceso de administración: la cuenta de servicio y `JWT_SECRET` quedan como variables de Railway. Se publica solo durante la revisión; después se cambia su contraseña ([0009](docs/adr/0009-publicacion-del-repo-y-credenciales.md)).
+
+| Campo | Valor |
+|---|---|
+| Email | `waiterapp.mozo1.r1@example.com` |
+| Contraseña | `zpx-ZBR3qaz1cbn6qhw` |
 
 **Requisitos**
 
@@ -283,7 +288,7 @@ Después de B4 o B5, para volver a usar la app a mano, se recrea la base con el 
 
 #### Parte C · La demo en Railway
 
-La réplica de demo corre en Railway, en `https://tabbie-waiter-production.up.railway.app`, en una sola instancia, con MySQL y Redis administrados ([infraestructura.md](docs/architecture/infraestructura.md#22-demo)). Hace falta el mozo de prueba del formulario (ver [Credenciales](#credenciales)) y, para el simulador, Docker y un clon del repositorio.
+La réplica de demo corre en Railway, en `https://tabbie-waiter-production.up.railway.app`, en una sola instancia, con MySQL y Redis administrados ([infraestructura.md](docs/architecture/infraestructura.md#22-demo)). Hace falta el mozo de prueba de [Credenciales](#credenciales) y, para el simulador, Docker y un clon del repositorio.
 
 **C1. La app.** Se descarga `tabbie-waiter-demo.apk` del [release `v1.0.0-demo`](https://github.com/MauroUX/tabbie-waiter/releases/tag/v1.0.0-demo) y se instala en un emulador o una tablet Android, en horizontal. Con el emulador de la parte B, se instala con `adb install -r tabbie-waiter-demo.apk`. Es la variante `demo`, que solo habla por HTTPS con esa réplica. Se entra con el mozo de prueba.
 
@@ -297,7 +302,20 @@ Los demás escenarios de la tabla de B3 corren igual: se saca `--env-file replic
 
 - **La base de la demo es compartida y no se recrea entre pruebas:** las mesas que alguien ocupó siguen ocupadas, y un `esc-1` sobre una mesa ocupada suma comensales a su sesión. Para empezar limpio conviene elegir una mesa libre del restaurante 1, de la 1 a la 8.
 - **Las solicitudes de cobro vencen solas a la hora** (`REDIS_EXPIRATION_TIME`).
-- **`confirmar-otra-tablet` y los demás escenarios del segundo mozo** necesitan su contraseña, que no se entrega: esos casos se ven en las pruebas de B4 y en su evidencia.
+- **`confirmar-otra-tablet` y los demás escenarios del segundo mozo** necesitan su contraseña, que no se publica: esos casos se ven en las pruebas de B4 y en su evidencia.
+
+**C3. Los flujos a verificar en la demo.** Recorren las cinco funcionalidades operativas sobre una mesa libre; en el ejemplo, la 4. Cada escenario se corre con el comando de C2, cambiando lo que va después de `simulador` y antes de `--replica`. `<guestId1>` y `<guestId2>` son los dos `guestId` de la línea JSON que escribe `esc-1`.
+
+| # | Flujo | Qué se hace | Qué se ve en la app |
+|---|---|---|---|
+| 1 | Inicio de sesión (HU-01) | Se entra con el mozo de prueba. Después se cierra la app y se vuelve a abrir | Entra a "Órdenes". Al reabrir, la sesión sigue y no pide la contraseña |
+| 2 | "Órdenes" (HU-02) | `esc-1 --mesa 4 --comensales 2` y después `esc-2 --mesa 4 --pedidos 2 --productos 3x2,6 --invitado <guestId1>` | La tarjeta de la mesa 4 aparece en "Pendientes" sin tocar nada, con los pedidos por categoría, los comensales, el total y lo pagado. El cronómetro cambia de color a los 60, 120 y 180 s, los umbrales del restaurante 1 |
+| 3 | Pedido de ayuda (HU-02.c4) | `esc-4 --mesa 4 --invitado <guestId2>` | La tarjeta muestra el ícono de ayuda |
+| 4 | Mandar a cocina (HU-04) | Se aprieta "Mandar a cocina" en la tarjeta de la mesa 4 | Los pedidos pasan a "Ingresadas" |
+| 5 | "Pagos" (HU-06) | `esc-5 --mesa 4 --monto 2000 --propina 200 --metodo Cash --invitado <guestId1>` | En "Pagos", la solicitud con el comensal, el monto, la propina y el tipo de pago. El indicador de la navegación marca una pendiente |
+| 6 | Confirmar un pago (HU-07) | "Confirmar pago" en esa solicitud, y se confirma en el diálogo | El diálogo repite los datos. Al confirmar, lo pagado de la mesa sube 2000, en "Pagos" y en "Órdenes" |
+| 7 | Eliminar una solicitud (HU-07) | `esc-6 --mesa 4 --monto 1000`, y después "Eliminar" en esa solicitud | Sale "sin comensal identificado", con "Confirmar pago" deshabilitado. Al eliminarla desaparece sin pedir confirmación, y el indicador baja |
+| 8 | Sin conexión (RNF-4) | Se activa el modo avión del emulador o la tablet, y a los 10 s se desactiva | Entre los 5 y los 7 s aparece el aviso de que no hay conexión. Al volver, se quita solo en 5 s y la pantalla se pone al día |
 
 ---
 
