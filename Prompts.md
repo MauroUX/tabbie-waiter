@@ -2,6 +2,20 @@
 Puedes añadir adicionalmente la conversación completa como link o archivo adjunto si así lo consideras
 
 
+## Prompts clave
+
+Cinco prompts, uno por fase, que muestran cómo se usó la IA en todo el ciclo:
+
+1. **Contexto y producto · [`1·P1`](#p-1-1):** documenta el panel de mozos actual con trazabilidad, de cada llamada del front al backend y a las tablas que toca, sin decidir por criterio propio qué involucra al mozo. El PRD, las historias y la arquitectura se apoyan en ese documento.
+2. **Arquitectura · [`2.1·P1`](#p-2-1-1):** los ADRs, con las decisiones ya tomadas por el humano y una sola ronda de cuestionamiento: la IA transcribe y discute, pero no decide.
+3. **Historias · [`5·P2`](#p-5-2):** el humano escribe el camino feliz de cada historia, y la IA lo pasa a Dado / Cuando / Entonces y busca los huecos, que decide el humano.
+4. **Código · [`7·P11`](#p-7-11):** TK-12, "Mandar a cocina", en paralelo con otros dos tickets. Dice solo lo que el ticket y el harness no dicen, y pone en verde el E2E.
+5. **Tests · [`2.6·P1`](#p-2-6-1):** el E2E del flujo principal, escrito antes que las pantallas que prueba y en rojo hasta TK-12.
+
+No hay un prompt de despliegue, porque no hubo despliegue público.
+
+---
+
 ## Flujo de trabajo con IA
 
 **Herramientas**
@@ -43,6 +57,20 @@ Así quedan los documentos de `docs/`; el `Readme.md` los resume y los enlaza.
 
 Los secretos los carga siempre el humano: la IA escribe los `.example` con los nombres y para.
 
+**Hasta la entrega final**
+- **El diseño se cerró antes de las pantallas.** Tres prompts (`1·P4` a `1·P6`, que no entran en la sección 1 por el límite de 3) escribieron la guía del sistema de diseño con su `tokens.css`, la hoja de componentes y una maqueta en HTML y PNG por estado de cada pantalla. Un prompt de setup lo llevó al código y al harness:
+  - el tema y los componentes genéricos en Compose;
+  - una captura de Roborazzi por `@Preview`, verificada en la CI;
+  - un test que falla si un color del tema no coincide con `tokens.css`;
+  - el hook `color-con-nombre`, que avisa si una pantalla escribe un color literal;
+  - la skill `app-feature`, cuyo plan dice qué imagen implementa cada estado.
+- **El E2E se escribió primero** ([`2.6·P1`](#p-2-6-1)), antes de TK-05 y de las pantallas que prueba: iniciar sesión, ver las mesas en "Pendientes", "Mandar a cocina" y verlas en "Ingresadas". Quedó congelado con su huella y con su propio comando, y estuvo en rojo hasta TK-12, que lo puso en verde sin cambiarlo.
+- **Tickets en paralelo,** en cuatro olas de dos o tres tickets:
+  - tres clones del repo, uno por sesión, porque la réplica no se puede probar en un worktree;
+  - un dueño por archivo: cada ticket tiene sus carpetas, su archivo de textos y su rango de DP, y lo que se comparte se reparte en el prompt;
+  - el emulador y la réplica del puerto 3000 son uno solo, y se usan por turnos que reparte el humano;
+  - un ticket que depende de otro de la misma ola escribe su código y sus pruebas locales enseguida, y rebasa sobre el otro ya mergeado antes de su turno en el dispositivo.
+
 **Cómo se escriben los prompts**
 - Un solo objetivo por prompt.
 - Las decisiones ya tomadas, escritas en el prompt para que la IA no las vuelva a decidir.
@@ -65,6 +93,10 @@ Los secretos los carga siempre el humano: la IA escribe los `.example` con los n
 - En la revisión de la Entrega 1, la réplica dejó de ser una copia del backend de Tabbie: se construye desde el contrato documentado, sin leer su código y sin oráculo, contra la recomendación de la IA (ADR 0010).
 - Los huecos del contrato y del modelo de datos los decidió el humano en cada change (DP-55 a DP-96), y las credenciales las cargó siempre el humano.
 - Después de dos tickets con prompts largos, se pidió que el prompt de cada ticket diga solo lo propio del ticket, y el ritual quedó en `AGENTS.md` y las skills.
+- El diseño, en alta fidelidad y cerrado antes de los tickets de pantalla, sin un ticket nuevo: la IA proponía un TK-17 "Sistema de diseño", y la interfaz la hace el ticket de cada funcionalidad.
+- El E2E va antes de TK-05, aunque la IA lo proponía después de TK-12, y con Compose UI test en lugar de Maestro (DP-107).
+- Por el atraso, se pidió paralelizar los tickets.
+- TK-16 quedó fuera: con TK-15 ya hay cinco historias.
 
 ---
 
@@ -81,6 +113,8 @@ Los secretos los carga siempre el humano: la IA escribe los `.example` con los n
 ---
 
 ## 1. Descripción general del producto
+
+<a id="p-1-1"></a>
 
 **Prompt 1:**
 
@@ -290,6 +324,8 @@ No corrijas nada por tu cuenta: listalo para que yo decida.
 ## 2. Arquitectura del Sistema
 
 ### **2.1. Diagrama de arquitectura:**
+
+<a id="p-2-1-1"></a>
 
 **Prompt 1:**
 
@@ -678,7 +714,66 @@ Escribir `docs/architecture/seguridad.md`: las prácticas de seguridad de la app
 
 ### **2.6. Tests**
 
+<a id="p-2-6-1"></a>
+
 **Prompt 1:**
+
+```text
+[Sección 2.6 · Prompt 1]
+
+## Contexto
+La entrega final pide un E2E del flujo principal. Lo escribimos ahora, antes de TK-05, y queda en rojo hasta TK-12: es la especificación ejecutable de lo que falta. No programes ninguna pantalla para ponerlo en verde.
+
+## Antes de nada
+1. Pasá a `final-project-mc`, al día con `origin` y sin cambios. Creá `mc/e2e-flujo-principal`.
+2. Leé `android/CLAUDE.md`, `android/app/src/androidTest/`, `android/scripts/pruebas-en-dispositivo.sh`, TK-09, TK-11 y TK-12 con sus criterios, y las maquetas O-04, O-12 y O-12b.
+
+## El flujo
+- **Dado** que la mesa 4 del restaurante 1 tiene tres pedidos confirmados y la mesa 5 tiene uno (ESC-2)
+1. El primer mozo del restaurante 1 inicia sesión.
+2. Ve "Órdenes", con las mesas 4 y 5 en "Pendientes".
+3. Aprieta "Mandar a cocina" en la mesa 4: la 4 deja de verse en "Pendientes" y la 5 sigue.
+4. En "Ingresadas" ve los tres pedidos de la mesa 4, y ninguno de la 5.
+
+## Qué se hace
+1. **El test,** `FlujoPrincipalE2ETest`, en `androidTest/`:
+   - un solo test, que actúa y comprueba solo por la pantalla: ni Logcat ni HTTP;
+   - si falla, el mensaje dice en qué paso;
+   - busca por los textos del diseño. Donde no alcance, por un `testTag` que declares en el plan. Los de hoy (`campo-email`, `mesa-N`) se mantienen.
+2. **Un comando,** `bash android/scripts/e2e.sh`, que lo corre desde cero:
+   - comprueba Docker, el emulador y la contraseña de prueba, y si falta algo lo dice y sale con error;
+   - recrea la base con `local.env`, espera a que esté cargada y corre ESC-2 en las mesas 4 y 5;
+   - borra los datos de la app (desde TK-11 la sesión queda guardada);
+   - corre el test con `pruebas-en-dispositivo.sh` y guarda una captura del final, también si falla.
+3. **El verde vacío:** `pruebas-en-dispositivo.sh` acepta hoy `OK (0 tests)` y una clase con todo salteado. Que las dos cosas fallen. Las pruebas que `assumeTrue` saltea según la variante tienen que seguir funcionando: decime en el plan cómo las distinguís.
+4. **El rojo aparte:** correr todas las pruebas del dispositivo no incluye el E2E.
+5. **La CI** compila `androidTest/`, sin correrlo.
+6. **Documentación:**
+   - TK-09, TK-11 y TK-12: en su DoD, hasta qué paso tiene que llegar el E2E. Con TK-09, el 2; con TK-11, sigue llegando al 2 con la pantalla nueva; con TK-12, completo. En TK-12, además, es la prueba de HU-04.c1: no se escribe otra;
+   - la decisión DP-107 en `docs/backlog/tickets/README.md`: E2E con Compose UI test en el emulador y no con Maestro, escrito antes que las pantallas, fuera de la CI;
+   - la sección 2.6 del `Readme.md`, `android/CLAUDE.md` (comandos) y `docs/ia/harness.md`.
+
+## Cómo se trabaja
+- **Plan, y pará.** Incluye el contrato del test (textos y `testTag` por paso), cómo reconoce los tres pedidos de la mesa 4 y cómo aísla el rojo.
+- **El test lo escribe `android-test-writer`.** Sin change de OpenSpec: no hay comportamiento nuevo, y los scenarios los copian TK-09, TK-11 y TK-12.
+- **Congelá la huella del test** y dejala en el informe: los tickets siguientes no lo cambian sin mi OK.
+
+## Reglas
+- `e2e.sh` hace `down -v`: antes de la primera corrida, mi OK. Nunca leas `local.env` ni muestres la contraseña.
+- Si el test necesita un dato que ni el diseño ni los criterios dicen, es un hueco: preguntame.
+- Commits con la skill `commit` y mi OK. Push y PR con mi OK. El merge, nunca.
+
+## Criterios de éxito
+- `bash android/scripts/e2e.sh` corre dos veces seguidas sin tocar nada, y las dos fallan en el paso 2, con el paso 1 cumplido. Mostralo, con la captura.
+- Con una clase que no existe y con una que se saltea entera, `pruebas-en-dispositivo.sh` sale con error. Mostralo.
+- `bash android/scripts/pruebas-en-dispositivo.sh local` sigue en verde con sus datos, sin el E2E.
+- La CI pasa en el PR, y un error de compilación a propósito en `androidTest/` la hace fallar. Comprobalo en local, con el mismo comando de la CI.
+
+## Informe final
+El contrato del test, su huella, las dos corridas, y qué le pide el E2E a TK-09, TK-11 y TK-12.
+```
+
+**Ajuste humano:** La IA proponía agregar el E2E después de TK-12, y lo puse antes de TK-05, escrito entero y en rojo hasta TK-12, como la especificación ejecutable de lo que faltaba. También corregí a la IA, que decía que ningún ticket cubría el E2E: `WsC1DispositivoTest` ya era uno corto, y TK-12 pedía probar HU-04.c1 en el dispositivo. En el plan confirmé Compose UI test en el emulador en lugar de Maestro, fuera de la CI, y que el test quedara congelado con su huella: ningún ticket lo cambia sin mi OK (DP-107).
 
 **Prompt 2:**
 
@@ -822,6 +917,8 @@ La base es `docs/prd/tabbie-waiter-mvp.md` y `docs/context/panel-mozos-actual.md
 ```
 
 **Ajuste humano:** Acepté el corte en 8 historias Must y 3 Should, aunque supera la meta de 3 a 5 Must y 1 o 2 Should, porque agrupar daba historias que no pasaban Small. Acepté las propuestas de la IA para los pendientes del PRD y sus 4 cuestionamientos, incluido que el walking skeleton se encargue de los avisos en tiempo real, la reconexión y la recuperación después de un corte.
+
+<a id="p-5-2"></a>
 
 **Prompt 2:**
 
@@ -1108,7 +1205,7 @@ No planifiques todos los tickets en detalle antes de escribir el primero.
 
 ### 7. Pull Requests
 
-Cada prompt de esta sección ejecuta un ticket de punta a punta y termina en un PR, así que van acá. En la Entrega 2 hubo cuatro (TK-01 a TK-04); estos son los tres que muestran cada tipo de ticket: backend, datos y frontend. El de TK-03 ya era más corto, porque el ritual del ticket pasó al harness.
+Cada prompt de esta sección ejecuta un ticket de punta a punta y termina en un PR, así que van acá. Hubo quince, de TK-01 a TK-15. Estos tres muestran cómo cambió el prompt: el de TK-01 trae el ritual entero; el de TK-04 dice solo lo propio del ticket, porque el ritual pasó al harness; y el de TK-12 corre en paralelo con otros dos tickets y pone en verde el E2E.
 
 **Prompt 1:**
 
@@ -1177,72 +1274,6 @@ Ya sé que estos puntos están abiertos. Traelos al plan como propuesta, con su 
 **Prompt 2:**
 
 ```text
-[Sección 7 · Prompt 2]
-
-## Contexto
-Arrancamos TK-02: los datos iniciales sintéticos y las cuentas de prueba. TK-01 está mergeado y archivado, y su calibración ya está en `replica-feature`. Es el primer ticket de tipo Datos: la skill `datos-iniciales` todavía no existe y `dbhub` tampoco. TK-04, el corte de la Entrega 2, depende de este ticket.
-
-## Antes de nada
-1. `git branch --show-current`, `git status --short` y `git fetch`. Tenés que estar en `feature/entrega-2-mc`, al día con `origin` y sin cambios. Si no, pará.
-2. Creá la rama `mc/tk-02-datos-iniciales` desde ahí. Te lo pido yo.
-3. Comprobá `docker info`, `openspec config list` y `gh auth status`. Si algo falla, pará y decime.
-4. Comprobá si existe `.claude/hooks/valores-prohibidos.local`, solo con `test -f`. No lo abras. Decime si está.
-
-## Objetivo
-TK-02 terminado según su DoD, en `mc/tk-02-datos-iniciales`, con el PR abierto hacia `feature/entrega-2-mc` y `Closes #3`.
-
-## Cómo se trabaja
-Seguí "Cómo se trabaja un ticket" de `AGENTS.md`, en orden, sin saltear pasos:
-1. **El issue:** `gh issue view 3`, solo lectura, y el ticket entero: `docs/backlog/tickets/TK-02-datos-iniciales.md`.
-2. **El change** (`/opsx:propose`):
-   - un scenario por criterio heredado, con su ID y su texto copiado (DP-08): SEG-c11, y WS-c1 solo en la parte que dice el ticket;
-   - lo que el ticket pide probar aunque no sea un criterio (la recarga desde cero, el script de Firebase sin duplicados y DP-58: un ID token válido sin `email` recibe 401 sin JWT), con su origen (DoD o DP), nunca como criterio inventado;
-   - el no-alcance del ticket.
-3. **Gate 1.** Mostrame el change y **esperá mi OK**. Sin OK no hay código.
-4. **`/opsx:apply` con la skill `replica-feature`.** No hay skill de Datos todavía: usá su ciclo, con los controles de Datos dentro del plan (ver abajo). Su plan es el segundo gate: **esperá mi OK** antes de lanzar `test-writer`.
-5. `/opsx:verify`, commits con la skill `commit`, el PR y el informe final.
-
-## Lo que el plan tiene que resolver
-Traelo al plan como propuesta, con su porqué:
-- **Los controles de Datos** (DoD de Datos y M10 L1): cómo se comprueban contra la base real, no contra el código, los enums, las FK que aceptan nulos pero se llenan, el uuid de `restaurant.id`, los umbrales ordenados y los precios sin decimales; cómo se cuenta antes y después de cada carga; y cómo se demuestra que dos cargas desde cero dan el mismo resultado.
-- **`dbhub`:** cómo se enciende con un usuario de solo lectura sobre la base del Compose, con la contraseña leída del archivo local por el lanzador y nunca escrita en el repo. Si no entra en este ticket sin demorarlo, proponé dejarlo afuera y decime qué lo reemplaza para los controles.
-- **Las contraseñas de las cuentas de prueba:** de dónde las lee el script de `replica/firebase/` (archivo local ignorado con su `.example` de solo nombres, o variables de entorno), y cómo queda cubierto que el hook las bloquee.
-- **Los correos de las cuentas:** van en el SQL, y el hook bloquea correos (lo vimos en los `package-lock.json` de TK-01). Comprobá con los tests del hook qué pasa con el dominio reservado para ejemplos y proponé cómo se resuelve sin debilitar el hook.
-- **El ID token para la prueba de T01:** cómo lo obtiene la prueba local con email y contraseña (qué variable nueva hace falta), y cómo obtiene uno válido **sin** `email` para DP-58.
-- **Los permisos:** si `implementer` y `test-writer` pueden escribir en `replica/datos-iniciales/`, `replica/firebase/` y `compose.yaml`, y qué cambia si no.
-- **El servicio de carga** (DP-16, DP-51): cómo espera a que la réplica termine sus migraciones, y cómo se vuelve a cargar desde cero.
-- **Los huecos del modelo de datos** que aparezcan: van como preguntas. No inventes valores, y no leas el código de Tabbie.
-
-## Paradas del humano
-- **Antes de escribir datos con correos o contraseñas:** yo lleno `valores-prohibidos.local` (C-08a). Decime la ruta y el formato que espera el hook, y **pará**. No lo leas.
-- **Las contraseñas y la Web API key:** vos escribís el `.example` con los nombres. Del archivo local me decís la ruta y la lista de variables, y **pará**. Los valores los cargo yo. No lo leas, no lo muestres y no lo escribas con valores.
-- **El script de `replica/firebase/` contra el proyecto de Firebase de Tabbie:** crea cuentas reales. Lo corrés solo con mi OK, primero mostrando qué cuentas va a crear y cuáles ya existen. La segunda corrida (sin duplicados) también con mi OK.
-- **La carga y SEG-c11 corren en la CI;** el canje de cada cuenta por T01 es prueba local (DP-43), y su salida, sin tokens, va en el PR.
-- **Un test que nace en verde, una disputa del `implementer` o una huella que no cuadra:** pará y traémelo tal cual, como dice la skill.
-
-## Reglas
-- No leas el código de Tabbie. No toques `docs/context/` ni el `Prompts.md` del repo.
-- **No abras, no busques con `grep` ni listes el contenido de ningún archivo ignorado** (`replica/entornos/*.env`, el archivo de contraseñas, `valores-prohibidos.local`). Para saber si una variable está cargada, preguntame.
-- Ningún valor de secreto ni contraseña en el repo, en el chat ni en los logs que guardes. Ningún dato de Tabbie en los datos iniciales.
-- **Commits:** solo con la skill `commit`, y cada uno con mi OK. **Push y PR:** con mi OK. **Merge:** nunca.
-- La revisión adversarial la lanzo yo (DP-12). Al abrir el PR, dame el comando para lanzarla con el ticket, el change y el diff.
-- Si el contexto pasa del 70 %, compactá según `CLAUDE.md` antes de seguir.
-
-## Criterios de éxito
-- La DoD de "Para todos", la de Datos y la propia de TK-02 se cumplen, cada punto con su evidencia.
-- La traza muestra el rojo de cada test, con su motivo, antes del código, y la huella intacta al final.
-- Sobre una base recién creada, la carga deja los dos restaurantes con sus mesas, su menú y sus usuarios; recrear la base y volver a cargar da exactamente el mismo resultado (conteos y valores).
-- Cada fila `user` tiene su cuenta en Firebase y cada cuenta su fila; correr el script dos veces no duplica nada.
-- Cada mozo recibe por T01 el rol `waiter` y su `restaurantId`, y la cuenta que no es de mozo su rol y el restaurante 1; T05 con el primer mozo devuelve la lista vacía.
-- El `Readme.md` dice que las credenciales se entregan con el formulario, e `infraestructura.md` (2.1) tiene los comandos de carga y de recarga.
-- La CI en verde, y gitleaks pasa sobre todo el historial y todas las ramas.
-```
-
-**Ajuste humano:** Llené yo la lista de valores prohibidos del hook y las contraseñas de las cuentas de prueba, sin que la IA las leyera. En el plan resolví los huecos del modelo de datos que la IA trajo como preguntas: el estilo de cobro, los umbrales de demora, el límite de las opciones, el identificador de MercadoPago de mentira, el tamaño de los datos y las claves fijas (DP-66 a DP-71). Aprobé cada corrida del script que crea cuentas reales en Firebase, primero en modo `plan`. La disputa del `implementer` sobre un test de la lista de cuentas se resolvió comprobando su rojo por mutación, sin cambiar el test. Lo aprendido en este ticket se convirtió después en la skill `datos-iniciales`.
-
-**Prompt 3:**
-
-```text
 [Sección 7 · Prompt 4]
 
 ## Contexto
@@ -1287,3 +1318,49 @@ El de `app-feature`, más el texto propuesto para su "Lo que ya se aprendió hac
 ```
 
 **Ajuste humano:** Este prompt es más corto que los dos anteriores porque pedí que dijera solo lo propio del ticket: el ritual (rama, issue, gates, commits) ya está en `AGENTS.md` y en las skills. Antes de correrlo detecté que `google-services.json` no estaba en `.gitignore`, y lo puse como lo primero que el plan tenía que resolver, para que lo garantice el repo y no una instrucción. Registré yo la app en Firebase, dejé la configuración y la contraseña del mozo, y aprobé crear el AVD de tablet. En el gate decidí el `applicationId`, las variantes, el registro en Logcat, las versiones y la CI (DP-88 a DP-95). En la disputa de WS-c1, acepté como riesgo conocido que el SDK de Firebase escriba el email del mozo en Logcat, porque la app no lo controla, y la prueba busca el email fuera de las etiquetas del SDK (DP-96). Los hallazgos de la revisión adversarial los delegué en la IA, que eligió la opción recomendada en cada uno (DP-97 a DP-102), salvo el rechazo de quien no es mozo, que dejé para TK-11, como dice el ticket.
+
+<a id="p-7-11"></a>
+
+**Prompt 3:**
+
+```text
+[Sección 7 · Prompt 11]
+
+## Contexto
+TK-12: "Mandar a cocina" desde la tarjeta de "Pendientes", y las reglas comunes de las acciones. A la vez, otra sesión hace TK-11 (inicio de sesión) y, más tarde, otra hará TK-14 ("Pagos"), cada una en su clon.
+
+## Antes de nada
+1. Pasá a `final-project-mc`, al día con `origin` y sin cambios; si no, pará y decime. Creá `mc/tk-12-mandar-a-cocina`.
+2. `echo "[${COMPOSE_PROJECT_NAME}]"` tiene que dar `[]`.
+
+## Cómo se trabaja
+"Cómo se trabaja un ticket" de `AGENTS.md`, con el issue #13 y la skill `app-feature`.
+- **Un solo gate:** escribí el change, hacé el plan y mostrame los dos juntos. Con mi OK seguís hasta el verde.
+- En el plan, cada pregunta trae tu propuesta.
+
+## Lo que el plan tiene que resolver
+- **Dónde viven las reglas comunes** (revisión previa, bloqueo y actualización posterior). El ticket dice `salon/`, pero TK-15 y TK-16 son de `cobros/`. Propongo una carpeta común, que use `ClienteDeAcciones` sin cambiarlo.
+- **HU-04.h2 en el dispositivo.** Si el simulador cancela antes del toque, la revisión previa ve el pedido cancelado y no lo manda: el test pasaría sin probar el rechazo. La cancelación tiene que caer entre la revisión y el `PUT` de ese pedido. Propongo un punto de espera solo en la variante de depuración, como el `@EntryPoint` de DP-143, que frena la acción después de la revisión hasta que la máquina corre ESC-7, con los archivos de DP-149.
+- **Que la acción no se corte al cambiar de pantalla.** Si vive en el ViewModel de "Órdenes" y el mozo pasa a "Pagos", la acción puede cancelarse sin actualizar (DP-151). Comprobalo, y proponé dónde vive.
+- **El aviso de resultado** de la guía (4.10), en la tarjeta y al pie, todavía no existe. Va como componente, para que lo usen TK-15 y TK-16.
+- **Qué pedidos manda (DP-31):** los que se veían al tocar y que siguen `confirmed` en la revisión. Los que llegan durante el envío quedan en la lista, con su aviso (O-16).
+
+## Reglas
+- Tocá solo `android/`, `openspec/`, `docs/evidencias/tk-12/` y la documentación que el cambio deja vieja. Nada de `sesion/`, `cobros/` ni `MainActivity`: las cambian TK-11 y TK-14.
+- Los componentes nuevos van en su archivo, con sus tests en un archivo nuevo, y los textos nuevos en `res/values/strings_ordenes.xml`.
+- El E2E está congelado: no lo cambies sin mi OK.
+- **El emulador y la réplica del 3000 se comparten:** pedime el turno antes de usar el dispositivo, `e2e.sh` o cargar datos, y avisame cuando lo liberes.
+- Las decisiones nuevas usan **DP-165 a DP-174**, en su propia sección de `docs/backlog/tickets/README.md`.
+- Cada commit con la skill `commit` y con mi OK. Push y PR con mi OK. El merge, nunca. Al abrir el PR, dame el comando para lanzar `adversarial-reviewer`.
+
+## Criterios de éxito
+- La DoD de "Para todos", la de Frontend y la propia de TK-12, cada punto con su evidencia.
+- `bash android/scripts/e2e.sh` pasa completo, sin cambiar el test.
+- HU-04.h2 en el dispositivo, con el rechazo de la réplica en el registro.
+- Las capturas de O-12 a O-16, en la tablet de referencia y en la mínima.
+
+## Informe final
+El de `app-feature`, más el texto propuesto para su "Lo que ya se aprendió haciéndolo", y un ejemplo de cómo TK-15 usa las reglas comunes. No lo escribas sin mi OK.
+```
+
+**Ajuste humano:** Antes de correrlo sumé lo que el ticket no decía: las reglas comunes de las acciones fuera de `salon/`, porque TK-15 y TK-16 son de `cobros/`, y la prueba de HU-04.h2 con la cancelación entre la revisión previa y el envío, para que pudiera fallar. Pedí un solo gate, con el change y el plan juntos, y aprobé DP-165 a DP-174. Acepté dos disputas que cambiaron 6 tests de TK-09 que chocaban con el botón nuevo, y aprobé volver a grabar sus capturas. De la revisión adversarial se arreglaron los hallazgos 1 y 2 (el aviso que pasaba a un grupo nuevo en la misma mesa y un pedido repetido que salía en dos `PUT`), y el 3 y el 4 quedaron para TK-15 y TK-16. TK-14 se mergeó primero, y TK-12 trajo sus cambios antes de su merge.
