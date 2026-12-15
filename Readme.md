@@ -138,7 +138,7 @@ La verificación tiene tres partes. La **parte A** corre sin credenciales: la r�
 | Campo | Valor |
 |---|---|
 | Email | `waiterapp.mozo1.r1@example.com` |
-| Contraseña | `PENDIENTE-LA-AGREGA-EL-AUTOR` |
+| Contraseña | `zpx-ZBR3qaz1cbn6qhw` |
 
 **Requisitos**
 
