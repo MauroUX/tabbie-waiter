@@ -29,7 +29,7 @@ Tabbie Waiter App es una app Android para tablet con la que el mozo opera el sal
 
 > Puede ser pública o privada, en cuyo caso deberás compartir los accesos de manera segura. Puedes enviarlos a [alvaro@lidr.co](mailto:alvaro@lidr.co) usando algún servicio como [onetimesecret](https://onetimesecret.com/).
 
-No hay despliegue público. El sistema se verifica en local, con la réplica, el simulador y la app en un emulador, siguiendo las [instrucciones de instalación y verificación](#14-instrucciones-de-instalación): esa revisión local es la evidencia de lo que funciona.
+No hay despliegue público. La evidencia de funcionamiento es el **[video del recorrido del mozo](https://youtu.be/dEc0LY4Ahuk)**, con la app en el emulador contra la réplica y el simulador. Lo que no necesita credenciales se verifica además en local, siguiendo la parte A de las [instrucciones de instalación y verificación](#14-instrucciones-de-instalación).
 
 ### 0.5. URL o archivo comprimido del repositorio
 
@@ -104,7 +104,9 @@ El diseño está en `docs/design/`:
 
 La tablet es horizontal y en español, con la referencia de 10,1" a 1920×1200 y el mínimo de 8" a 1280×800. Cada pantalla implementa la maqueta de su estado (DP-105), y cada estado se compara con su captura de referencia en los tests (Roborazzi, sección 2.6).
 
-El recorrido del mozo, con la maqueta a la izquierda y la app real en el emulador de 1280×800 a la derecha:
+**Video:** [el recorrido del mozo en YouTube](https://youtu.be/dEc0LY4Ahuk), con la app en el emulador de 1280×800, la réplica y el simulador de comensales: inicio de sesión, "Órdenes", mandar a cocina, "Pagos" y confirmar o eliminar solicitudes de cobro, con varias mesas a la vez.
+
+El mismo recorrido en capturas, con la maqueta a la izquierda y la app real en el emulador de 1280×800 a la derecha:
 
 | Paso | Maqueta | App real |
 |---|---|---|
@@ -121,9 +123,9 @@ Las demás capturas del emulador, a 1280×800 y a 1920×1200, están en `docs/ev
 ### **1.4. Instrucciones de instalación:**
 > Documenta de manera precisa las instrucciones para instalar y poner en marcha el proyecto en local (librerías, backend, frontend, servidor, base de datos, migraciones y semillas de datos, etc.)
 
-La verificación tiene dos partes. La **parte A** corre sin credenciales: la réplica, los datos, las suites, el simulador y los tests locales de la app. La **parte B** necesita las cuentas de prueba y Firebase: la app en el emulador, cada funcionalidad operativa y el E2E. Todos los comandos salen de [AGENTS.md](AGENTS.md#comandos), [android/CLAUDE.md](android/CLAUDE.md#comandos) e [infraestructura.md](docs/architecture/infraestructura.md#21-local-desarrollo-y-pruebas), que tienen la lista completa.
+La verificación tiene dos partes. La **parte A** corre sin credenciales: la réplica, los datos, las suites, el simulador y los tests locales de la app. La **parte B** necesita las cuentas de prueba y Firebase: la app en el emulador, cada funcionalidad operativa y el E2E. Su resultado se ve en el [video](https://youtu.be/dEc0LY4Ahuk). Todos los comandos salen de [AGENTS.md](AGENTS.md#comandos), [android/CLAUDE.md](android/CLAUDE.md#comandos) e [infraestructura.md](docs/architecture/infraestructura.md#21-local-desarrollo-y-pruebas), que tienen la lista completa.
 
-<a id="credenciales"></a>**Credenciales.** Las credenciales de las cuentas de prueba y la configuración de Firebase (`replica/entornos/local.env`, `replica/entornos/cuentas.env` y `android/app/google-services.json`) no están en el repositorio: se mandan con el formulario de entrega.
+<a id="credenciales"></a>**Credenciales.** Las credenciales de las cuentas de prueba y la configuración de Firebase (`replica/entornos/local.env`, `replica/entornos/cuentas.env` y `android/app/google-services.json`) no están en el repositorio ni se entregan con el formulario ([0009](docs/adr/0009-publicacion-del-repo-y-credenciales.md), actualizado el 2026-12-15). La parte A corre sin ellas, y la parte B queda documentada en el [video](https://youtu.be/dEc0LY4Ahuk). Quien tenga esos archivos repite la parte B con los pasos de abajo.
 
 **Requisitos**
 

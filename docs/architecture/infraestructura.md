@@ -233,7 +233,7 @@ Ninguna se borra al volver a empezar.
 - Nunca entran al repo. El repo trae un **archivo de ejemplo** con los nombres de la sección 5 y sin valores.
 - Cada entorno tiene su propio secreto del JWT: un JWT de la réplica local no vale en la demo.
 - La clave con la que se firma el APK tampoco entra al repo.
-- Las credenciales de las cuentas de prueba **no se publican**: se entregan con el formulario de entrega, y el `Readme.md` dice eso en lugar de listarlas ([0009](../adr/0009-publicacion-del-repo-y-credenciales.md); DP-35).
+- Las credenciales de las cuentas de prueba **no se publican** ni se entregan con el formulario: la evidencia de lo que las necesita es el video enlazado en el `Readme.md` ([0009](../adr/0009-publicacion-del-repo-y-credenciales.md); DP-35).
 - Ninguna credencial ni cuenta entra al repo, aunque el repo sea público hasta la entrega final (DP-01). El hook de pre-commit de `.claude/hooks/` bloquea `.env`, la cuenta de servicio de Firebase, `JWT_SECRET`, los tokens de MercadoPago, las contraseñas de las cuentas de prueba y los emails que no son del dominio de prueba (DP-07), y la CI corre gitleaks en cada PR (sección 6).
 
 ## 3. Despliegue de la demo
