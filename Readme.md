@@ -23,22 +23,21 @@ Tabbie Waiter App
 
 ### **0.3. Descripción breve del proyecto:**
 
-Tabbie Waiter App es una app Android para tablet con la que el mozo opera el salón durante todo el turno: ve las mesas ocupadas y sus pedidos, los manda a cocina, atiende los pedidos de ayuda, cobra en persona y cierra la mesa. Reemplaza al panel de mozos que hoy es una sección de la app de comensales de Tabbie, y usa el mismo backend sin modificarlo.
+Tabbie Waiter App es una app Android para tablet con la que el mozo opera el salón: ve las mesas ocupadas y sus pedidos con la demora de cada una, manda los pedidos a cocina y confirma o elimina las solicitudes de cobro presencial. Reemplaza al panel de mozos que hoy es una sección de la app de comensales de Tabbie, con los mismos endpoints y eventos, y se prueba contra una réplica propia de ese backend.
 
 ### **0.4. URL del proyecto:**
 
 > Puede ser pública o privada, en cuyo caso deberás compartir los accesos de manera segura. Puedes enviarlos a [alvaro@lidr.co](mailto:alvaro@lidr.co) usando algún servicio como [onetimesecret](https://onetimesecret.com/).
 
-https://github.com/MauroUX/tabbie-waiter/tree/feature/entrega-2-mc
-
-Todavía no hay despliegue público: en la Entrega 2 el sistema se verifica en local, con las [instrucciones de instalación](#14-instrucciones-de-instalación). El entorno de demo en Railway y el APK en GitHub Releases llegan al final de la ampliación ([infraestructura.md](docs/architecture/infraestructura.md), secciones 2.2 y 3).
+No hay despliegue público. El sistema se verifica en local, con la réplica, el simulador y la app en un emulador, siguiendo las [instrucciones de instalación y verificación](#14-instrucciones-de-instalación): esa revisión local es la evidencia de lo que funciona.
 
 ### 0.5. URL o archivo comprimido del repositorio
 
 > Puedes tenerlo alojado en público o en privado, en cuyo caso deberás compartir los accesos de manera segura. Puedes enviarlos a [alvaro@lidr.co](mailto:alvaro@lidr.co) usando algún servicio como [onetimesecret](https://onetimesecret.com/). También puedes compartir por correo un archivo zip con el contenido
 
-https://github.com/MauroUX/tabbie-waiter/tree/feature/entrega-2-mc
+https://github.com/MauroUX/tabbie-waiter/tree/final-project-mc
 
+La rama de la entrega final es `final-project-mc`.
 
 ---
 
@@ -65,91 +64,212 @@ Documentos de referencia:
 
 > Enumera y describe las características y funcionalidades específicas que tiene el producto para satisfacer las necesidades identificadas.
 
-El MVP incluye lo necesario para que un restaurante opere un turno completo sin usar el panel web. Se organiza en siete épicas, priorizadas como Must o Should. El detalle está en el [alcance](docs/prd/tabbie-waiter-mvp.md#4-alcance-del-mvp) y los [requisitos funcionales](docs/prd/tabbie-waiter-mvp.md#6-requisitos-funcionales) del PRD.
+El MVP se organiza en siete épicas, priorizadas como Must o Should; el detalle está en el [alcance](docs/prd/tabbie-waiter-mvp.md#4-alcance-del-mvp) y los [requisitos funcionales](docs/prd/tabbie-waiter-mvp.md#6-requisitos-funcionales) del PRD. Se construyó el **lote 1** del [backlog](docs/backlog/README.md), sin el cierre de mesa (TK-16): el walking skeleton (TK-01 a TK-07) y las historias HU-01 (sin la renovación), HU-02, HU-04, HU-06 y HU-07, en los tickets TK-01 a TK-15 ([índice de tickets](docs/backlog/tickets/README.md)). La ampliación del backlog queda fuera de alcance.
 
-| Épica | Prioridad | Qué hace el mozo |
-|---|---|---|
-| E1. Acceso del mozo | Must | Inicia sesión con email y contraseña. Solo entran mozos y la sesión se renueva sola. Cerrar sesión es Should. |
-| E2. Vista del salón en tiempo real | Must | Ve las mesas ocupadas con sus pedidos, comensales, total, lo pagado y un cronómetro de demora, y recibe un aviso por cada pedido confirmado. |
-| E3. Gestión de pedidos | Must | Manda a cocina los pedidos confirmados de una mesa y cancela pedidos que no tengan nada cobrado. |
-| E4. Pedidos de ayuda | Should | Da por atendido un pedido de ayuda en su tablet. |
-| E5. Cobros | Must | Registra cobros manuales, ve las solicitudes de cobro presencial, las confirma o elimina, y ve los cobros de cada mesa. |
-| E6. Cierre de mesa | Must | Cierra la mesa, con una advertencia si queda saldo pendiente. |
-| E7. Impresora virtual de comandas | Should | Consulta los pedidos confirmados que todavía no se mandaron a cocina. |
+| Épica | Prioridad | Qué hace el mozo | Estado |
+|---|---|---|---|
+| E1. Acceso del mozo | Must | Inicia sesión con email y contraseña. Solo entran mozos, y la sesión queda guardada en la tablet. | **Operativa en parte:** [HU-01](docs/backlog/historias/HU-01-iniciar-sesion.md) sin la renovación (TK-04 y TK-11). Fuera de alcance: la renovación (HU-01.c3, HU-01.c4 y HU-01.h4) y [HU-09](docs/backlog/historias/HU-09-cerrar-sesion.md), cerrar sesión |
+| E2. Vista del salón en tiempo real | Must | Ve las mesas ocupadas en "Órdenes", con sus pedidos por categoría, sus comensales, el total, lo pagado, el tiempo de ocupación y un cronómetro de demora que cambia de color. | **Operativa en parte:** [HU-02](docs/backlog/historias/HU-02-mesas-activas.md) (TK-08 a TK-10), sobre los eventos y la consulta periódica del walking skeleton (TK-05 y TK-06). Fuera de alcance: [HU-03](docs/backlog/historias/HU-03-aviso-pedido-confirmado.md), el aviso de pedido confirmado |
+| E3. Gestión de pedidos | Must | Manda a cocina los pedidos confirmados de una mesa. | **Operativa en parte:** [HU-04](docs/backlog/historias/HU-04-cocina-y-cancelacion.md), mandar a cocina (TK-12). Fuera de alcance: [HU-12](docs/backlog/historias/HU-12-cancelar-pedidos.md), cancelar pedidos |
+| E4. Pedidos de ayuda | Should | — | **Fuera de alcance:** [HU-10](docs/backlog/historias/HU-10-pedido-de-ayuda-atendido.md). El ícono de ayuda se ve en la tarjeta (HU-02.c4), pero no se da por atendido |
+| E5. Cobros | Must | Ve en "Pagos" las solicitudes de cobro presencial de cada mesa, con un indicador, y las confirma o elimina. | **Operativa en parte:** [HU-06](docs/backlog/historias/HU-06-solicitudes-y-cobros.md) (TK-13 y TK-14) y [HU-07](docs/backlog/historias/HU-07-confirmar-o-eliminar-solicitud.md) (TK-15). Fuera de alcance: [HU-05](docs/backlog/historias/HU-05-cobro-manual.md), el cobro manual, y [HU-13](docs/backlog/historias/HU-13-cobros-y-mercadopago.md), los cobros y MercadoPago |
+| E6. Cierre de mesa | Must | — | **Fuera de alcance:** [HU-08](docs/backlog/historias/HU-08-cerrar-mesa.md). Su ticket, [TK-16](docs/backlog/tickets/TK-16-cerrar-mesa.md), no se hizo |
+| E7. Impresora virtual de comandas | Should | — | **Fuera de alcance:** [HU-11](docs/backlog/historias/HU-11-impresora-virtual.md) |
+
+**Funcionalidades operativas**, cada una con su verificación en la [sección 1.4](#14-instrucciones-de-instalación):
+
+1. **Inicio de sesión del mozo** (HU-01): entra con email y contraseña, se rechaza a quien no es mozo, y la sesión sobrevive a un reinicio de la app.
+2. **"Órdenes"** (HU-02): una tarjeta por mesa ocupada, con las pestañas "Pendientes" e "Ingresadas", los datos de la mesa y el cronómetro de demora en cuatro niveles.
+3. **Mandar a cocina** (HU-04): un toque manda todos los pedidos confirmados de la mesa, con una petición por pedido y sin repetir ninguna, y dice qué pasó si algo falla.
+4. **"Pagos"** (HU-06): las solicitudes de cobro presencial de cada mesa, al día con los eventos, con el indicador de pendientes en la navegación.
+5. **Confirmar o eliminar una solicitud** (HU-07): el diálogo de confirmación, la revisión previa que evita un cobro duplicado entre dos tablets, y eliminar sin confirmación.
+
+Las cinco se apoyan en lo mismo: la sesión del mozo, los eventos de `/sse/waiters` con la consulta periódica, el aviso de que no hay conexión con la recuperación sola, y un cliente HTTP que no repite ninguna acción (TK-05 a TK-07).
 
 Además:
 
-- **Requisitos no funcionales** ([sección 7 del PRD](docs/prd/tabbie-waiter-mvp.md#7-requisitos-no-funcionales)): tiempos máximos para que los cambios lleguen a la tablet, recuperación sola tras un corte de conexión, ninguna acción que cambie datos se repite sola, aislamiento por restaurante, confirmación de las acciones que cierran la sesión, la mesa o un cobro, y tablet en horizontal y en español.
-- **Fuera del alcance** ([sección 5 del PRD](docs/prd/tabbie-waiter-mvp.md#5-no-alcance)): entre otros, tomar pedidos (los hace el comensal), cobrar con MercadoPago, imprimir en una impresora Bluetooth, operar sin conexión, avisos con la pantalla bloqueada y cualquier cambio en el backend.
+- **Requisitos no funcionales** ([sección 7 del PRD](docs/prd/tabbie-waiter-mvp.md#7-requisitos-no-funcionales)): los cambios llegan a la tablet en segundos, la app se recupera sola tras un corte, ninguna acción que cambia datos se repite sola, cada mozo ve solo su restaurante, y la tablet se usa en horizontal y en español.
+- **Fuera del alcance del MVP** ([sección 5 del PRD](docs/prd/tabbie-waiter-mvp.md#5-no-alcance)): entre otros, tomar pedidos (los hace el comensal), cobrar con MercadoPago, imprimir en una impresora Bluetooth, operar sin conexión, avisos con la pantalla bloqueada y cualquier cambio en el backend.
 - **Restricciones** ([sección 9 del PRD](docs/prd/tabbie-waiter-mvp.md#9-restricciones-y-supuestos)): app nativa Android para tablet, el mismo backend sin cambios y la misma autenticación que el panel actual.
 
 ### **1.3. Diseño y experiencia de usuario:**
 
 > Proporciona imágenes y/o videotutorial mostrando la experiencia del usuario desde que aterriza en la aplicación, pasando por todas las funcionalidades principales.
 
-**Estado en la Entrega 2:** la app tiene las dos pantallas del walking skeleton, **sin diseño** a propósito (TK-04): primero se conecta todo de punta a punta, y el diseño llega con las pantallas del lote 1.
+El diseño está en `docs/design/`:
 
-1. **Inicio de sesión:** email y contraseña del mozo. Inicia sesión en Firebase y canjea el ID token por el JWT de la réplica (T01). Tiene sus estados de carga, error y sin conexión.
-2. **Salón:** la lista de mesas ocupadas del restaurante del mozo (T05), con sus estados de carga, error, vacío y sin conexión. Las mesas las ocupa el simulador de comensales (ESC-1).
+- **La [guía del sistema de diseño](docs/design/sistema-de-diseno.md):** colores, tipografía, componentes, pantallas y estados (DS-n).
+- **Los [tokens](docs/design/tokens.css):** los mismos colores que usa la app. `ColoresDeTokensTest` falla si el tema de la app no coincide con ellos.
+- **El [índice de las maquetas](docs/design/README.md):** qué imagen muestra cada estado de "Inicio de sesión", "Órdenes" y "Pagos", con sus criterios y su ticket, y la [hoja de componentes](docs/design/componentes.png).
 
-La tablet es horizontal y en español, con la referencia de 10,1" a 1920×1200 y el mínimo de 8" a 1280×800. Las pantallas con diseño ("Órdenes", "Pagos" y el inicio de sesión completo) implementan el diseño de `docs/design/` (DP-105), en los tickets TK-09 a TK-16.
+La tablet es horizontal y en español, con la referencia de 10,1" a 1920×1200 y el mínimo de 8" a 1280×800. Cada pantalla implementa la maqueta de su estado (DP-105), y cada estado se compara con su captura de referencia en los tests (Roborazzi, sección 2.6).
+
+El recorrido del mozo, con la maqueta a la izquierda y la app real en el emulador de 1280×800 a la derecha:
+
+| Paso | Maqueta | App real |
+|---|---|---|
+| 1. Inicia sesión (I-02) | <img src="docs/design/inicio-de-sesion.png" width="420" alt="Maqueta del inicio de sesión"> | <img src="docs/evidencias/tk-11/capturas/I-02-1280.png" width="420" alt="Inicio de sesión en el emulador"> |
+| 2. Ve las mesas en "Órdenes", pestaña "Pendientes" (O-04) | <img src="docs/design/ordenes.png" width="420" alt="Maqueta de Órdenes"> | <img src="docs/evidencias/tk-09/capturas/O-04-1280.png" width="420" alt="Órdenes en el emulador"> |
+| 3. Lee la tarjeta de la mesa, con el cronómetro (O-08) | <img src="docs/design/ordenes/O-08.png" width="420" alt="Maqueta de la tarjeta completa"> | <img src="docs/evidencias/tk-10/capturas/O-08-1280.png" width="420" alt="Tarjeta completa en el emulador"> |
+| 4. Manda a cocina (O-12) | <img src="docs/design/ordenes/O-12.png" width="420" alt="Maqueta de Mandar a cocina terminado"> | <img src="docs/evidencias/tk-12/capturas/O-12-1280.png" width="420" alt="Mandar a cocina terminado en el emulador"> |
+| 5. Ve las solicitudes de cobro en "Pagos" (P-04) | <img src="docs/design/pagos.png" width="420" alt="Maqueta de Pagos"> | <img src="docs/evidencias/tk-14/capturas/P-04-1280x800.png" width="420" alt="Pagos en el emulador"> |
+| 6. Confirma un pago en el diálogo (P-07) | <img src="docs/design/pagos/P-07.png" width="420" alt="Maqueta del diálogo Confirmar pago"> | <img src="docs/evidencias/tk-15/capturas/P-07-1280.png" width="420" alt="Diálogo Confirmar pago en el emulador"> |
+| 7. Ve el pago confirmado (P-09) | <img src="docs/design/pagos/P-09.png" width="420" alt="Maqueta del pago confirmado"> | <img src="docs/evidencias/tk-15/capturas/P-09-1280.png" width="420" alt="Pago confirmado en el emulador"> |
+
+Las demás capturas del emulador, a 1280×800 y a 1920×1200, están en `docs/evidencias/tk-09/` a `docs/evidencias/tk-15/`, en la carpeta `capturas/` de cada ticket. Las de [TK-09](docs/evidencias/tk-09/capturas.md), [TK-11](docs/evidencias/tk-11/capturas.md) y [TK-12](docs/evidencias/tk-12/capturas.md) tienen además una página que las pone al lado de cada maqueta.
 
 ### **1.4. Instrucciones de instalación:**
 > Documenta de manera precisa las instrucciones para instalar y poner en marcha el proyecto en local (librerías, backend, frontend, servidor, base de datos, migraciones y semillas de datos, etc.)
 
-Lo que funciona en la Entrega 2 (TK-01 a TK-04): la réplica con MySQL y Redis, los datos iniciales, el simulador de comensales y la app, que inicia sesión y muestra las mesas ocupadas. La lista completa de comandos está en [AGENTS.md](AGENTS.md#comandos) (réplica, datos y simulador) y en [android/CLAUDE.md](android/CLAUDE.md) (app).
+La verificación tiene dos partes. La **parte A** corre sin credenciales: la réplica, los datos, las suites, el simulador y los tests locales de la app. La **parte B** necesita las cuentas de prueba y Firebase: la app en el emulador, cada funcionalidad operativa y el E2E. Todos los comandos salen de [AGENTS.md](AGENTS.md#comandos), [android/CLAUDE.md](android/CLAUDE.md#comandos) e [infraestructura.md](docs/architecture/infraestructura.md#21-local-desarrollo-y-pruebas), que tienen la lista completa.
+
+<a id="credenciales"></a>**Credenciales.** Las credenciales de las cuentas de prueba y la configuración de Firebase (`replica/entornos/local.env`, `replica/entornos/cuentas.env` y `android/app/google-services.json`) no están en el repositorio: se mandan con el formulario de entrega.
 
 **Requisitos**
 
 - Docker con Docker Compose. La réplica, las pruebas y el simulador corren en contenedores de Node 20: en la máquina no hace falta Node.
-- Para la app: JDK 17, el SDK de Android con la plataforma 35 y un emulador de tablet (el de referencia es un AVD de 8" a 1280×800, `tablet-8-1280x800`).
-- Para iniciar sesión desde la app: el proyecto de Firebase de desarrollo (ADR 0009). Sin Firebase se levanta y se prueba la réplica, pero no se inicia sesión.
+- Bash, para los scripts (en Windows, Git Bash).
+- Para la app: JDK 17, el SDK de Android con la plataforma 35 y un AVD de tablet llamado `tablet-8-1280x800` (1280×800, densidad 213, horizontal).
 
-**1. Variables de entorno.** Cada archivo de `replica/entornos/` se crea copiando su `.example`, que trae solo los nombres de las variables. Los valores no se versionan.
+**Perfiles de la réplica.** Cada archivo de `replica/entornos/` se crea copiando su `.example`, que trae solo los nombres de las variables, con un comentario por variable. Los valores no se versionan.
 
-| Perfil | Archivo | Para qué |
-|---|---|---|
-| Pruebas | `replica/entornos/pruebas.env` | Sin Firebase (`USE_FIREBASE` desactivada): la suite de la réplica y la del simulador, como en la CI |
-| Local | `replica/entornos/local.env` | Con Firebase: iniciar sesión desde la app |
-| Cuentas | `replica/entornos/cuentas.env` | El script que crea las cuentas de prueba en Firebase |
+| Perfil | Archivo | Para qué | Parte |
+|---|---|---|---|
+| Pruebas | `replica/entornos/pruebas.env` | Sin Firebase (`USE_FIREBASE=false`): la réplica, las suites y el simulador, como en la CI. Los valores los elige quien lo crea: los sugeridos están en los comentarios del ejemplo, y los que usa la CI, en el paso "Escribir el perfil de pruebas" de [replica.yml](.github/workflows/replica.yml) | A |
+| Local | `replica/entornos/local.env` | Con Firebase: el inicio de sesión desde la app | B |
+| Cuentas | `replica/entornos/cuentas.env` | Las contraseñas de las cuentas de prueba, para el segundo mozo del simulador y las pruebas locales | B |
 
-**2. Réplica, base de datos y datos iniciales.** Un solo comando levanta la réplica, MySQL 8 y Redis 7. La réplica corre sus migraciones al arrancar, y un servicio carga una vez los datos iniciales sintéticos: dos restaurantes, con sus mesas, su menú y sus mozos.
+#### Parte A · Sin credenciales
+
+**A1. La réplica, MySQL, Redis y los datos iniciales.** Un solo comando los levanta. La réplica corre sus migraciones al arrancar, y el servicio `carga` carga una vez los datos sintéticos: dos restaurantes con sus mesas y su menú, dos mozos en el restaurante 1, uno en el 2, una cuenta que no es de mozo y un comensal.
+
+```bash
+docker compose --env-file replica/entornos/pruebas.env up -d --build --wait
+```
+
+Para volver a empezar desde cero, y siempre al cambiar de perfil:
+
+```bash
+docker compose --env-file replica/entornos/pruebas.env down -v
+```
+
+**A2. La carga desde cero.** Hace `down -v`, carga varias veces, comprueba que la foto es la misma y deja el stack recién cargado:
+
+```bash
+bash replica/tests/datos/carga-desde-cero.sh replica/entornos/pruebas.env
+```
+
+**A3. Las suites de la réplica y del simulador,** en ese orden y sobre la base que dejó A2. La del simulador deja mesas y pedidos que rompen la de la réplica, así que para repetirlas se vuelve a A2.
+
+```bash
+docker compose --env-file replica/entornos/pruebas.env --profile pruebas run --rm --build pruebas
+```
+
+```bash
+docker compose --env-file replica/entornos/pruebas.env --profile pruebas run --rm --build pruebas-simulador
+```
+
+Las pruebas que necesitan Firebase se saltean en este perfil y lo dicen; corren solo con `PRUEBAS_LOCALES=1` y `local.env` (DP-43).
+
+**A4. Un escenario del simulador.** Ocupa la mesa 1 del restaurante 1 con dos comensales invitados y escribe una línea JSON con lo que creó (los ids, entre ellos el `guestId`):
+
+```bash
+docker compose --env-file replica/entornos/pruebas.env --profile simulador run --rm --build simulador esc-1 --mesa 1 --comensales 2
+```
+
+Los escenarios y sus parámetros están en [infraestructura.md](docs/architecture/infraestructura.md#21-local-desarrollo-y-pruebas), en "El simulador". El registro del turno queda en `simulator/registros/`, fuera del repo.
+
+**A5. El contrato y los secretos.** Regenerar `docs/api/openapi.yaml` desde el código no deja diferencias con el commiteado, y gitleaks no encuentra secretos en ninguna rama:
+
+```bash
+docker compose --profile herramientas run --rm --build --no-deps openapi
+```
+
+```powershell
+git fetch --all --prune; docker run --rm -v "${PWD}:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --log-opts="--all" --redact
+```
+
+**A6. Los tests locales de la app,** desde `android/`, sin emulador: los tests con Robolectric y la verificación de las capturas de cada estado (Roborazzi), ktlint y las tres variantes.
+
+```bash
+./gradlew testLocalDebugUnitTest
+```
+
+```bash
+./gradlew verifyRoborazziLocalDebug
+```
+
+```bash
+./gradlew spotlessCheck
+```
+
+```bash
+./gradlew assembleLocalDebug assembleDemoDebug assembleTabbieDebug
+```
+
+#### Parte B · Con las cuentas de prueba y Firebase
+
+Hace falta lo que se describe en [Credenciales](#credenciales): `local.env` y `cuentas.env` en `replica/entornos/`, y `google-services.json` en `android/app/`. Sin `google-services.json` la app compila, pero el inicio de sesión falla con `motivo=sin-configuracion-de-firebase`. Las cuentas ya existen en el proyecto de Firebase, así que no hace falta crearlas. Se nombran por su papel: el primer y el segundo mozo del restaurante 1, el mozo del restaurante 2, la cuenta que no es de mozo (rol `user`, restaurante 1) y el comensal sin restaurante.
+
+Los scripts de prueba en el dispositivo toman la contraseña del primer mozo del restaurante 1 de la variable de entorno `CONTRASENA_MOZO1_R1`, y la de la cuenta que no es de mozo de `CONTRASENA_USUARIO_R1`. Antes de un script que usa Docker, ni `COMPOSE_PROJECT_NAME` ni `PORT` tienen que estar definidas en el entorno.
+
+**B1. La réplica con Firebase.** Si el stack de la parte A sigue levantado, primero el `down -v` de A1.
 
 ```bash
 docker compose --env-file replica/entornos/local.env up -d --build --wait
 ```
 
-Para volver a empezar desde cero, o al cambiar de perfil: `docker compose --env-file replica/entornos/local.env down -v`.
-
-**3. Ocupar mesas con el simulador.** Los datos iniciales no traen mesas ocupadas (TK-02), así que sin este paso el Salón sale vacío. ESC-1 hace entrar comensales invitados a una mesa:
+**B2. El emulador y la app,** desde `android/`:
 
 ```bash
-docker compose --env-file replica/entornos/local.env --profile simulador run --rm --build simulador esc-1 --mesa 1 --comensales 2
+"$LOCALAPPDATA/Android/Sdk/emulator/emulator" -avd tablet-8-1280x800 -no-snapshot-save
 ```
 
-ESC-2 confirma pedidos (evento `order-confirmed-notification`) y ESC-5 pide un cobro presencial (evento `in-person-payment-request`).
-
-**4. La app.** `android/app/google-services.json` es la configuración de Firebase de la app y no se versiona (DP-89). Sin él la app compila, pero el inicio de sesión falla con `motivo=sin-configuracion-de-firebase`. Desde `android/`, con el emulador levantado:
+```bash
+adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+```
 
 ```bash
 ./gradlew installLocalDebug
 ```
 
-La variante `local` apunta a `http://10.0.2.2:3000/`, que es la máquina de desarrollo vista desde el emulador. En una tablet física se compila con `-PurlBase=http://localhost:<puerto>/` y se usa `adb reverse tcp:<puerto> tcp:<puerto>` (DP-98).
+La variante `local` apunta a `http://10.0.2.2:3000/`, la máquina de desarrollo vista desde el emulador. En una tablet física se compila con `-PurlBase=http://localhost:<puerto>/` y se usa `adb reverse tcp:<puerto> tcp:<puerto>` (DP-98). El registro de diagnóstico se lee con `adb logcat -d -v raw -s TabbieDiag:I`.
 
-**5. Qué verificar.** Con la cuenta del primer mozo del restaurante 1, el inicio de sesión lleva al Salón, que muestra la mesa que ocupó ESC-1. El registro de diagnóstico se lee con `adb logcat -d -v raw -s TabbieDiag:I`.
+**B3. Cada funcionalidad, a mano.** Con el stack de B1, los escenarios del simulador se corren con el mismo `--env-file replica/entornos/local.env`. El orden de la tabla arma un recorrido sobre la mesa 1 del restaurante 1.
 
-**Pruebas**
+| Funcionalidad | Qué se hace | Qué se ve en la pantalla |
+|---|---|---|
+| Inicio de sesión (HU-01) | Se abre la app y se entra con el primer mozo del restaurante 1. | "Órdenes", en su estado vacío, porque los datos iniciales no traen mesas ocupadas (HU-01.c1). Con la cuenta que no es de mozo, la app la rechaza y no entra (HU-01.c2). Al cerrar y volver a abrir la app, entra directo, con la sesión guardada (HU-01.h3) |
+| "Órdenes" (HU-02) | `docker compose --env-file replica/entornos/local.env --profile simulador run --rm --build simulador esc-1 --mesa 1 --comensales 2` y después `docker compose --env-file replica/entornos/local.env --profile simulador run --rm --build simulador esc-2 --mesa 1 --pedidos 2 --productos 3x2,6` | Aparece la tarjeta de la mesa 1 en "Pendientes", sin tocar nada, con los pedidos agrupados por categoría, los dos comensales, el total, lo pagado y el tiempo de ocupación (HU-02.c2, HU-02.c4). El cronómetro cuenta desde el pedido confirmado más antiguo, y la tarjeta cambia de color al pasar cada umbral del restaurante (HU-02.c5) |
+| Pedido de ayuda en la tarjeta (HU-02.c4) | `docker compose --env-file replica/entornos/local.env --profile simulador run --rm --build simulador esc-4 --mesa 1 --invitado <guestId>`, con el `guestId` de la línea JSON de `esc-1` | La tarjeta de la mesa 1 muestra el ícono de ayuda |
+| Mandar a cocina (HU-04) | Se aprieta "Mandar a cocina" en la tarjeta de la mesa 1 | Los pedidos dejan "Pendientes" y aparecen en "Ingresadas" (HU-04.c1, O-12) |
+| "Pagos" (HU-06) | `docker compose --env-file replica/entornos/local.env --profile simulador run --rm --build simulador esc-5 --mesa 1 --monto 2000 --propina 200 --metodo Cash` | En "Pagos", la tarjeta de la mesa 1 trae la solicitud con el comensal, el monto, la propina y el tipo de pago, y el indicador de "Pagos" en la navegación muestra una pendiente (HU-06.c1, HU-06.c2). Con `docker compose --env-file replica/entornos/local.env --profile simulador run --rm --build simulador esc-6 --mesa 1 --monto 2000`, la solicitud sale "sin comensal identificado" y "Confirmar pago" queda deshabilitado (HU-06.h7, HU-07.h5) |
+| Confirmar un pago (HU-07) | Se aprieta "Confirmar pago" en la solicitud de `esc-5` y se confirma en el diálogo | El diálogo muestra el comensal, el monto, la propina y el tipo de pago (HU-07.c1). Al confirmar, lo pagado de la mesa sube en el monto sin la propina, en "Pagos" y en "Órdenes" (HU-07.c2) |
+| Eliminar una solicitud (HU-07) | Se aprieta "Eliminar" en la solicitud sin comensal identificado de `esc-6` | La solicitud desaparece de la tarjeta, el indicador de "Pagos" baja en uno, y la app no pide confirmación (HU-07.c3) |
+| Dos tablets sobre la misma solicitud (HU-07.h2) | Otra corrida de `esc-5`, que deja una sola solicitud en la mesa. Con el diálogo de "Confirmar pago" abierto, `docker compose --env-file replica/entornos/local.env --profile simulador run --rm --build simulador confirmar-otra-tablet --mesa 1`, que la confirma como el segundo mozo; después se confirma en la app | La app no manda su confirmación: avisa que la solicitud ya no está (P-11), y el cobro queda registrado una sola vez |
 
-| Qué | Comando |
-|---|---|
-| Suite de la réplica (sin Firebase, con el stack levantado con `pruebas.env` sobre una base recién cargada) | `docker compose --env-file replica/entornos/pruebas.env --profile pruebas run --rm --build pruebas` |
-| Suite del simulador, después de la de la réplica | `docker compose --env-file replica/entornos/pruebas.env --profile pruebas run --rm --build pruebas-simulador` |
-| Carga de datos desde cero | `bash replica/tests/datos/carga-desde-cero.sh replica/entornos/pruebas.env` |
-| Tests locales de la app y ktlint, desde `android/` | `./gradlew testLocalDebugUnitTest spotlessCheck` |
-| Tests de la app en el emulador, contra la réplica de `local.env`, desde `android/` | `bash scripts/pruebas-en-dispositivo.sh local` |
+**B4. Las pruebas en el dispositivo,** desde `android/`. Cada script recrea la base con `local.env` (**hace `down -v`**), prepara los datos con el simulador, borra los datos de la app, corre las pruebas un método por vez y deja la evidencia en `docs/evidencias/`. Comprueban por la pantalla lo mismo que B3, y los huecos de cada historia.
 
-**Cuentas de prueba:** usan un dominio reservado para ejemplos (`@example.com`). Las credenciales de las cuentas de prueba (los mozos y los demás usuarios de los datos iniciales) se entregan con el formulario de entrega y no se publican en el repositorio.
+`bash scripts/pruebas-en-dispositivo.sh local` es distinto: no recrea la base ni borra los datos de la app. Corre el arranque contra la réplica (WS-c1) y SEG-c7 sobre el stack de B1, con ESC-1 en las mesas 1 y 2.
+
+| Funcionalidad | Comando | Evidencia |
+|---|---|---|
+| Inicio de sesión | `bash scripts/sesion-en-dispositivo.sh` | `docs/evidencias/tk-11/` |
+| "Órdenes" | `bash scripts/ordenes-en-dispositivo.sh` | `docs/evidencias/tk-09/` |
+| La tarjeta y el cronómetro (el paso `c5h3` dura unos 3 min) | `bash scripts/tarjeta-en-dispositivo.sh` | `docs/evidencias/tk-10/` |
+| Mandar a cocina | `bash scripts/cocina-en-dispositivo.sh` | `docs/evidencias/tk-12/` |
+| "Pagos" | `bash scripts/pagos-en-dispositivo.sh` | `docs/evidencias/tk-14/` |
+| Confirmar o eliminar | `bash scripts/confirmar-en-dispositivo.sh` | `docs/evidencias/tk-15/` |
+
+Una corrida está en verde solo si terminó, ninguna prueba falló y al menos una pasó. Con `--1920`, `tarjeta-en-dispositivo.sh`, `cocina-en-dispositivo.sh` y `confirmar-en-dispositivo.sh` corren a 1920×1200.
+
+**B5. El E2E del flujo principal,** desde `android/`. Recrea la base (**hace `down -v`**), carga los pedidos con el simulador, borra los datos de la app, corre el test y guarda una captura del final en `app/build/e2e/`:
+
+```bash
+bash scripts/e2e.sh
+```
+
+Después de B4 o B5, para volver a usar la app a mano, se recrea la base con el `down -v` de A1 y el `up` de B1.
 
 ---
 
@@ -158,17 +278,16 @@ La variante `local` apunta a `http://10.0.2.2:3000/`, que es la máquina de desa
 ### **2.1. Diagrama de arquitectura:**
 > Usa el formato que consideres más adecuado para representar los componentes principales de la aplicación y las tecnologías utilizadas. Explica si sigue algún patrón predefinido, justifica por qué se ha elegido esta arquitectura, y destaca los beneficios principales que aportan al proyecto y justifican su uso, así como sacrificios o déficits que implica.
 
-La vista general está en [docs/architecture/README.md](docs/architecture/README.md), con el diagrama de contexto (C4, nivel 1), el patrón y la tabla completa de beneficios y sacrificios. En la Entrega 2 ya existen la réplica, MySQL, Redis, el simulador y la app base (TK-01 a TK-04), conectados como muestra el diagrama de contenedores, sin Toxiproxy; el resto de los componentes llega con los tickets del lote 1.
+La vista general está en [docs/architecture/README.md](docs/architecture/README.md), con el diagrama de contexto (C4, nivel 1), el patrón y la tabla completa de beneficios y sacrificios.
 
-Diagrama de contenedores (C4, nivel 2) del sistema de pruebas: la app contra la réplica del backend, con el simulador en lugar del comensal y Toxiproxy en el medio para provocar cortes. Toxiproxy entra con la ampliación del backlog: en el lote 1 la app llega directo a la réplica.
+Diagrama de contenedores (C4, nivel 2) de lo construido: la app contra la réplica del backend, con el simulador en lugar del comensal. La app llega directo a la réplica (DP-41).
 
 ```mermaid
 flowchart LR
     mozo["Mozo<br/>[Persona]"]
 
-    subgraph prueba["Sistema de pruebas"]
+    subgraph prueba["Sistema de pruebas (Docker Compose y emulador)"]
         app["Waiter App<br/>[Contenedor: app Android]<br/>Kotlin, Jetpack Compose, MVVM, Hilt,<br/>Retrofit y OkHttp, OkHttp SSE, DataStore"]
-        toxi["Toxiproxy<br/>[Contenedor: proxy TCP controlado por API]<br/>Provoca cortes y demoras"]
         replica["Réplica del backend<br/>[Contenedor: NestJS 10, TypeORM, Node 20]<br/>Propia, desde el contrato del contexto"]
         mysql[("MySQL 8<br/>[Contenedor: base de datos relacional]<br/>Datos iniciales sintéticos")]
         redis[("Redis 7<br/>[Contenedor: almacén clave-valor]<br/>Solicitudes de cobro presencial, con TTL")]
@@ -179,20 +298,19 @@ flowchart LR
 
     mozo -->|"Usa, en la tablet"| app
     app -->|"Email y contraseña; recibe el ID token (SDK de Firebase)"| firebase
-    app -->|"Canje: POST /auth/login con el ID token; recibe el JWT"| toxi
-    app -->|"HTTP/JSON con Authorization: Bearer JWT"| toxi
-    app -->|"Stream de eventos: GET /sse/waiters con Authorization: Bearer JWT"| toxi
-    toxi -->|"Reenvía el mismo tráfico TCP"| replica
+    app -->|"Canje: POST /auth/login con el ID token; recibe el JWT"| replica
+    app -->|"HTTP/JSON con Authorization: Bearer JWT"| replica
+    app -->|"Stream de eventos: GET /sse/waiters con Authorization: Bearer JWT"| replica
     replica -->|"Verifica el ID token (Firebase Admin)"| firebase
     replica -->|"Consultas SQL (TypeORM)"| mysql
     replica -->|"Solicitudes de cobro: escritura, SCAN, GET y DEL"| redis
-    sim -->|"HTTP/JSON: endpoints de la app del comensal"| replica
+    sim -->|"HTTP/JSON: endpoints del comensal y del segundo mozo"| replica
 
     classDef persona fill:#08427b,stroke:#052e56,color:#ffffff
     classDef contenedor fill:#438dd5,stroke:#2e6295,color:#ffffff
     classDef externo fill:#6b6b6b,stroke:#4d4d4d,color:#ffffff
     class mozo persona
-    class app,toxi,replica,mysql,redis,sim contenedor
+    class app,replica,mysql,redis,sim contenedor
     class firebase externo
     style prueba fill:none,stroke:#888888,stroke-dasharray:5 5
 ```
@@ -204,13 +322,13 @@ flowchart LR
 - la herramienta del mozo se separa de la app de comensales sin tocar el backend;
 - pasar al backend real debería ser cambiar la URL base: es la intención, no una garantía;
 - la plataforma admite lo que viene después: impresora Bluetooth, operación sin conexión y avisos con la pantalla bloqueada;
-- pruebas reproducibles, con datos sintéticos y fallos provocados;
+- pruebas reproducibles, con datos sintéticos, un simulador de comensales y fallos provocados con MockWebServer;
 - una sola fuente de verdad, y ningún cobro duplicado por reintentos.
 
 **Sacrificios principales:**
 
 - la app hereda los huecos del backend (O1 a O4): los rodea, no los resuelve;
-- no hay renovación del JWT: renovar es volver a canjear el ID token de Firebase;
+- no hay renovación del JWT: renovar es volver a canjear el ID token de Firebase, y no se construyó;
 - los eventos no tienen replay ni heartbeat, así que hace falta consulta periódica;
 - el backend corre en una sola instancia;
 - la réplica puede no ser igual al backend real: lo que el contexto no fija aparece recién al conectar, y se ajusta entonces (ADR 0010);
@@ -235,36 +353,39 @@ flowchart LR
 
 El detalle de cada componente (responsabilidad, tecnología, RF y RNF que atiende y endpoints que usa), el diagrama de componentes de la app y el de secuencia del flujo principal están en [docs/architecture/componentes.md](docs/architecture/componentes.md).
 
-- **App** (Kotlin y Jetpack Compose, MVVM con flujo de datos unidireccional y Hilt):
-  - **Sesión:** inicio de sesión en Firebase, canje por el JWT del backend, renovación, control del rol y cierre de sesión.
-  - **Cliente HTTP** (Retrofit y OkHttp): un solo cliente para las consultas y las acciones; agrega el JWT, no reintenta nada por su cuenta y espera 4 s una consulta y 10 s una acción.
-  - **Eventos** (OkHttp SSE): la única conexión al stream de mozos, con el JWT en el encabezado y con reconexión.
-  - **Monitor de conexión:** un sondeo cada 5 s con las mesas activas, que detecta los cortes y muestra el aviso de que no hay conexión.
-  - **Salón** y **Cobros:** mesas activas y pedidos, y solicitudes y cobros de cada mesa, en memoria.
-  - **Acciones:** mandar a cocina, cancelar, cobrar, confirmar o eliminar una solicitud y cerrar la mesa, con revisión previa y sin reintentos.
-  - **Marcas de "Atendido"** (DataStore).
-  - **Pantallas:** inicio de sesión, navegación principal, "Órdenes", "Pagos" e impresora virtual.
-- **Réplica** (NestJS 10, TypeORM, MySQL 8, Redis 7 y Node 20): un backend propio, construido desde el contrato y el comportamiento del contexto, con solo lo que usan la app y el simulador y con los huecos O1 a O4 reproducidos a propósito. Tiene módulos de autenticación y Firebase Admin, los guards, restaurantes, pedidos, sesiones de mesa, pagos (solicitudes en Redis) y el stream de eventos, sus migraciones propias y el OpenAPI generado desde el código.
-- **Simulador de comensales** (TypeScript sobre Node 20): una línea de comandos con escenarios que hacen lo que hace el comensal, que entra como invitado (ocupar una mesa, confirmar pedidos, pedir ayuda, pedir un cobro presencial y cancelar), los cobros de otra tablet con la cuenta del segundo mozo, un registro del turno y la medición de las métricas, que lee MySQL con consultas de solo lectura.
+- **App** (Kotlin y Jetpack Compose, MVVM con flujo de datos unidireccional y Hilt), en `android/app/src/main/java/com/tabbie/waiter/`:
+  - **Sesión** (`sesion/`): inicio de sesión en Firebase, canje del ID token por el JWT de la réplica (T01) y control del rol `waiter`. La sesión se guarda cifrada entera con AES-256-GCM y una clave del Android Keystore (`comun/almacenamiento/`, DP-176), así sobrevive a un reinicio; si venció, la app vuelve al inicio de sesión.
+  - **Cliente HTTP** (`comun/red/`, Retrofit y OkHttp): un solo cliente para las consultas y las acciones. Agrega el JWT, no reintenta nada (`retryOnConnectionFailure(false)`) y corta el segundo envío de una petición que no es `GET` ni `HEAD`, que OkHttp manda solo ante un 307, un 308 o un 503 (DP-150). Espera 4 s una consulta y 10 s una acción.
+  - **Cliente de las acciones** (`ClienteDeAcciones`): termina cada petición como hecha, rechazada, sin respuesta o fallida, y actualiza mesas y solicitudes antes de terminar (DP-151 a DP-153).
+  - **Eventos** (`comun/eventos/`, OkHttp SSE): la única conexión a `/sse/waiters`, con el JWT en el encabezado (0008), que se reabre sola después de un corte (DP-119).
+  - **Consulta periódica y Monitor de conexión** (`comun/red/`): el sondeo de las mesas activas (T05) cada 1 s, y las solicitudes (T06) y los cobros (T07) cada 15 s y al reconectar. A los 6,5 s sin respuesta del sondeo, el Monitor muestra el aviso de que no hay conexión, que se quita solo al volver (DP-115).
+  - **Salón y Cobros** (`salon/` y `cobros/`): repositorios únicos, en memoria, con las mesas y sus pedidos, y las solicitudes y los cobros de cada mesa (DP-109). `Sincronizacion` abre los eventos y arranca las consultas cuando hay sesión, y los corta cuando se va.
+  - **Acciones** (`comun/acciones/`): las reglas comunes de revisión previa, bloqueo y actualización posterior (TK-12), que usan "Mandar a cocina", "Confirmar pago" y "Eliminar".
+  - **Pantallas:** inicio de sesión, la navegación principal, "Órdenes" (pestañas "Pendientes" e "Ingresadas", tarjeta y cronómetro de demora) y "Pagos" (solicitudes, indicador y diálogo de confirmación). Usan el tema y los componentes de `comun/ui/`, hechos desde el sistema de diseño.
+  - **Registro de diagnóstico** (`comun/diagnostico/`): una línea por petición, evento y acción en Logcat (`TabbieDiag`), sin cuerpos, JWT, emails ni credenciales (PA-6).
+- **Réplica** (NestJS 10, TypeORM, MySQL 8, Redis 7 y Node 20), en `replica/src/`: un backend propio, construido desde el contrato y el comportamiento del contexto, con solo lo que usan la app y el simulador y con los huecos O1 a O4 reproducidos a propósito. Tiene los módulos de autenticación y Firebase Admin, los guards, restaurantes, mesas, pedidos, sesiones de mesa, pagos (solicitudes en Redis) y el stream de eventos, una migración propia con las 13 tablas y el OpenAPI generado desde el código. Atiende las 17 rutas de la [sección 4](#4-especificación-de-la-api).
+- **Datos iniciales** (`replica/datos-iniciales/`): SQL sintético que el servicio `carga` de `compose.yaml` ejecuta una vez, después de las migraciones (DP-16). El script de `replica/firebase/` crea las cuentas de prueba en Firebase.
+- **Simulador de comensales** (`simulator/`, TypeScript sobre Node 20): una línea de comandos con escenarios que hacen lo que hace el comensal, que entra como invitado (ocupar una mesa, confirmar pedidos, pedir ayuda, pedir un cobro presencial con o sin comensal identificado y cancelar un pedido), y lo que hace el segundo mozo desde otra tablet (cobrar, eliminar o confirmar una solicitud y cerrar la mesa). Deja un registro del turno, fuera del repo.
 
-El [walking skeleton](docs/architecture/walking-skeleton.md) es la épica facilitadora que conecta de punta a punta la app, la réplica y el simulador antes del lote 1 del backlog: inicio de sesión, eventos, consulta periódica, aviso sin conexión y recuperación después de un corte, con sus propios criterios de aceptación. Es delgado: la reconexión, el aviso y el cliente que no reintenta se prueban como lógica de la app, con MockWebServer, y los cortes reales con Toxiproxy, la renovación del JWT, el segundo mozo, el otro restaurante, el pedido de ayuda y MercadoPago pasan a la ampliación.
+El [walking skeleton](docs/architecture/walking-skeleton.md) es la épica facilitadora que conectó de punta a punta la app, la réplica y el simulador antes de las historias (TK-01 a TK-07): inicio de sesión, eventos, consulta periódica, aviso sin conexión, recuperación después de un corte y el cliente sin reintentos, con sus propios criterios de aceptación. Los cortes se prueban con MockWebServer; los de punta a punta con Toxiproxy quedaron fuera de alcance (DP-04, DP-41).
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
 > Representa la estructura del proyecto y explica brevemente el propósito de las carpetas principales, así como si obedece a algún patrón o arquitectura específica.
 
-Es un monorepo, para que un cambio y su spec entren en el mismo commit. En la Entrega 2 existen `replica/`, `simulator/`, `android/`, `openspec/`, `.claude/` y `.github/`; `docs/design/` y Toxiproxy llegan con los tickets que los usan.
+Es un monorepo, para que un cambio, su spec, sus tests y su documentación entren en el mismo PR.
 
 ```text
 tabbie-waiter/
-├── replica/      La réplica propia: el código NestJS con sus migraciones, datos sintéticos en SQL, cuentas de prueba, Toxiproxy, perfiles de entorno y pruebas
-├── android/      La app del mozo, organizada por funcionalidad y por capas
-├── simulator/    El simulador de comensales
-├── docs/         PRD, contexto, backlog, ADRs, arquitectura, API (OpenAPI) y diseño
-├── openspec/     Las specs y los changes de cada ticket (SDD)
+├── android/      La app del mozo, organizada por funcionalidad (sesion/, salon/, cobros/) y por capas, con comun/ para lo compartido; sus scripts de prueba en el dispositivo
+├── replica/      La réplica propia: el código NestJS con su migración, los datos iniciales en SQL, el script de cuentas de Firebase, los ejemplos de los perfiles y las pruebas de contrato
+├── simulator/    El simulador de comensales y sus pruebas
+├── docs/         PRD, contexto, backlog, ADRs, arquitectura, API (OpenAPI), diseño y evidencias de cada ticket
+├── openspec/     Las specs y los changes archivados de cada ticket (SDD)
 ├── .claude/      El harness: hooks (entre ellos el que bloquea credenciales y cuentas), skills y subagentes
 ├── .github/      La CI con GitHub Actions: replica.yml y app.yml
-├── compose.yaml  MySQL, Redis, Toxiproxy y la carga de los datos iniciales del entorno local
+├── compose.yaml  La réplica, MySQL, Redis, la carga de los datos iniciales, las pruebas, el simulador, las cuentas y el generador del OpenAPI
+├── AGENTS.md     Las reglas del proyecto y los comandos
 ├── Readme.md
 └── Prompts.md
 ```
@@ -279,84 +400,76 @@ El árbol hasta el segundo nivel, el patrón de cada parte y qué carpetas toca 
 flowchart TB
     subgraph dev["Máquina de desarrollo"]
         subgraph compose["Docker Compose: entorno local"]
-            toxi["Toxiproxy<br/>proxy TCP, controlado por su API"]
-            replicaL["Réplica del backend<br/>Dockerfile de replica/, Node 20"]
+            replicaL["Réplica del backend<br/>replica/Dockerfile, Node 20"]
             mysqlL[("MySQL 8")]
             redisL[("Redis 7")]
+            carga["carga<br/>datos iniciales sintéticos, una vez"]
+            simL["simulador<br/>CLI, Node 20"]
+            pruebas["pruebas y pruebas-simulador<br/>Jest y Supertest"]
+            cuentas["cuentas<br/>script de Firebase"]
         end
-        simL["Simulador de comensales<br/>CLI, Node 20"]
-        seed["Datos iniciales sintéticos<br/>y script de cuentas de Firebase"]
+        emu["Emulador de tablet<br/>Waiter App, variante local"]
     end
 
-    subgraph dispositivos["Dispositivos del mozo"]
-        appL["Waiter App, variante local<br/>emulador o tablet"]
-        appD["Waiter App, variante de demo<br/>emulador o tablet"]
-    end
-
-    subgraph railway["Railway: entorno de demo"]
-        replicaD["Réplica del backend<br/>una sola instancia, HTTPS"]
-        mysqlD[("MySQL administrado")]
-        redisD[("Redis administrado")]
+    subgraph gh["GitHub"]
+        ci["GitHub Actions<br/>replica.yml y app.yml"]
     end
 
     firebase["Firebase Authentication<br/>proyecto de Firebase de Tabbie"]
-    releases["GitHub Releases<br/>APK de la variante de demo"]
 
-    appL -->|"HTTP y SSE"| toxi
-    toxi -->|"Reenvía el tráfico TCP"| replicaL
+    emu -->|"HTTP y SSE, http://10.0.2.2:3000/"| replicaL
     replicaL --> mysqlL
     replicaL --> redisL
-    simL -.->|"Endpoints del comensal, sin proxy"| replicaL
-    seed -.->|"Carga después de crear el esquema"| mysqlL
-
-    appD -->|"HTTPS y SSE"| replicaD
-    replicaD --> mysqlD
-    replicaD --> redisD
-    simL -.->|"Endpoints del comensal, por HTTPS"| replicaD
-    seed -.->|"Carga después de crear el esquema"| mysqlD
-
-    appL -->|"Inicio de sesión, sin proxy"| firebase
-    appD -->|"Inicio de sesión"| firebase
+    carga -.->|"Carga después de las migraciones"| mysqlL
+    simL -->|"Endpoints del comensal y del segundo mozo"| replicaL
+    pruebas -->|"HTTP, MySQL y Redis reales"| replicaL
+    emu -->|"Inicio de sesión"| firebase
     replicaL -->|"Verifica el ID token"| firebase
-    replicaD -->|"Verifica el ID token"| firebase
-    seed -.->|"Crea las cuentas de prueba"| firebase
-    releases -.->|"Se instala el APK"| appD
+    cuentas -.->|"Crea las cuentas de prueba"| firebase
 
     classDef prueba fill:#438dd5,stroke:#2e6295,color:#ffffff
     classDef externo fill:#6b6b6b,stroke:#4d4d4d,color:#ffffff
-    class toxi,replicaL,mysqlL,redisL,simL,seed,appL,appD,replicaD,mysqlD,redisD prueba
-    class firebase,releases externo
+    class replicaL,mysqlL,redisL,carga,simL,pruebas,cuentas,emu prueba
+    class firebase,ci externo
 ```
 
-- **Local:** Docker Compose con la réplica, que corre sus migraciones al arrancar, MySQL 8, Redis 7 y un servicio que carga una vez el SQL de los datos iniciales; la app, en un emulador o una tablet, y el simulador llegan directo a la réplica. Toxiproxy se suma con la ampliación, entre la app y la réplica, para los cortes de punta a punta.
-- **CI:** GitHub Actions desde el primer PR de código, con ktlint, los tests de la app, los tests de la réplica, el control de que el OpenAPI generado no difiere del commiteado y gitleaks, sin credenciales de Firebase: las pruebas que las necesitan corren en local.
-- **Demo:** la réplica en Railway, con MySQL y Redis administrados y HTTPS, sin Toxiproxy; el APK de la variante de demo se publica en GitHub Releases.
+- **Local:** Docker Compose levanta la réplica, que corre sus migraciones al arrancar, MySQL 8, Redis 7 y el servicio que carga una vez los datos iniciales. Las pruebas, el simulador, las cuentas y el generador del OpenAPI son servicios de perfiles aparte (`pruebas`, `simulador`, `firebase` y `herramientas`). La app corre en un emulador de tablet, o en una tablet física con `adb reverse`, y llega directo a la réplica. El perfil se elige con `--env-file`: `pruebas.env` sin Firebase, `local.env` con Firebase.
+- **Variantes de la app:** `local`, `demo` y `tabbie` cambian solo la URL base. Solo `local` permite HTTP sin cifrar, y solo hacia la máquina de desarrollo; `demo` y `tabbie` apuntan a hosts `.invalid`, porque no hay réplica de demo ni se conectó el backend real (DP-90).
+- **Despliegue:** no hay. El entorno de demo en Railway y el APK en GitHub Releases quedaron fuera de alcance: se verifica en local ([sección 1.4](#14-instrucciones-de-instalación)).
 
-**Estado en la Entrega 2:** funcionan el entorno local (sin Toxiproxy) y la CI, con dos workflows: `replica.yml` (gitleaks sobre todo el historial, el control del OpenAPI, la carga de datos desde cero, la suite de la réplica y la del simulador) y `app.yml` (validación del wrapper de Gradle, `spotlessCheck`, los tests locales con Robolectric y la compilación de las pruebas en el dispositivo y de las tres variantes). La demo en Railway y el APK quedan para el final de la ampliación; mientras tanto, las URLs de las variantes `demo` y `tabbie` son hosts `.invalid` (DP-90).
+**CI:** dos workflows de GitHub Actions corren en cada PR y en cada push a `mc/**`, `feature/**` y `final-project-mc`. Ninguno tiene credenciales: la réplica corre sin Firebase, con secretos generados en cada corrida, y la app compila sin `google-services.json`.
 
-**Una sola instancia:** el backend real y la réplica corren en una sola instancia, porque los eventos salen de la memoria del proceso y con dos un evento no llega a los mozos conectados a la otra. Cada despliegue corta todas las conexiones, y la app se recupera sola.
+| Workflow | Job | Qué comprueba |
+|---|---|---|
+| [replica.yml](.github/workflows/replica.yml) | `gitleaks` | Ningún secreto en todo el historial y todas las ramas (SEG-c10) |
+| | `openapi` | Regenera `docs/api/openapi.yaml` desde el código y falla si difiere del commiteado (DP-52) |
+| | `replica` | Levanta el stack con el perfil de pruebas, prueba la carga desde cero, corre la suite de contrato de la réplica y después la del simulador, y comprueba que la réplica no arranca con un `REDIS_EXPIRATION_TIME` inválido (DP-80) |
+| [app.yml](.github/workflows/app.yml) | `app` | Que el wrapper de Gradle sea oficial (DP-102) y que `google-services.json` no esté en el repo; ktlint (`spotlessCheck`); los tests locales con la verificación de las capturas de Roborazzi (`verifyRoborazziLocalDebug`, DP-106); que `androidTest/` compila, sin correrlo (DP-107), y que compilan las tres variantes. Con JDK 17 |
 
-Cada entorno, el proceso de despliegue de la demo, los requisitos de prueba y las variables de entorno de la réplica están en [docs/architecture/infraestructura.md](docs/architecture/infraestructura.md).
+Las pruebas en el emulador y las que necesitan Firebase no corren en la CI (DP-43): corren en local, y su evidencia queda en `docs/evidencias/` y en el PR.
+
+**Una sola instancia:** el backend real y la réplica corren en una sola instancia, porque los eventos salen de la memoria del proceso y con dos un evento no llega a los mozos conectados a la otra. Cada reinicio corta todas las conexiones, y la app se recupera sola.
+
+Cada entorno, los requisitos de prueba y las variables de entorno de la réplica están en [docs/architecture/infraestructura.md](docs/architecture/infraestructura.md).
 
 ### **2.5. Seguridad**
 
 > Enumera y describe las prácticas de seguridad principales que se han implementado en el proyecto, añadiendo ejemplos si procede
 
 - **App:**
-  - solo entra el rol `waiter`;
-  - usa un único restaurante, el del inicio de sesión, en todas las llamadas;
-  - en la tablet solo quedan la sesión, cifrada con una clave del Android Keystore, y las marcas de "Atendido";
-  - ninguna acción que cambia datos se repite sola;
-  - no muestra ni registra datos sensibles: emails de comensales, credenciales del restaurante ni el JWT;
-  - solo HTTPS, salvo en la variante de réplica local;
-  - cada renovación de la sesión vuelve a pasar por Firebase y por el control del rol.
+  - solo entra el rol `waiter`: la cuenta que no es de mozo se rechaza y no queda guardada (HU-01.c2, HU-01.h5);
+  - usa un único restaurante, el del inicio de sesión, en todas las llamadas (PA-1, PA-2, HU-01.h6, HU-02.h7);
+  - en la tablet solo queda la sesión, cifrada con AES-256-GCM y una clave del Android Keystore: ni base local, ni archivos, ni caché HTTP en disco (0005, PA-3);
+  - ninguna acción que cambia datos se repite sola: el cliente no reintenta y corta el segundo envío que OkHttp haría solo (0007, RNF-6, DP-150), y "Confirmar pago" revisa la solicitud antes de mandarla, para no cobrarla dos veces entre dos tablets (HU-07.h2);
+  - no muestra ni registra datos sensibles: emails de comensales, credenciales del restaurante ni el JWT (PA-6, HU-02.h5, HU-06.h6);
+  - el JWT del stream va en el encabezado, no en la URL (0008; RA-6, cerrado en TK-05);
+  - solo HTTPS, salvo la variante local hacia la máquina de desarrollo (PA-7, SEG-c7).
 - **Réplica y repo:**
-  - los secretos son variables de entorno y nunca entran al repo;
-  - los datos iniciales son sintéticos;
-  - las cuentas de prueba usan un dominio reservado para ejemplos, y sus credenciales no se publican: se entregan con el formulario de entrega (ADR 0009);
+  - los secretos son variables de entorno y nunca entran al repo: `replica/entornos/` trae solo ejemplos sin valores (SEG-c10);
+  - los datos iniciales son sintéticos, y las cuentas de prueba usan un dominio reservado para ejemplos (SEG-c11). Sus credenciales no se publican (ADR 0009; ver [Credenciales](#credenciales));
   - un hook de pre-commit bloquea credenciales y cuentas, y la CI corre gitleaks en cada PR.
 
-**Riesgos aceptados**, porque el backend no se modifica: los huecos O1 a O4, que la réplica reproduce a propósito y se comprueban contra ella; las carreras entre dos tablets; el JWT en la URL del stream de eventos, hasta que TK-05 compruebe que el stream lo recibe en el encabezado (ADR 0008), y las cuentas de prueba en el proyecto de Firebase de Tabbie, que es de desarrollo (ADR 0009).
+**Riesgos aceptados**, porque el backend no se modifica: los huecos O1 a O4, que la réplica reproduce a propósito y que las pruebas de SEG-c1 a SEG-c4 comprueban contra ella; las carreras entre dos tablets que la revisión previa no alcanza a ver (RA-5), y las cuentas de prueba en el proyecto de Firebase de Tabbie, que es de desarrollo (ADR 0009).
 
 Cada práctica con su porqué, cada riesgo con lo que hace la app para acotarlo, y el criterio que prueba cada uno están en [docs/architecture/seguridad.md](docs/architecture/seguridad.md).
 
@@ -368,31 +481,31 @@ La estrategia está en la [Definition of Done](docs/backlog/definition-of-done.m
 
 | Suite | Dónde | Cómo prueba | Ejemplos |
 |---|---|---|---|
-| Contrato de la réplica | `replica/tests/contrato/` | Jest y Supertest **por HTTP**, desde fuera del código, contra la réplica levantada con Docker Compose y MySQL y Redis reales (DP-14). Valida las respuestas contra `docs/api/openapi.yaml` | T01 sin Firebase responde 503; los guards aceptan el JWT por encabezado o por `?token=` y responden 401 sin él; T05 devuelve la forma de DP-60 y reproduce O4 a propósito; el stream responde 403 a un usuario sin restaurante; un invitado de `/auth/guest` se une a una mesa libre y la mesa aparece en T05 |
-| Seguridad | `replica/tests/seguridad/` | Sobre el repo y la base cargada | SEG-c10: los únicos archivos de variables versionados son ejemplos sin valores; SEG-c11: los datos iniciales son sintéticos y las cuentas usan `@example.com` |
-| Datos iniciales | `replica/tests/datos/` | Contra MySQL real, sobre una base recién cargada | Los datos respetan el modelo de datos (enums, FK, uuid, umbrales); recargar desde cero deja la misma foto; un `up` sobre la base cargada no duplica; la carga falla en alto sin migraciones |
-| Cuentas de prueba | `replica/tests/cuentas/` | Solo en local, contra el proyecto de Firebase de desarrollo (DP-43) | El script crea solo las cuentas que faltan y una segunda corrida no cambia nada; el ID token de una cuenta de prueba se canjea en T01 |
-| Simulador | `simulator/test/` | Corre los escenarios contra la réplica y escucha `/sse/waiters` | ESC-2 hace llegar `order-confirmed-notification` y ESC-5 `in-person-payment-request` al stream de mozos; argumentos inválidos salen con un error explícito |
-| App, locales | `android/app/src/test/` | JUnit, MockK y Robolectric, sin emulador (en la CI) | El cliente HTTP no reintenta; las consultas tienen un tope total de 4 s (DP-100); un error no previsto termina en el estado de error (DP-99); el registro de diagnóstico no anota datos sensibles (PA-6) |
-| App, en el dispositivo | `android/app/src/androidTest/` | En el emulador, contra la réplica de `local.env` y Firebase | WS-c1 (en parte): el primer mozo del restaurante 1 inicia sesión y ve en la lista las mesas que ocupó ESC-1; SEG-c7: la variante de demo con una URL `http://` no llega a la réplica |
+| Contrato de la réplica | `replica/tests/contrato/` | Jest y Supertest **por HTTP**, desde fuera del código, contra la réplica levantada con Docker Compose y MySQL y Redis reales (DP-14). Valida las respuestas contra `docs/api/openapi.yaml` | Un archivo por ruta, de T01 a T14, más los del comensal y el stream: T05 reproduce O4 a propósito; T08 responde 409 a un pedido `in_kitchen` o `canceled`; T12 con `userId: "guest"` reproduce C11; T13 emite `in-person-payment-request-deleted`. Las de concurrencia (`t11-`, `t12-`, `confirm-` y `join-concurrencia`) mandan peticiones a la vez sobre la misma mesa y comprueban que ninguna termina en 500 |
+| Seguridad | `replica/tests/seguridad/` | Sobre el repo y contra la réplica | SEG-c1 a SEG-c4: O1 a O4 se siguen reproduciendo; SEG-c10: los únicos archivos de variables versionados son ejemplos sin valores; SEG-c11: los datos son sintéticos |
+| Datos iniciales | `replica/tests/datos/` | Contra MySQL real, sobre una base recién cargada | Los datos respetan el modelo de datos (enums, FK, uuid, umbrales); recargar desde cero deja la misma foto |
+| Cuentas de prueba | `replica/tests/cuentas/` | Solo en local, contra el proyecto de Firebase de desarrollo (DP-43) | El script crea solo las cuentas que faltan; el ID token de cada cuenta se canjea en T01 |
+| Simulador | `simulator/test/` | Corre los escenarios por la línea de comandos contra la réplica y escucha `/sse/waiters` | ESC-2 hace llegar `order-confirmed-notification` y ESC-5 `in-person-payment-request`; los escenarios de "Órdenes" (TK-08), de "Pagos" (TK-13) y `confirmar-otra-tablet` (TK-15); argumentos inválidos salen con 2, sin mandar nada |
+| App, locales | `android/app/src/test/` | JUnit, MockK, Turbine y MockWebServer, y Compose UI test sobre Robolectric, sin emulador (en la CI). Por paquete: `sesion`, `salon`, `cobros` y `comun` | El cliente no reintenta y deja salir un solo envío de cada acción (WS-c11); "Mandar a cocina" manda un `PUT` por pedido y sigue aunque uno falle; el cronómetro, en cada borde de un umbral, a un lado y al otro (300 s y 301 s); el diálogo de "Confirmar pago" no confirma si la solicitud ya no está; el registro no anota datos sensibles (PA-6) |
+| Capturas de cada estado | `android/app/src/debug/` (el `@Preview`) y `android/app/src/test/capturas/` (la referencia) | Roborazzi sobre Robolectric, sin tolerancia: cualquier píxel distinto falla (DP-106). `CapturasTest` encuentra solo cada `@Preview` | Los estados de "Órdenes" y "Pagos", de la tarjeta y del diálogo de confirmación, cada uno contra su referencia |
+| Cortes en tiempo real | `android/app/src/test/`, paquete `tiemporeal` | MockWebServer con el reloj real. Solo con `-PtiempoReal`, no en la CI (DP-122) | WS-c5 a WS-c9: el aviso de que no hay conexión llega entre los 5 y los 7 s y se va solo al volver |
+| App, en el dispositivo | `android/app/src/androidTest/` | En el emulador, contra la réplica de `local.env` y Firebase, con un script por pantalla que prepara los datos con el simulador (sección 1.4, B4) | `SesionDispositivoTest` (HU-01), `OrdenesDispositivoTest` y `TarjetaDispositivoTest` (HU-02), `MandarACocinaDispositivoTest` (HU-04), `PagosDispositivoTest` (HU-06) y `ConfirmarOEliminarDispositivoTest` (HU-07). Mientras la prueba mira la pantalla, la máquina mueve el simulador, pausa la réplica o corta la red |
 | E2E del flujo principal | `android/app/src/androidTest/…/e2e/` | Compose UI test en el emulador, contra la réplica de `local.env` y Firebase. Un solo test, que actúa y comprueba solo por la pantalla | `FlujoPrincipalE2ETest`: del inicio de sesión a ver en "Ingresadas" los pedidos mandados a cocina |
 
-**El E2E del flujo principal** se escribió antes que las pantallas que prueba: es la especificación ejecutable de lo que falta, y queda en rojo hasta TK-12 (DP-107). Con la mesa 4 con tres pedidos confirmados y la mesa 5 con uno:
+Con TK-15, el último ticket (PR [#36](https://github.com/MauroUX/tabbie-waiter/pull/36)), pasaron 999 tests locales de la app, 82 de la réplica (7 saltados, porque necesitan Firebase) y 31 del simulador (1 saltado).
+
+**El E2E del flujo principal** se escribió antes que las pantallas que prueba, como especificación ejecutable, y quedó en rojo hasta TK-12 (DP-107). Está congelado: ningún ticket lo cambió. Con la mesa 4 con tres pedidos confirmados y la mesa 5 con uno:
 
 1. el primer mozo del restaurante 1 inicia sesión;
-2. ve "Órdenes", con las mesas 4 y 5 en "Pendientes" (hasta acá, con TK-09 y TK-11);
+2. ve "Órdenes", con las mesas 4 y 5 en "Pendientes";
 3. aprieta "Mandar a cocina" en la mesa 4: la 4 deja de verse en "Pendientes" y la 5 sigue;
-4. en "Ingresadas" ve los tres pedidos de la mesa 4 y ninguno de la 5 (completo, con TK-12).
+4. en "Ingresadas" ve los tres pedidos de la mesa 4 y ninguno de la 5.
 
-Un solo comando lo corre desde cero. Recrea la base de la réplica (`down -v`), carga los pedidos con el simulador, borra los datos de la app y guarda una captura del final:
+**Resultado: pasa** en `final-project-mc`, después del merge del último ticket (PR #36). La salida versionada, con el registro de diagnóstico y la captura del final, es la de TK-12: [e2e.txt](docs/evidencias/tk-12/e2e.txt) y [e2e-final-1280.png](docs/evidencias/tk-12/capturas/e2e-final-1280.png). Se corre con `bash scripts/e2e.sh`, desde `android/` (sección 1.4, B5). No corre en la CI, que solo lo compila, porque necesita Firebase y el emulador.
 
-```bash
-bash android/scripts/e2e.sh
-```
+Antes de cada merge, el subagente `adversarial-reviewer` revisa el PR contra los criterios del ticket, y sus hallazgos se resuelven en el mismo PR, con un test que falla primero (por ejemplo, en los PR [#32](https://github.com/MauroUX/tabbie-waiter/pull/32) y [#36](https://github.com/MauroUX/tabbie-waiter/pull/36)). Los criterios del [walking skeleton](docs/architecture/walking-skeleton.md) dicen cómo se provoca y se mide cada uno.
 
-Si falla, el mensaje dice en qué paso. No corre en la CI, que solo lo compila, porque necesita Firebase y el emulador.
-
-Las pruebas que necesitan Firebase corren solo en local, y su evidencia queda en el PR (DP-43); el resto corre en la CI en cada PR. Antes del merge, el subagente `adversarial-reviewer` revisa el PR contra los criterios del ticket, y sus hallazgos se resuelven en el mismo PR (por ejemplo, DP-83 a DP-87 en TK-03 y DP-97 a DP-102 en TK-04). Los criterios del [walking skeleton](docs/architecture/walking-skeleton.md) dicen cómo se provoca y se mide cada uno.
+**Calidad del conjunto:** la [trazabilidad de los criterios](docs/calidad/trazabilidad.md) y la [revisión del conjunto](docs/calidad/revision-del-conjunto.md).
 
 ---
 
@@ -998,41 +1111,37 @@ Lo que se guarda fuera de la base (las solicitudes de cobro en Redis, y la sesi�
 
 > Si tu backend se comunica a través de API, describe los endpoints principales (máximo 3) en formato OpenAPI. Opcionalmente puedes añadir un ejemplo de petición y de respuesta para mayor claridad
 
-El contrato completo está en [docs/api/openapi.yaml](docs/api/openapi.yaml). Se genera desde el código de la réplica con `@nestjs/swagger` y no se edita a mano; la CI falla si difiere del que genera el código (DP-52). Las rutas, los cuerpos y los eventos son los del backend actual (el [inventario del contexto](docs/context/panel-mozos-actual.md#31-endpoints-y-eventos-usados)); lo que el contexto no fijaba lo deciden DP-55 a DP-64. Los campos sensibles llevan `x-sensitive: true`.
+El contrato completo está en [docs/api/openapi.yaml](docs/api/openapi.yaml). Se genera desde el código de la réplica con `@nestjs/swagger` y no se edita a mano; la CI falla si difiere del que genera el código (DP-52). Las rutas, los cuerpos y los eventos son los del backend actual (el [inventario del contexto](docs/context/panel-mozos-actual.md#31-endpoints-y-eventos-usados)); lo que el contexto no fijaba lo deciden las DP de cada ticket, citadas en la descripción de cada ruta. Los campos sensibles llevan `x-sensitive: true`.
 
-Estos son los tres endpoints de la base (TK-01), copiados del documento generado. Los esquemas de las entidades (`Table`, `TableSession`, `User`, `Order` y el árbol de ítems) están en el documento completo.
+**Las 17 rutas del contrato**, todas usadas por la app o por el simulador:
+
+| Método y ruta | En el contexto | Qué hace | La usa |
+|---|---|---|---|
+| `POST /auth/login` | T01 | Canjea el ID token de Firebase por el JWT de la réplica | La app, al iniciar sesión; el simulador, para el segundo mozo |
+| `POST /auth/guest` | T02 | Da un JWT de invitado a un comensal | El simulador, en cada escenario del comensal |
+| `POST /table-sessions/join/restaurant/{restaurantId}/table/{tableNumber}` | DP-74 | El comensal se une a la mesa | El simulador (ESC-1) |
+| `POST /orders` | DP-75 | El comensal crea un pedido `pending` | El simulador (ESC-2) |
+| `PUT /orders/{id}/confirm` | DP-76 | Confirma un pedido y emite `order-confirmed-notification` | El simulador (ESC-2) |
+| `PUT /orders/{id}/cancel` | T09 | Cancela un pedido | El simulador (ESC-7) |
+| `PUT /table-sessions/{id}/request-help` | DP-130 | El comensal pide ayuda | El simulador (ESC-4) |
+| `POST /payments/in-person-request` | DP-79 | El comensal pide pagar en persona y emite `in-person-payment-request` | El simulador (ESC-5 y ESC-6) |
+| `GET /restaurants/{id}/tables/active` | T05 | Las mesas ocupadas con sus pedidos | La app, en el sondeo, la revisión previa y la actualización; el simulador |
+| `GET /payments/in-person-requests` | T06 | Las solicitudes de cobro del restaurante | La app, en "Pagos" y en la revisión de "Confirmar pago"; el simulador (`eliminar-otra-tablet` y `confirmar-otra-tablet`) |
+| `GET /table-sessions/{id}/payments` | T07 | Los pagos de una sesión de mesa | La app, en la consulta periódica de los cobros |
+| `PUT /orders/{id}/send-to-kitchen` | T08 | Manda un pedido a cocina | La app ("Mandar a cocina") |
+| `POST /table-sessions/{id}/add-payment` | T11 | Cobro manual del mozo | El simulador (`cobro-otra-tablet`) |
+| `POST /table-sessions/{id}/pay` | T12 | Confirma una solicitud de cobro | La app ("Confirmar pago"); el simulador (`confirmar-otra-tablet`) |
+| `DELETE /payments/in-person-requests/{requestId}` | T13 | Elimina una solicitud y emite `in-person-payment-request-deleted` | La app ("Eliminar"); el simulador (`eliminar-otra-tablet`) |
+| `PATCH /table-sessions/close/{id}` | T14 | Cierra la sesión y libera la mesa | El simulador (`cerrar-otra-tablet`) |
+| `GET /sse/waiters` | T16, T17 | El stream de eventos de los mozos del restaurante | La app; las pruebas del simulador |
+
+**Los tres eventos de `/sse/waiters`**, sin heartbeat ni replay: `order-confirmed-notification` (lo emite `PUT /orders/{id}/confirm`), `in-person-payment-request` (lo emite `POST /payments/in-person-request`) e `in-person-payment-request-deleted` (lo emite `DELETE /payments/in-person-requests/{requestId}`).
+
+Estos son los tres endpoints del flujo principal del mozo: ver las mesas (T05), mandar a cocina (T08) y confirmar un cobro (T12). Es un extracto del documento generado: las descripciones son las del código, y se omiten los `operationId`, los `tags` y las respuestas de error que se repiten. Los esquemas (`Table`, `PedidoDeRespuesta`, `SesionSinRelaciones`, `ErrorHttp`) están en el documento completo.
 
 ```yaml
 openapi: 3.0.0
 paths:
-  /auth/login:
-    post:
-      summary: Canjea un ID token de Firebase por un JWT propio (T01)
-      description: Público. Con USE_FIREBASE desactivada responde 503 y no emite ningún JWT. Un body sin firebaseIdToken, un token inválido o vencido, o un token sin email responden 401.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LoginDto'
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RespuestaDeLogin'
-        '401':
-          description: ID token ausente, inválido, vencido o sin email.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorHttp'
-        '503':
-          description: Firebase desactivado (USE_FIREBASE).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorHttp'
   /restaurants/{id}/tables/active:
     get:
       summary: Mesas ocupadas del restaurante con sus pedidos (T05)
@@ -1058,51 +1167,86 @@ paths:
           description: Sin JWT, vencido, con otra firma o con un userId inexistente.
         '403':
           description: Rol fuera de @Roles o restaurante distinto del del usuario.
-  /sse/waiters:
-    get:
-      summary: Stream de eventos para los mozos del restaurante (T16, T17)
-      description: 'Server-Sent Events del restaurante del usuario, sin heartbeat ni replay. Con un JWT vencido responde 401 antes de abrir el stream. Eventos: order-confirmed-notification, in-person-payment-request e in-person-payment-request-deleted; los emiten los endpoints de TK-03 y TK-13.'
+  /orders/{id}/send-to-kitchen:
+    put:
+      summary: Manda un pedido a cocina (T08, DP-125)
+      description: Sin body. confirmed o pending pasan a in_kitchen con sentToKitchenAt (UTC, sin fracción). No recalcula table_session.total (C5, a propósito). No emite eventos.
       security:
         - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
       responses:
         '200':
-          description: Stream abierto.
           content:
-            text/event-stream:
+            application/json:
               schema:
-                type: string
-        '401':
-          description: Sin JWT, vencido, con otra firma o con un userId inexistente.
+                $ref: '#/components/schemas/PedidoDeRespuesta'
         '403':
-          description: El usuario no tiene restaurante (DP-64).
+          description: Rol fuera de admin, backoffice y waiter, o pedido de otro restaurante.
+        '404':
+          description: El pedido no existe.
+        '409':
+          description: El pedido está in_kitchen o canceled.
+  /table-sessions/{id}/pay:
+    post:
+      summary: Confirma una solicitud de cobro (T12, DP-155)
+      description: 'amountPaid += noTipAmount y tips += amount - noTipAmount, con un payment (method, prepaid y userId del cuerpo). Si la sesión queda saldada marca los pedidos y, con prepaid falso, borra las solicitudes de la sesión; siempre borra la solicitud paymentRequestId, sin evento y sin comprobar que existía (RA-5). Reproduce O2 a propósito: sin RolesGuard ni chequeo de restaurante. Reproduce C11 a propósito: con userId no numérico ("guest") escribe amountPaid y tips y responde 400, sin payment, sin marcar pedidos y sin borrar la solicitud (DP-156).'
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmacionDePagoDto'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionSinRelaciones'
+        '400':
+          description: Id o cuerpo inválidos, monto mayor que el total, userId inválido, o C11.
+        '404':
+          description: La sesión no existe.
+        '409':
+          description: La sesión está cerrada.
 components:
   schemas:
-    LoginDto:
+    ConfirmacionDePagoDto:
       type: object
-      required: [firebaseIdToken]
+      required: [paymentRequestId, userId, amount]
       properties:
-        firebaseIdToken:
+        paymentRequestId:
           type: string
-          x-sensitive: true
-    RespuestaDeLogin:
-      type: object
-      required: [access_token, user]
-      properties:
-        access_token:
+          description: 'El id de la solicitud confirmada: texto no vacío.'
+        userId:
+          oneOf:
+            - type: integer
+            - type: string
+          description: user.id del comensal. Con "guest", C11 (DP-156).
+        amount:
+          type: number
+          description: Monto con propina. Mayor que 0, con 2 decimales como máximo.
+        noTipAmount:
+          type: number
+          description: 'La parte sin propina: entre 0 y amount. Si falta, vale amount.'
+        method:
           type: string
-          description: JWT propio, HS256, con los claims userId, role, iat y exp.
-          x-sensitive: true
-        user:
-          type: object
-          required: [id, email, name, role, restaurantId]
-          properties:
-            id: { type: integer }
-            email: { type: string, x-sensitive: true }
-            name: { type: string, nullable: true }
-            role: { type: string, enum: [user, admin, waiter, backoffice] }
-            restaurantId:
-              type: string
-              description: El uuid del restaurante, o "-1" si el usuario no tiene.
+          description: Se guarda tal cual, sin validar el valor (POS, Cash, Mercadopago…).
+        prepaid:
+          type: boolean
+          description: Si falta, falso. Con true, no se borran las otras solicitudes de la sesión.
 ```
 
 **Ejemplo de T05.** Petición:
@@ -1139,6 +1283,18 @@ Respuesta `200`, recortada (los `decimal` llegan como string y las fechas en UTC
 ]
 ```
 
+**Ejemplo de T12**, como lo manda la app al confirmar una solicitud de $ 2.000 con $ 200 de propina, en efectivo. Petición:
+
+```http
+POST /table-sessions/31/pay
+Authorization: Bearer <jwt del mozo>
+Content-Type: application/json
+
+{ "paymentRequestId": "<id de la solicitud>", "userId": 12, "amount": 2200, "noTipAmount": 2000, "method": "Cash", "prepaid": false }
+```
+
+Respuesta `201`: la sesión con `amountPaid` sumado en 2000 y `tips` en 200. Si otra tablet ya la confirmó, la réplica la cobra igual (RA-5): por eso la app revisa la solicitud con T06 antes de mandar T12 (HU-07.h2).
+
 ---
 
 ## 5. Historias de Usuario
@@ -1168,6 +1324,7 @@ HU-04 y HU-06 se partieron para eso: la cancelación pasó a HU-12 y los cobros 
 - **Prioridad:** Must
 - **Lote:** lote 1, primera historia
 - **Estimación:** 5 puntos
+- **Estado:** operativa, en TK-08, TK-09 y TK-10 ([#28](https://github.com/MauroUX/tabbie-waiter/pull/28), [#29](https://github.com/MauroUX/tabbie-waiter/pull/29) y [#35](https://github.com/MauroUX/tabbie-waiter/pull/35))
 
 **Como** mozo,
 **quiero** ver las mesas ocupadas con sus pedidos, sus comensales, el total, lo pagado, cuánto tiempo lleva ocupada cada una y la demora,
@@ -1218,6 +1375,7 @@ Tiene 8 criterios más para los huecos (HU-02.h1 a HU-02.h8), que se ven en [su 
 - **Prioridad:** Must
 - **Lote:** lote 1
 - **Estimación:** 3 puntos
+- **Estado:** operativa, en TK-12 ([#32](https://github.com/MauroUX/tabbie-waiter/pull/32)). La cancelación, HU-12, queda fuera de alcance
 
 **Como** mozo,
 **quiero** mandar a cocina los pedidos confirmados de una mesa,
@@ -1242,6 +1400,7 @@ Tiene 4 criterios más para los huecos (HU-04.h1, HU-04.h2, HU-04.h4 y HU-04.h5)
 - **Prioridad:** Must
 - **Lote:** lote 1
 - **Estimación:** 5 puntos
+- **Estado:** operativa, en TK-13 y TK-15 ([#31](https://github.com/MauroUX/tabbie-waiter/pull/31) y [#36](https://github.com/MauroUX/tabbie-waiter/pull/36)), salvo "el ítem queda marcado como pagado" de HU-07.c2, que pasó a HU-13, fuera de alcance
 
 **Como** mozo,
 **quiero** confirmar las solicitudes de cobro que cobro en persona y eliminar las que no corresponden,
@@ -1289,6 +1448,7 @@ Son 16 tickets: los del walking skeleton delgado y los de las historias del lote
 | **Tipo** | Backend (réplica y simulador) |
 | **Origen** | [Walking skeleton](docs/architecture/walking-skeleton.md): "Réplica" en el alcance; [0010](docs/adr/0010-replica-propia-desde-el-contrato.md), "Reparto" (DP-53) |
 | **Readme.md** | Ticket de backend de la sección 6 |
+| **Estado** | Hecho: [#19](https://github.com/MauroUX/tabbie-waiter/pull/19) |
 
 #### Objetivo
 
@@ -1389,6 +1549,7 @@ Si al contexto le falta un dato del contrato, se marca como hueco y se resuelve 
 | **Tipo** | Datos |
 | **Origen** | [Walking skeleton](docs/architecture/walking-skeleton.md): "Réplica: arranca con sus datos iniciales"; backlog, "Requisitos de prueba" y "Comportamientos entre tablets" |
 | **Readme.md** | Ticket de base de datos de la sección 6 |
+| **Estado** | Hecho: [#20](https://github.com/MauroUX/tabbie-waiter/pull/20) y [#21](https://github.com/MauroUX/tabbie-waiter/pull/21) |
 
 #### Objetivo
 
@@ -1487,6 +1648,7 @@ Por su fila de la [tabla de trazabilidad](docs/context/panel-mozos-actual.md#2-t
 | **Tipo** | Frontend (app) |
 | **Origen** | [HU-04](docs/backlog/historias/HU-04-cocina-y-cancelacion.md) · Mandar pedidos a cocina (RF-13) |
 | **Readme.md** | Ticket de frontend de la sección 6 |
+| **Estado** | Hecho: [#32](https://github.com/MauroUX/tabbie-waiter/pull/32) |
 | **Diseño** | [O-12](docs/design/ordenes/O-12.png) envío terminado · [O-12b](docs/design/ordenes/O-12b.png) envío terminado, en "Ingresadas" · [O-13](docs/design/ordenes/O-13.png) en curso · [O-14](docs/design/ordenes/O-14.png) envío fallido · [O-15](docs/design/ordenes/O-15.png) envío a medias · [O-16](docs/design/ordenes/O-16.png) pedido que llegó durante el envío (DP-105) |
 
 #### Objetivo
@@ -1589,29 +1751,47 @@ Por su fila de la [tabla de trazabilidad](docs/context/panel-mozos-actual.md#2-t
 
 > Documenta 3 de las Pull Requests realizadas durante la ejecución del proyecto
 
-Cada ticket se trabaja en su rama `mc/tk-NN-<slug>` y entra en `feature/entrega-2-mc` por un PR con `Closes #n`. Todos siguen el mismo ciclo: change de OpenSpec aprobado por el humano, tests primero en rojo, implementación hasta el verde, CI en verde, revisión adversarial y merge del humano. En la Entrega 2 se mergearon [#19](https://github.com/MauroUX/tabbie-waiter/pull/19) (TK-01), [#20](https://github.com/MauroUX/tabbie-waiter/pull/20) y [#21](https://github.com/MauroUX/tabbie-waiter/pull/21) (TK-02), [#22](https://github.com/MauroUX/tabbie-waiter/pull/22) (TK-03) y [#23](https://github.com/MauroUX/tabbie-waiter/pull/23) (TK-04).
+**Cómo se trabajó.** Cada ticket se trabaja en su rama `mc/tk-NN-<slug>` y entra por un PR con `Closes #n`: los de la Entrega 2 en `feature/entrega-2-mc`, y desde el diseño, en `final-project-mc`. Todos siguen el mismo ciclo: el change de OpenSpec aprobado por el humano, los tests primero y vistos en rojo, congelados por su huella, la implementación hasta el verde, la CI en verde, la revisión adversarial y el merge del humano. Los tickets que no dependían entre sí se trabajaron en paralelo, en tres clones del repositorio, cada uno en su rama. Antes de cada merge, el subagente `adversarial-reviewer` revisó el PR contra los criterios del ticket, su informe quedó como comentario del PR, y los hallazgos que se corrigieron entraron en el mismo PR, con un test que falla primero.
+
+En la Entrega 2 se mergearon [#19](https://github.com/MauroUX/tabbie-waiter/pull/19) (TK-01), [#20](https://github.com/MauroUX/tabbie-waiter/pull/20) y [#21](https://github.com/MauroUX/tabbie-waiter/pull/21) (TK-02), [#22](https://github.com/MauroUX/tabbie-waiter/pull/22) (TK-03) y [#23](https://github.com/MauroUX/tabbie-waiter/pull/23) (TK-04). Hacia `final-project-mc`:
+
+- [#24](https://github.com/MauroUX/tabbie-waiter/pull/24) · El sistema de diseño y las maquetas del lote 1
+- [#25](https://github.com/MauroUX/tabbie-waiter/pull/25) · El E2E del flujo principal, escrito antes que las pantallas
+- [#26](https://github.com/MauroUX/tabbie-waiter/pull/26) · TK-05 · App: eventos y consulta periódica
+- [#27](https://github.com/MauroUX/tabbie-waiter/pull/27) · TK-06 · Aviso sin conexión y reconexión, con MockWebServer
+- [#28](https://github.com/MauroUX/tabbie-waiter/pull/28) · TK-08 · Simulador: lo que piden "Órdenes" y el inicio de sesión
+- [#29](https://github.com/MauroUX/tabbie-waiter/pull/29) · TK-09 · Navegación principal y pantalla "Órdenes"
+- [#30](https://github.com/MauroUX/tabbie-waiter/pull/30) · TK-07 · App: cliente de las acciones, sin reintentos (WS-c11)
+- [#31](https://github.com/MauroUX/tabbie-waiter/pull/31) · TK-13 · Simulador: lo que piden "Pagos"
+- [#32](https://github.com/MauroUX/tabbie-waiter/pull/32) · TK-12 · "Mandar a cocina" y las reglas comunes de las acciones
+- [#33](https://github.com/MauroUX/tabbie-waiter/pull/33) · TK-11 · Inicio de sesión: pantalla, rechazo y sesión guardada
+- [#34](https://github.com/MauroUX/tabbie-waiter/pull/34) · TK-14 · La pantalla "Pagos" con las solicitudes de cobro y su indicador
+- [#35](https://github.com/MauroUX/tabbie-waiter/pull/35) · TK-10 · Datos de la tarjeta y cronómetro de demora
+- [#36](https://github.com/MauroUX/tabbie-waiter/pull/36) · TK-15 · Confirmar o eliminar una solicitud de cobro
+
+Los tres de abajo muestran, de punta a punta, la regla que más cuida el producto: que ningún cobro ni ninguna acción salga dos veces (RNF-6, M-2).
 
 **Pull Request 1**
 
-[#19 · TK-01 · Réplica base: proyecto, migraciones, inicio de sesión, mesas activas y stream](https://github.com/MauroUX/tabbie-waiter/pull/19)
+[#30 · TK-07 · App: cliente de las acciones, sin reintentos (WS-c11)](https://github.com/MauroUX/tabbie-waiter/pull/30)
 
-- **Qué trae:** el proyecto NestJS de `replica/` sobre Node 20 en contenedor; la migración inicial con las 13 tablas y su `down`, con `synchronize` desactivado; T01 (`POST /auth/login`) con Firebase Admin, que responde 503 sin Firebase; los guards; T05 (`GET /restaurants/:id/tables/active`), que reproduce O4 a propósito; el stream `GET /sse/waiters`; `docs/api/openapi.yaml` generado con `@nestjs/swagger`, con las marcas `x-sensitive`, y la CI con gitleaks, el control del OpenAPI y la suite.
-- **Cómo se probó:** cada scenario se vio fallar dos veces antes del código (sin réplica, y con la réplica sin el endpoint), y la huella de los tests siguió intacta al final.
-- **Decisiones:** DP-55 a DP-64, los huecos del contrato que el contexto no fijaba, aprobados por el humano en el change.
+- **Qué trae:** `ClienteDeAcciones`, que manda cada petición una sola vez, con un tope de 10 s, la termina como hecha, rechazada, sin respuesta o fallida, y actualiza mesas y solicitudes antes de terminar. También trae la guardia del cliente HTTP contra el segundo envío.
+- **Qué encontró:** una sonda con MockWebServer mostró que OkHttp vuelve a mandar un `POST` ante un 307, un 308 o un 503 con `Retry-After: 0`, aunque `retryOnConnectionFailure` esté apagado. De ahí salió la guardia (DP-150), con un interceptor de aplicación que marca la petición y uno de red que corta el segundo envío.
+- **Cómo se probó:** 55 tests escritos primero y congelados; 48 en rojo contra el esqueleto, y los 7 que pasaron eran los controles declarados en el plan. WS-c11, 20 de 20 en tiempo real: una sola T11 en cada repetición.
+- **Revisión adversarial:** no encontró ningún camino por el que una acción salga dos veces a la red. Siete de sus hallazgos (R1 a R4 y R6 a R8), entre ellos una cancelación que dejaba la acción sin resultado en el registro y un test que no detectaba un segundo cliente, se corrigieron en el mismo PR, cada uno con su test primero.
 
 **Pull Request 2**
 
-[#22 · TK-03 · Simulador: ocupar mesas, confirmar pedidos y pedir cobros](https://github.com/MauroUX/tabbie-waiter/pull/22)
+[#32 · TK-12 · "Mandar a cocina" y las reglas comunes de las acciones](https://github.com/MauroUX/tabbie-waiter/pull/32)
 
-- **Qué trae:** siete endpoints de la réplica (los del comensal, T06 y T07), con los eventos T16 y T17 por `/sse/waiters`, y el simulador de comensales en `simulator/`, con ESC-1, ESC-2 y ESC-5 y su registro del turno fuera del repo. T07 reproduce O2 a propósito, y el PR lo dice para que no se lea como un fallo.
-- **Cómo se probó:** el riesgo técnico del walking skeleton primero (un invitado se une a una mesa libre y la mesa aparece en T05); 21 tests nuevos de contrato vistos en rojo con TK-01 y TK-02 en verde, y la suite del simulador sobre la misma base.
-- **Decisiones:** DP-72 a DP-82 en el change, y DP-83 a DP-87, de la revisión adversarial.
+- **Qué trae:** el botón "Mandar a cocina" en la tarjeta de cada mesa de "Pendientes", con un `PUT` por pedido, en serie, que sigue aunque uno falle, y las reglas comunes de las acciones (revisión previa, bloqueo y actualización posterior) que después reusó TK-15. Es el ticket de frontend de la sección 6.
+- **Cómo se probó:** 533 tests locales en verde, capturas incluidas; en el emulador, HU-04.h2 (un pedido cancelado por el comensal justo antes, con ESC-7, recibe el 409 y los otros salen) y HU-04.h5 (dos toques seguidos mandan un solo `PUT` por pedido), a 1280×800 y a 1920×1200. Con este PR el E2E del flujo principal pasó completo, sin cambiar el test.
+- **Revisión adversarial:** encontró que un pedido repetido en la respuesta de T05 salía en dos `PUT`, y que el aviso de un envío fallido pasaba a un grupo nuevo en la misma mesa. Los dos se corrigieron con un test que falla primero y un 5 porqués en el PR.
 
 **Pull Request 3**
 
-[#23 · TK-04 · App: proyecto, variantes, inicio de sesión mínimo y registro de diagnóstico](https://github.com/MauroUX/tabbie-waiter/pull/23)
+[#36 · TK-15 · Confirmar o eliminar una solicitud de cobro](https://github.com/MauroUX/tabbie-waiter/pull/36)
 
-- **Qué trae:** el proyecto Android con Compose, Hilt, Retrofit, OkHttp y Firebase Authentication; tres variantes (`local`, `demo` y `tabbie`) que cambian solo la URL base, y solo `local` permite HTTP sin cifrar; `google-services.json` fuera del repo; la sesión mínima (Firebase y el canje en T01); un único cliente HTTP sin reintentos; el Salón mínimo con T05; el registro de diagnóstico en Logcat, y la CI de la app.
-- **Cómo se probó:** tests locales con Robolectric en la CI, y en el emulador, contra la réplica y Firebase, WS-c1 (el primer mozo inicia sesión y ve las mesas que ocupó ESC-1) y SEG-c7.
-- **Decisiones:** DP-88 a DP-96 en el change y el plan, y DP-97 a DP-102, de la revisión adversarial.
-
+- **Qué trae:** "Confirmar pago", con un diálogo y una revisión previa propia (una T06 después del toque) que no confirma si la solicitud ya no está o cambió; "Eliminar", sin diálogo; un bloqueo por solicitud, compartido por las dos acciones, y el escenario `confirmar-otra-tablet` del simulador, que hace de segunda tablet.
+- **Cómo se probó:** 999 tests locales en verde; la réplica, 82 tests, y el simulador, 31, sobre una base recién cargada; en el emulador, los seis pasos de `confirmar-en-dispositivo.sh` a 1280×800 y a 1920×1200. La prueba de dos tablets (HU-07.h2) falla si se quita la revisión previa: la app manda su T12 y la réplica lo cobra.
+- **Revisión adversarial:** encontró dos órdenes de eventos que la revisión previa no veía, uno de ellos con un cobro duplicado entre dos tablets. Se corrigieron en el mismo PR (`c2c41bc`), con 8 tests nuevos que fallaban contra el código anterior.
